@@ -36,7 +36,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 
 ## Timeline (newest first)
 
-### 2026-11-26 · Openings: full site data, one format, manual openings, state rules, progress everywhere (uncommitted)
+### 2026-11-26 · Openings: full site data, one format, manual openings, state rules, progress everywhere (`960388d`)
 - **What:**
   - **Everything a site returns is stored** (`raw`, `raw_detail`, `location_raw`). The closing date and exact posted date come from Workday, Oracle and SuccessFactors job pages and show as "Apply by 3 Dec (6 days left)" on the list, the opening and the candidate page.
   - **One format:** cities from a list in `companies.toml` (with aliases), a City filter, and job type as Full time / Internship / Contract / Part time. `derive()` is the one place shown fields are set; `make openings-rederive` re-applies it from stored data.
@@ -68,7 +68,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Workday pages beyond the per-company cap fill in over the next syncs.
   - About 190 openings still have no city (the site gave none or only an office name).
 
-### 2026-11-26 · Companies & careers pages section; admin / recruiter roles (uncommitted)
+### 2026-11-26 · Companies & careers pages section; admin / recruiter roles (`960388d`)
 - **What:**
   - **Companies & careers pages** (from the Openings page) shows each company with its careers-page link, source, last checked (OK / failed and why), openings open now, last time taken and usual time.
   - **Totals:** companies on, the last full sync and how long it took, openings / requests, failing sites, and the last 10 syncs.
@@ -87,7 +87,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **No delete:** companies are only turned off (keeps history).
   - **Seed only:** the TOML is read only when the table is empty or on `make openings-import`.
 
-### 2026-11-26 · Job openings from 69 companies' careers sites; publish to a candidate jobs page (uncommitted)
+### 2026-11-26 · Job openings from 69 companies' careers sites; publish to a candidate jobs page (`960388d`)
 - **What:**
   - **Openings page** (`/openings`, nav "Openings"): India openings from the last 7 days, gathered from 69 companies' careers sites (banks, consulting, FMCG, pharma, tech, Indian startups). Filters: search, track (MBA / Engineering), role family (Business Analyst, Product, Consulting, Finance, …), sector, company, level, "asks for MBA / PGDM". Every row has the careers-page link and a **Publish** button.
   - **Candidate jobs page** (`/board/{token}`, public): only the published openings, each with **Apply** (the company's careers page) and the full description. The heading can be changed; the link is copied from the Openings page.
@@ -114,7 +114,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **Entry-level data:** campus roles are few in live openings (31 intern / entry of 1,930).
   - **Database names:** the tables are still `opening_boards` / `opening_shares` while the UI says "publish".
 
-### 2026-11-26 · What candidates may see: content rules, approval, hide, report (uncommitted)
+### 2026-11-26 · What candidates may see: content rules, approval, hide, report (`960388d`)
 - **What:**
   - **Content rules** for every video and headline ([ADR-0010](adr/0010-prep-content-safety.md)). They drop:
     - age-restricted, private, non-embeddable, live and region-blocked videos
@@ -138,7 +138,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - All test data was removed afterwards.
 - **Open:** the rules haven't seen real YouTube results yet, because the key is refused ("quota exceeded"). Once it works, review "dropped (youtube)" in `make timings`.
 
-### 2026-11-26 · YouTube credits: each search is paid for once, kept for good (uncommitted)
+### 2026-11-26 · YouTube credits: each search is paid for once, kept for good (`960388d`)
 - **What:**
   - A search already answered is reused with no expiry. It used to expire after 7 days (videos) or 1 day (news).
   - Refresh now really asks YouTube and Google News again (`prep_fetches.fresh`, migration 0010). If a refreshed search fails, the pack keeps what that search found before, with the note "videos found before are shown".
@@ -167,7 +167,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - 283 backend tests pass
 - **Key status:** Google accepts the key (the YouTube Data API is enabled) but answered `quotaExceeded` to a 1-unit call at 00:09 Pacific, just after the daily reset, and this app hadn't used it. The project's quota needs checking in Google Cloud (APIs & Services → YouTube Data API v3 → Quotas).
 
-### 2026-11-24 · Candidate prep portal and engagement drill-down (uncommitted)
+### 2026-11-24 · Candidate prep portal and engagement drill-down (`960388d`)
 - **What:**
   - **Link:** each application can get a private prep link, made on the candidate page. It's shown once, works for 30 days, can be replaced or turned off, and only its hash is stored.
   - **Candidate page:** `/prep/:token`, no sign-in. It shows the job's news and videos, plays videos inside the page, and says that activity is shared with the hiring team.
@@ -223,7 +223,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - no retention limit on events
   - the notice wording needs a privacy review per region
 
-### 2026-11-24 · Interview prep: "About the company" (profile, finances, key results) (uncommitted)
+### 2026-11-24 · Interview prep: "About the company" (profile, finances, key results) (`960388d`)
 - **What:** the Interview prep tab gains an "About {company}" section with:
   - what the company does (Wikipedia's lead paragraph)
   - industry, founded year, HQ, CEO and employees
@@ -251,7 +251,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Set `WIKIMEDIA_CONTACT` (a URL or an email you choose) for the higher rate limit.
   - An LLM re-rank could also pick the most interview-relevant result per theme.
 
-### 2026-11-24 · Interview prep packs, Phase 1: news and YouTube for each job (uncommitted)
+### 2026-11-24 · Interview prep packs, Phase 1: news and YouTube for each job (`960388d`)
 - **What:**
   - A new "Interview prep" tab on every job shows recent news about the company, YouTube interview-question videos for the role and its key skills, and recent news on those skills.
   - Packs are gathered in the background (`prep_fetches` queue, lowest priority) from Google News RSS and the YouTube Data API.
