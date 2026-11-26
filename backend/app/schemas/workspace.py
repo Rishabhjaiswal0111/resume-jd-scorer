@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.schemas.engagement import EngagementBrief
 from app.schemas.runs import RunDetail
 
 
@@ -35,6 +36,7 @@ class JobSummary(BaseModel):
     filename: str
     counts: JobCounts
     best_score: str | None
+    best_verdict: str | None  # the best-scoring candidate's verdict ("Not eligible", ...)
     created_at: datetime
 
 
@@ -43,6 +45,8 @@ class JobDetail(JobSummary):
     error_message: str | None
     role_summary: str | None
     core_requirement: str | None
+    company: str | None
+    industry: str | None
     requirements: list[JobRequirement]
     jd_text: str
 
@@ -68,6 +72,8 @@ class JobCandidateItem(BaseModel):
     error_message: str | None
     run_id: UUID | None
     created_at: datetime
+    # Interview-prep portal activity; only in the job's candidate list.
+    engagement: EngagementBrief | None = None
 
 
 class JobCandidateDetail(JobCandidateItem):
@@ -104,6 +110,7 @@ class CandidateJobRef(BaseModel):
     job_candidate_id: UUID
     status: str
     score: str | None
+    verdict: str | None  # "Strong fit" ...; shown instead of the score when numbers are hidden
 
 
 class SearchTerm(BaseModel):

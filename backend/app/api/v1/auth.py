@@ -15,7 +15,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _view(user: User) -> UserView:
-    return UserView(id=user.id, email=user.email, name=user.name, is_demo=user.is_demo)
+    return UserView(
+        id=user.id, email=user.email, name=user.name, is_demo=user.is_demo, role=user.role
+    )
 
 
 @router.post("/login", response_model=UserView)

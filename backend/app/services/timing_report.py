@@ -8,6 +8,11 @@ for any period without re-running anything:
 - model calls: llm_calls.latency_ms (manual mode: time until the answer file appeared)
 - resume scoring: scoring_runs.timings per step, job_candidates queue wait / scoring time
 - search: search_events
+- interview-prep packs: prep_fetches (duration, per-source timings, YouTube quota, notes),
+  company_profiles (Wikidata / Wikipedia lookups: found / not_found / failed)
+- job openings: opening_syncs (whole runs), opening_fetches (per careers-site source:
+  list + description time, requests, failures), openings.description_fetch_ms (read when
+  someone opened an opening)
 """
 
 # The f-strings below only splice fixed column names and step keys from this module; the
@@ -199,6 +204,133 @@ async def build(session: AsyncSession, days: int) -> list[Section]:
                 f"""SELECT left(regexp_replace(query, '\\s+', ' ', 'g'), 50), term_count,
                     total_candidates, hit_count, duration_ms
                 FROM search_events WHERE {_since()} ORDER BY duration_ms DESC LIMIT 5""",
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Interview-prep packs",
+            "prep_fetches.timings per source; queue wait = started - queued",
+            ["step", "n", "p50 ms", "p95 ms", "max ms"],
+            await _rows(
+                session,
+                f"""SELECT 'gather (total)', {stat(v="duration_ms")}
+                    FROM prep_fetches WHERE duration_ms IS NOT NULL AND {_since()}
+                UNION ALL
+                SELECT 'queue wait', {stat(v=_MS.format(end="started_at", start="queued_at"))}
+                    FROM prep_fetches WHERE started_at IS NOT NULL AND {_since()}
+                """
+                + "".join(
+                    f"""UNION ALL
+                SELECT '{step}', {stat(v=f"(timings->>'{step}')::int")}
+                    FROM prep_fetches WHERE timings ? '{step}' AND {_since()}
+                """
+                    for step in ("news_ms", "yt_search_ms", "yt_videos_ms", "company_ms")
+                ),
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Interview-prep outcomes",
+            "fetches by status; YouTube searches (own bucket, ~100/day, Pacific days) and units "
+            "per day; results; why things were missing; items the content rules dropped",
+            ["what", "detail", "count"],
+            await _rows(
+                session,
+                f"""SELECT 'fetch', status || coalesce(' ' || error_code, ''), count(*)
+                    FROM prep_fetches WHERE {_since()} GROUP BY status, error_code
+                UNION ALL
+                SELECT 'youtube units', to_char(created_at, 'YYYY-MM-DD'), sum(yt_units)
+                    FROM prep_fetches WHERE yt_units > 0 AND {_since()}
+                    GROUP BY to_char(created_at, 'YYYY-MM-DD')
+                UNION ALL
+                SELECT 'youtube searches',
+                    to_char(created_at AT TIME ZONE 'America/Los_Angeles', 'YYYY-MM-DD'),
+                    sum((timings->>'yt_searches')::int)
+                    FROM prep_fetches WHERE timings ? 'yt_searches' AND {_since()}
+                    GROUP BY 2
+                UNION ALL
+                SELECT 'dropped (' || (s->>'provider') || ')', d->>'reason', count(*)
+                    FROM prep_fetches, jsonb_array_elements(searches) AS s,
+                        jsonb_array_elements(coalesce(s->'dropped', '[]'::jsonb)) AS d
+                    WHERE NOT coalesce((s->>'cached')::bool, false)
+                      AND {_since("prep_fetches.created_at")}
+                    GROUP BY 1, 2
+                UNION ALL
+                SELECT 'company profile', status || coalesce(' ' || error_code, ''), count(*)
+                    FROM company_profiles WHERE {_since()} GROUP BY status, error_code
+                UNION ALL
+                SELECT 'empty packs', '', count(*) FROM prep_fetches
+                    WHERE status = 'ready' AND result_count = 0 AND {_since()}
+                UNION ALL
+                SELECT 'note', note, count(*)
+                    FROM prep_fetches, jsonb_array_elements_text(notes) AS note
+                    WHERE {_since("prep_fetches.created_at")} GROUP BY note
+                ORDER BY 1, 2""",
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Job-openings syncs",
+            "opening_syncs: whole runs over every enabled company (careers sites are read a "
+            "few at a time, politely)",
+            ["status", "trigger", "n", "p50 s", "p95 s", "max s", "openings p50", "requests p50"],
+            await _rows(
+                session,
+                f"""SELECT status, trigger, {stat(v="duration_ms / 1000.0")},
+                    percentile_cont(0.5) WITHIN GROUP (ORDER BY seen),
+                    percentile_cont(0.5) WITHIN GROUP (ORDER BY requests)
+                FROM opening_syncs WHERE {_since("started_at")}
+                GROUP BY status, trigger ORDER BY status, trigger""",
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Job-openings sources",
+            "opening_fetches per source type: one company's list (+ new descriptions, "
+            "details_ms) per row; failed = the site refused or broke",
+            [
+                "source",
+                "n",
+                "p50 ms",
+                "p95 ms",
+                "max ms",
+                "req p50",
+                "found p50",
+                "details ms p50",
+                "failed",
+            ],
+            await _rows(
+                session,
+                f"""SELECT source, {stat(v="duration_ms")},
+                    percentile_cont(0.5) WITHIN GROUP (ORDER BY requests),
+                    percentile_cont(0.5) WITHIN GROUP (ORDER BY found),
+                    percentile_cont(0.5) WITHIN GROUP (ORDER BY (notes->>'details_ms')::int),
+                    count(*) FILTER (WHERE status = 'failed')
+                FROM opening_fetches WHERE {_since()}
+                GROUP BY source ORDER BY source""",
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Job-openings descriptions read on demand",
+            "openings.description_fetch_ms: opened (or added as a job) before a sync read it",
+            ["source", "n", "p50 ms", "p95 ms", "max ms"],
+            await _rows(
+                session,
+                f"""SELECT source, {stat(v="description_fetch_ms")}
+                FROM openings
+                WHERE description_fetch_ms IS NOT NULL AND {_since("description_fetched_at")}
+                GROUP BY source ORDER BY source""",
                 days,
             ),
         )

@@ -110,6 +110,11 @@ async def db(
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
     monkeypatch.setenv("LLM_RETRY_BASE_SECONDS", "0")
     monkeypatch.setenv("MANUAL_LLM_WAIT_SECONDS", "0")
+    # Prep packs call Google News / YouTube: off unless a test turns it on with a fake.
+    monkeypatch.setenv("PREP_ENABLED", "false")
+    # An empty variable beats the .env file, so tests never see a real key (and so never
+    # spend real quota); tests that need one set a fake key with a fake transport.
+    monkeypatch.setenv("YOUTUBE_API_KEY", "")
     for cached in (get_settings, get_storage, get_engine, get_sessionmaker):
         cached.cache_clear()
     try:

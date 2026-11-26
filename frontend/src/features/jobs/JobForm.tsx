@@ -48,7 +48,7 @@ export function JobForm(props: {
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
       <Card>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4 pt-4 sm:pt-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium">Job description</h2>
             <SegmentedControl
@@ -92,9 +92,16 @@ export function JobForm(props: {
               {props.error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={!jd || props.pending} className="w-full">
-            {props.pending ? 'Adding…' : 'Add job'}
-            {!props.pending && <ArrowRight aria-hidden />}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!jd}
+            pending={props.pending}
+            pendingText="Adding…"
+            className="w-full"
+          >
+            Add job
+            <ArrowRight aria-hidden />
           </Button>
           <p className="text-xs text-muted-foreground">
             The requirements are read from it in the background; you can add candidates right away.
@@ -102,7 +109,7 @@ export function JobForm(props: {
         </CardContent>
       </Card>
       <Card>
-        <CardContent className="space-y-3 pt-6">
+        <CardContent className="space-y-3 pt-4 sm:pt-6">
           <h2 className="text-sm font-medium">Preview</h2>
           {mode === 'pdf' && file && <PdfPreview file={file} />}
           {mode === 'text' && length > 0 && (

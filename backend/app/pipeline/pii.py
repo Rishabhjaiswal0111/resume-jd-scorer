@@ -5,7 +5,8 @@ best-effort candidate name. PURE: no I/O.
 
 Name (rules from the stress test, eval/stress/REPORT.md, ADR-0007):
 - Only the FIRST meaningful line is a candidate (after "Resume" / "CV" headings and a
-  "Name:" label). If it is not name-like, no name is redacted: guessing further down
+  "Name:" label; a labelled name wrapped onto a second line is joined). If it is not
+  name-like, no name is redacted: guessing further down
   erased job titles ("Registered Nurse") instead.
 - Unicode letters and lowercase particles count ("José Hernández", "Ana de la Cruz").
 - Only the FULL name is replaced (whole words). A lone first name is left alone: names
@@ -169,25 +170,55 @@ def _is_name_word(word: str) -> bool:
     return bool(_NAME_WORD.match(word)) and word[0].isupper()
 
 
+def _looks_like_name(words: list[str]) -> bool:
+    capitalised = [w for w in words if w not in _PARTICLES]
+    return (
+        2 <= len(words) <= 5
+        and len(capitalised) >= 2
+        and all(_is_name_word(w) for w in words)
+        and not any(w.lower().strip(".") in _NOT_NAME_WORDS for w in words)
+    )
+
+
 def _find_name(text: str) -> str | None:
-    """The name is the first meaningful line, or nothing (never a guess further down)."""
-    for raw in text.split("\n"):
-        line = raw.strip()
-        if not line or line.lower().strip(" :") in _HEADINGS:
+    """The name is the first meaningful line, or nothing (never a guess further down).
+
+    One exception, still certain: a "Name:" label followed by a single word whose surname
+    the PDF layout wrapped onto the next line ("Name: Amara" / "Petrov", two-column CVs).
+    The label alone is not enough ("Name: Ravi" / "Hyderabad" is a city), so the join also
+    needs the resume to confirm it: the full name again on one line ("Amara Petrov led
+    ..."), or the surname in an email address (amara.petrov@...). Without that, no name."""
+    lines = [raw.strip() for raw in text.split("\n")]
+    for index, raw in enumerate(lines):
+        if not raw or raw.lower().strip(" :") in _HEADINGS:
             continue
-        line = _NAME_LABEL.sub("", line)
+        labelled = bool(_NAME_LABEL.match(raw))
+        line = _NAME_LABEL.sub("", raw)
         line = _NAME_LINE_SPLIT.split(line, maxsplit=1)[0].strip()
         words = line.split()
-        capitalised = [w for w in words if w not in _PARTICLES]
-        if (
-            2 <= len(words) <= 5
-            and len(capitalised) >= 2
-            and all(_is_name_word(w) for w in words)
-            and not any(w.lower().strip(".") in _NOT_NAME_WORDS for w in words)
-        ):
+        if _looks_like_name(words):
             return line
+        following = next((nxt for nxt in lines[index + 1 :] if nxt), "")
+        if labelled and len(words) == 1 and len(following.split()) == 1:
+            joined = [*words, following]
+            if _looks_like_name(joined) and _confirmed(text, joined):
+                return " ".join(joined)
         return None
     return None
+
+
+_EMAIL_LOCAL = re.compile(r"([\w.+-]+)@[\w-]+(?:\.[\w-]+)+")
+
+
+def _confirmed(text: str, words: list[str]) -> bool:
+    """A wrapped name is real only if the resume says so again (see _find_name)."""
+    on_one_line = r"(?<!\w)" + r"[ \t]+".join(re.escape(w) for w in words) + r"(?!\w)"
+    if re.search(on_one_line, text, re.IGNORECASE):
+        return True
+    surname = words[-1].casefold()
+    return any(
+        surname in re.split(r"[._+\-\d]+", local.casefold()) for local in _EMAIL_LOCAL.findall(text)
+    )
 
 
 def find_name(text: str) -> str | None:
@@ -197,6 +228,7 @@ def find_name(text: str) -> str | None:
 
 def redact(text: str) -> Redaction:
     counts = {"email": 0, "url": 0, "phone": 0, "name": 0}
+    name = _find_name(text)  # before emails are redacted: an email can confirm the name
 
     def sub(pattern: re.Pattern[str], token: str, kind: str, value: str) -> str:
         result, n = pattern.subn(token, value)
@@ -215,7 +247,6 @@ def redact(text: str) -> Redaction:
 
     text = _PHONE_CANDIDATE.sub(phone, text)
 
-    name = _find_name(text)
     if name:
         # Full name only, whole words, any case ("PRIYA SHARMA" in a header, "Priya Sharma"
         # in a signature). See the module docstring for why a lone first name is kept.

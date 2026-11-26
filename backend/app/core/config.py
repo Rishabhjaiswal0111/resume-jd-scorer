@@ -88,6 +88,51 @@ class Settings(BaseSettings):
     # exceed the longest single job (manual wait + scoring).
     worker_stale_claim_seconds: float = 1200.0
 
+    # --- interview prep packs (docs/adr/0008) ---
+    prep_enabled: bool = True
+    # YouTube Data API v3 key (Google Cloud). Unset: packs have news only, no videos.
+    youtube_api_key: SecretStr | None = None
+    prep_http_timeout_seconds: float = 10.0
+    # A recruiter can ask for fresh results at most this often per job.
+    prep_refresh_min_hours: float = 6.0
+    # A search already answered is reused instead of asking the source again (YouTube
+    # search costs 100 of 10,000 daily units). None = kept for good: only the recruiter's
+    # Refresh, or a changed JD (different searches), asks again.
+    # YouTube allows ~100 searches a day (search.list's own bucket); stop before that so no
+    # refused call is paid for. Region (ISO code, e.g. "IN"): drop videos blocked there.
+    youtube_daily_searches: int = 100
+    prep_region: str | None = None
+    prep_video_cache_hours: float | None = None
+    prep_news_cache_hours: float | None = None
+    # Company profiles (Wikidata / Wikipedia). Contact info (a URL or an email) in the
+    # User-Agent raises Wikimedia's limit from 10 to 200 requests a minute.
+    wikimedia_contact: str | None = None
+    prep_company_cache_days: float = 30.0
+    prep_company_not_found_days: float = 7.0
+    # A candidate's prep link (the portal) stops working after this many days.
+    prep_invite_days: int = 30
+
+    # --- job openings from careers sites (docs/adr/0012) ---
+    openings_enabled: bool = True
+    # Edit these files to change the companies / role rules (defaults: app/openings/*.toml).
+    openings_companies_file: Path | None = None
+    openings_roles_file: Path | None = None
+    openings_max_age_days: int = Field(default=7, ge=1, le=60)  # only openings this recent
+    openings_max_per_company: int = Field(default=100, ge=1, le=1000)
+    openings_concurrency: int = Field(default=6, ge=1, le=32)  # companies gathered at once
+    # Workday rate-limits across its tenants (HTTP 429), so fewer of those at once.
+    openings_workday_concurrency: int = Field(default=2, ge=1, le=8)
+    openings_request_gap_seconds: float = 0.4  # between one company's requests
+    # Read the full description of new openings whose list leaves it out (Workday, Oracle,
+    # SmartRecruiters), up to this many per company per sync; the rest load when opened.
+    openings_fetch_descriptions: bool = True
+    openings_descriptions_per_company: int = Field(default=150, ge=0, le=1000)
+    openings_timeout_seconds: float = 30.0
+    # Opening the page starts a sync when the last one is older than this (0 = by hand only).
+    openings_auto_sync_hours: float = 12.0
+    openings_min_sync_minutes: float = 10.0  # "Refresh" no more often than this
+    openings_sync_stale_minutes: float = 30.0  # a sync still "running" after this crashed
+
     # --- scoring (PLAN.md §7) ---
     # Engine 1.1.0: off by default; knock-out criteria replace the flat -30 penalty.
     scoring_hard_fail_penalty: bool = False

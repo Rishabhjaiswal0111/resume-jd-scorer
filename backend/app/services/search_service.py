@@ -34,7 +34,7 @@ from app.db.models import (
 )
 from app.schemas.workspace import CandidateJobRef, SearchHit, SearchResult, SearchTerm
 from app.services.candidate_service import brief
-from app.services.run_view import whole_score
+from app.services.run_view import display_verdict, whole_score
 
 log = get_logger(__name__)
 
@@ -220,21 +220,23 @@ async def _jobs_for(
     session: AsyncSession, candidate_ids: list[UUID]
 ) -> dict[UUID, list[CandidateJobRef]]:
     stmt = (
-        select(JobCandidate, Job.title, ScoringRun.score)
+        select(JobCandidate, Job.title, ScoringRun.score, ScoringRun.breakdown["verdict"].astext)
         .join(Job, Job.id == JobCandidate.job_id)
         .outerjoin(ScoringRun, ScoringRun.id == JobCandidate.run_id)
         .where(JobCandidate.candidate_id.in_(candidate_ids))
         .order_by(JobCandidate.created_at)
     )
     out: dict[UUID, list[CandidateJobRef]] = {}
-    for jc, title, score in (await session.execute(stmt)).all():
+    for jc, title, score, verdict in (await session.execute(stmt)).all():
+        scored = jc.status == "scored"
         out.setdefault(jc.candidate_id, []).append(
             CandidateJobRef(
                 job_id=jc.job_id,
                 job_title=title,
                 job_candidate_id=jc.id,
                 status=jc.status,
-                score=whole_score(score) if jc.status == "scored" else None,
+                score=whole_score(score) if scored else None,
+                verdict=display_verdict(verdict, score) if scored else None,
             )
         )
     return out

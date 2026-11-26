@@ -44,21 +44,37 @@ export function useJob(jobId: string, enabled = true) {
   })
 }
 
-export function useJobCandidates(jobId: string) {
+export function useJobCandidates(jobId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.jobCandidates(jobId),
+    enabled: enabled && !!jobId,
     queryFn: () => apiFetch<JobCandidateItem[]>(`/jobs/${jobId}/candidates`),
     refetchInterval: (query) => (query.state.data?.some(isCandidateBusy) ? POLL_MS : false),
   })
 }
 
+const jobCandidateQuery = (jobId: string, jobCandidateId: string) => ({
+  queryKey: queryKeys.jobCandidate(jobId, jobCandidateId),
+  queryFn: () => apiFetch<JobCandidateDetail>(`/jobs/${jobId}/candidates/${jobCandidateId}`),
+})
+
 export function useJobCandidate(jobId: string, jobCandidateId: string) {
   return useQuery({
-    queryKey: queryKeys.jobCandidate(jobId, jobCandidateId),
-    queryFn: () => apiFetch<JobCandidateDetail>(`/jobs/${jobId}/candidates/${jobCandidateId}`),
+    ...jobCandidateQuery(jobId, jobCandidateId),
+    // Stepping to the next candidate of the same job keeps the current one on screen
+    // (dimmed) until it loads, instead of flashing a skeleton.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === jobId ? previous : undefined,
     refetchInterval: (query) =>
       query.state.data && isCandidateBusy(query.state.data) ? POLL_MS : false,
   })
+}
+
+/** Load a candidate ahead of time (the pager's neighbours), so stepping to it is instant. */
+export function usePrefetchJobCandidate() {
+  const queryClient = useQueryClient()
+  return (jobId: string, jobCandidateId: string) =>
+    queryClient.prefetchQuery({ ...jobCandidateQuery(jobId, jobCandidateId), staleTime: 30_000 })
 }
 
 export function useCreateJob() {

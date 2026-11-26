@@ -1,15 +1,21 @@
-import { ArrowLeft, Loader2, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
+import { fitLabel } from '@/components/score/score-band'
+import { useScoreDisplay } from '@/components/score/score-display'
+import { BackLink } from '@/components/ui/back-link'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { DocumentPreview } from '@/components/ui/document-preview'
 import { EmptyState } from '@/components/ui/empty-state'
+import { WorkInProgress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stat } from '@/components/ui/stat'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Tabs } from '@/components/ui/tabs'
+import { JobEngagementCard } from '@/features/engagement/JobEngagementCard'
 import { AddResumes } from '@/features/jobs/AddResumes'
 import {
   jobDocumentUrl,
@@ -22,19 +28,22 @@ import {
 import { CandidateList } from '@/features/jobs/CandidateList'
 import { Requirements } from '@/features/jobs/Requirements'
 import { JobStatusBadge } from '@/features/jobs/StatusBadge'
+import { PrepPanel } from '@/features/prep/PrepPanel'
 import { isNotFound } from '@/lib/api/client'
 import { formatDate } from '@/lib/format'
+import { useFromHere } from '@/lib/navigation'
 
-type Tab = 'candidates' | 'description'
+type Tab = 'candidates' | 'description' | 'prep'
+const TABS: Tab[] = ['candidates', 'description', 'prep']
 
 function JobState({ job }: { job: JobDetail }) {
   const retry = useRetryJob(job.id)
   if (job.status === 'pending' || job.status === 'parsing')
     return (
-      <p className="flex items-center gap-2 rounded-lg bg-accent/50 px-4 py-3 text-sm text-accent-foreground">
-        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-        Reading the job description. Candidates you add now are scored as soon as it&apos;s ready.
-      </p>
+      <WorkInProgress
+        title="Reading the job description…"
+        detail="Candidates you add now are scored as soon as it’s ready."
+      />
     )
   if (job.status === 'failed')
     return (
@@ -48,7 +57,8 @@ function JobState({ job }: { job: JobDetail }) {
             size="sm"
             variant="outline"
             onClick={() => retry.mutate()}
-            disabled={retry.isPending}
+            pending={retry.isPending}
+            pendingText="Retrying…"
           >
             <RotateCcw aria-hidden />
             Retry
@@ -59,8 +69,23 @@ function JobState({ job }: { job: JobDetail }) {
   return null
 }
 
+type Order = 'fit' | 'prep'
+
 function CandidatesPanel({ job }: { job: JobDetail }) {
   const candidates = useJobCandidates(job.id)
+  const fromHere = useFromHere(job.title)
+  const [order, setOrder] = useState<Order>('fit')
+  const items = candidates.data ?? []
+  // Sorting by prep activity only makes sense once someone has a link.
+  const anyPrep = items.some((i) => i.engagement?.invited || i.engagement?.visits)
+  const shown =
+    anyPrep && order === 'prep'
+      ? [...items].sort(
+          (a, b) =>
+            (b.engagement?.active_seconds ?? 0) - (a.engagement?.active_seconds ?? 0) ||
+            Number(Boolean(b.engagement?.invited)) - Number(Boolean(a.engagement?.invited)),
+        )
+      : items
   return (
     <div className="space-y-4">
       <AddResumes jobId={job.id} />
@@ -76,14 +101,34 @@ function CandidatesPanel({ job }: { job: JobDetail }) {
             title="No candidates yet"
             description="Drop resumes above, or find people already in your database."
             action={
-              <Link to={`/search?job=${job.id}`} className={buttonVariants({ variant: 'outline' })}>
+              <Link
+                to={`/search?job=${job.id}`}
+                state={fromHere}
+                className={buttonVariants({ variant: 'outline' })}
+              >
                 <Search aria-hidden />
                 Find in your database
               </Link>
             }
           />
         ) : (
-          <CandidateList items={candidates.data} jobId={job.id} />
+          <div className="space-y-3">
+            {anyPrep && (
+              <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+                <span>Sort by</span>
+                <SegmentedControl<Order>
+                  label="Sort candidates by"
+                  value={order}
+                  onChange={setOrder}
+                  options={[
+                    { value: 'fit', label: 'Best fit' },
+                    { value: 'prep', label: 'Prep activity' },
+                  ]}
+                />
+              </div>
+            )}
+            <CandidateList items={shown} jobId={job.id} linkState={fromHere} />
+          </div>
         ))}
     </div>
   )
@@ -94,7 +139,20 @@ export function JobPage() {
   const job = useJob(jobId)
   const remove = useDeleteJob()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('candidates')
+  const location = useLocation()
+  // The tab lives in the URL (replace, not push), so Back from a candidate returns to it.
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('tab') as Tab | null
+  const tab: Tab = requested && TABS.includes(requested) ? requested : 'candidates'
+  const fromHere = useFromHere(job.data?.title ?? 'Job')
+  const { showNumbers } = useScoreDisplay()
+
+  function setTab(next: Tab) {
+    const out = new URLSearchParams(params)
+    if (next === 'candidates') out.delete('tab')
+    else out.set('tab', next)
+    setParams(out, { replace: true, state: location.state })
+  }
 
   if (job.isPending)
     return (
@@ -121,12 +179,7 @@ export function JobPage() {
   const { counts } = data
   return (
     <div className="space-y-6">
-      <Link
-        to="/jobs"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> All jobs
-      </Link>
+      <BackLink fallback={{ to: '/jobs', label: 'All jobs' }} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <h1 className="text-2xl font-semibold sm:text-3xl">{data.title}</h1>
@@ -137,7 +190,11 @@ export function JobPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/search?job=${data.id}`} className={buttonVariants({ variant: 'outline' })}>
+          <Link
+            to={`/search?job=${data.id}`}
+            state={fromHere}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             <Search aria-hidden />
             Find in database
           </Link>
@@ -145,14 +202,15 @@ export function JobPage() {
             variant="ghost"
             aria-label="Delete job"
             title="Delete job"
-            disabled={remove.isPending}
+            pending={remove.isPending}
             onClick={() => {
               if (
                 window.confirm(
                   `Delete "${data.title}"? Its scores go too; the candidates stay in your database.`,
                 )
               )
-                remove.mutate(data.id, { onSuccess: () => navigate('/jobs') })
+                // Replace: Back must not land on the deleted job's "not found" page.
+                remove.mutate(data.id, { onSuccess: () => navigate('/jobs', { replace: true }) })
             }}
           >
             <Trash2 aria-hidden />
@@ -160,13 +218,26 @@ export function JobPage() {
         </div>
       </div>
       <JobState job={data} />
+      {counts.in_progress > 0 && (
+        <WorkInProgress
+          title="Scoring resumes…"
+          value={counts.scored}
+          max={counts.scored + counts.in_progress}
+          count={`${counts.scored} of ${counts.scored + counts.in_progress} scored`}
+          detail="Scores appear in the list as each one finishes; you can leave this page."
+        />
+      )}
       <Card>
-        <CardContent className="pt-6">
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <CardContent className="pt-4 sm:pt-6">
+          <dl className="grid grid-cols-4 gap-3 sm:gap-4">
             <Stat label="Candidates" value={counts.total} />
             <Stat label="Scored" value={counts.scored} />
             <Stat label="Strong fits" value={counts.strong} />
-            <Stat label="Best score" value={data.best_score ?? '–'} />
+            {showNumbers ? (
+              <Stat label="Best score" value={data.best_score ?? '–'} />
+            ) : (
+              <Stat label="Best fit" value={fitLabel(data.best_score, data.best_verdict) ?? '–'} />
+            )}
           </dl>
         </CardContent>
       </Card>
@@ -176,12 +247,19 @@ export function JobPage() {
         onChange={setTab}
         tabs={[
           { value: 'candidates', label: 'Candidates', count: counts.total },
-          { value: 'description', label: 'Job description' },
+          { value: 'description', label: 'Job description', shortLabel: 'Description' },
+          { value: 'prep', label: 'Interview prep', shortLabel: 'Prep' },
         ]}
       />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'candidates' ? (
           <CandidatesPanel job={data} />
+        ) : tab === 'prep' ? (
+          <div className="space-y-6">
+            {/* Who used their links first: the material itself is long. */}
+            <JobEngagementCard jobId={data.id} linkState={fromHere} />
+            <PrepPanel job={data} />
+          </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             {data.requirements.length > 0 ? (
@@ -193,7 +271,7 @@ export function JobPage() {
               />
             )}
             <Card>
-              <CardContent className="pt-6">
+              <CardContent className="pt-4 sm:pt-6">
                 <DocumentPreview
                   title="Job description"
                   src={jobDocumentUrl(data.id)}

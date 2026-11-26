@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Computed,
@@ -22,7 +23,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -91,6 +92,9 @@ class Rubric(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     created_by: Mapped[str] = mapped_column(String(64), default="llm")
     # Wall time of the whole JD-parse step (model call(s), repair, validation).
     parse_ms: Mapped[int | None] = mapped_column(Integer)
+    # jd_parse.v4+: the hiring company and its industry as the JD states them (NULL before).
+    company: Mapped[str | None] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
 
 
 class ScoringRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -231,16 +235,46 @@ class ModelPrice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 JOB_STATUSES = ("pending", "parsing", "ready", "failed")
 JOB_CANDIDATE_STATUSES = ("queued", "scoring", "scored", "failed")
 JOB_CANDIDATE_SOURCES = ("upload", "search")
+PREP_FETCH_STATUSES = ("queued", "fetching", "ready", "failed")
+PREP_KINDS = ("video", "news")
+# Candidate-portal activity (docs/adr/0009). Durations are sent by the page, in seconds.
+PREP_EVENT_TYPES = (
+    "open",  # the page ran its script (link scanners that only GET the link don't count)
+    "active",  # seconds the candidate was on the page and active since the last report
+    "section",  # seconds a section was in the middle of the screen
+    "click",  # any button or link (label)
+    "link_open",  # an external link other than an article (company site, Wikipedia)
+    "news_open",  # an article opened in a new tab
+    "news_return",  # back on the page after an article: seconds away (rough reading time)
+    "video_play",
+    "video_pause",
+    "video_end",
+    "video_watch",  # seconds played since the last report, and the furthest position
+)
+PREP_TRACK_SECTIONS = ("intro", "company", "updates", "role", "skill")
+PREP_REPORT_REASONS = ("not_relevant", "inappropriate", "misleading", "broken", "other")
+PREP_SECTIONS = ("company", "skill", "role")
+COMPANY_PROFILE_STATUSES = ("found", "not_found", "failed")
+
+
+USER_ROLES = ("admin", "recruiter")
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A recruiter (or admin) account. Candidates never sign in: they only open links."""
+
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
+    __table_args__ = (
+        UniqueConstraint("email", name="uq_users_email"),
+        CheckConstraint(_in("role", USER_ROLES), name="role"),
+    )
 
     email: Mapped[str] = mapped_column(String(320))  # stored lower-case
     name: Mapped[str] = mapped_column(Text)
     password_hash: Mapped[str] = mapped_column(Text)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
+    # admin: may change what every account shares (the openings company list).
+    role: Mapped[str] = mapped_column(String(16), default="recruiter", server_default="recruiter")
 
 
 class UserSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -280,6 +314,24 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     parse_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     parse_finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Used for interview-prep news. Prefilled from the rubric; the recruiter can edit it.
+    company: Mapped[str | None] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
+    # The recruiter said the matched company profile is the wrong company: don't show it.
+    company_profile_hidden: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    # Candidates see a pack only after the recruiter approved it (on by default). They see
+    # the approved gathering, even after a newer one, until that one is approved too.
+    prep_review_required: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    prep_approved_fetch_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("prep_fetches.id", ondelete="SET NULL", use_alter=True)
+    )
+    prep_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Made from a gathered job opening (docs/adr/0012); kept if the opening goes.
+    opening_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("openings.id", ondelete="SET NULL", use_alter=True), index=True
+    )
 
 
 class Candidate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -350,15 +402,433 @@ class SearchEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     duration_ms: Mapped[int] = mapped_column(Integer)
 
 
+class PrepFetch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One gathering of interview-prep material for a job: the queue row and its timings.
+
+    queued -> fetching -> ready | failed. The latest `ready` fetch is what people see.
+    """
+
+    __tablename__ = "prep_fetches"
+    __table_args__ = (
+        CheckConstraint(_in("status", PREP_FETCH_STATUSES), name="status"),
+        Index("ix_prep_fetches_job_id_created_at", "job_id", "created_at"),
+    )
+
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"))
+    # Phase 3: a pack tailored to one candidate's focus areas. NULL = the job's pack.
+    job_candidate_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    queued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    # {"news_ms", "yt_search_ms", "yt_videos_ms", "store_ms", "news_cached", ...}
+    timings: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    yt_units: Mapped[int | None] = mapped_column(Integer)  # YouTube quota spent (NULL: unknown)
+    company_profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("company_profiles.id", ondelete="SET NULL")
+    )
+    query_count: Mapped[int | None] = mapped_column(Integer)
+    result_count: Mapped[int | None] = mapped_column(Integer)
+    # Every search this gathering used: [{provider, query, count, error, searched_at,
+    # cached}]. searched_at is when the source was really asked (a reused result keeps
+    # the original time), so the cache can't keep a result fresh forever.
+    searches: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # The recruiter asked for the latest (Refresh): ask every source again instead of
+    # reusing stored searches; a search that fails then keeps its stored result.
+    fresh: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Problems that did not fail the fetch (e.g. "youtube: not_configured").
+    notes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class CompanyProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """What Wikidata / Wikipedia say about a company, cached per company name.
+
+    One row per lookup (newest wins), so a profile can be re-checked after it expires and
+    `not_found` is remembered too (no repeated searches for a company with no entry).
+    Every figure keeps its own date: Wikidata values can be years old.
+    """
+
+    __tablename__ = "company_profiles"
+    __table_args__ = (
+        CheckConstraint(_in("status", COMPANY_PROFILE_STATUSES), name="status"),
+        Index("ix_company_profiles_name_key_created_at", "name_key", "created_at"),
+    )
+
+    name_key: Mapped[str] = mapped_column(Text)  # company_key(): "snowflake" for "Snowflake Inc."
+    status: Mapped[str] = mapped_column(String(16))
+    wikidata_id: Mapped[str | None] = mapped_column(String(32))
+    label: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)  # Wikipedia lead (CC BY-SA)
+    wikipedia_url: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    founded_year: Mapped[int | None] = mapped_column(Integer)
+    headquarters: Mapped[str | None] = mapped_column(Text)
+    ceo: Mapped[str | None] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
+    employees: Mapped[int | None] = mapped_column(BigInteger)
+    employees_as_of: Mapped[str | None] = mapped_column(String(10))
+    revenue: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    revenue_currency: Mapped[str | None] = mapped_column(String(64))
+    revenue_as_of: Mapped[str | None] = mapped_column(String(10))
+    net_income: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    net_income_currency: Mapped[str | None] = mapped_column(String(64))
+    net_income_as_of: Mapped[str | None] = mapped_column(String(10))
+    stock_exchange: Mapped[str | None] = mapped_column(Text)
+    ticker: Mapped[str | None] = mapped_column(String(32))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    requests: Mapped[int | None] = mapped_column(Integer)  # Wikimedia calls made
+    error_code: Mapped[str | None] = mapped_column(String(64))
+
+
+class PrepResource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A news article or video found for a prep fetch. Titles and URLs are untrusted."""
+
+    __tablename__ = "prep_resources"
+    __table_args__ = (
+        # Every search keeps its own full results (the cache reuses them per query); the
+        # same URL found by two searches is shown once, when the pack is read.
+        UniqueConstraint("fetch_id", "query", "url", name="uq_prep_resources_fetch_id_query_url"),
+        CheckConstraint(_in("kind", PREP_KINDS), name="kind"),
+        CheckConstraint(_in("section", PREP_SECTIONS), name="section"),
+        Index("ix_prep_resources_provider_query_created_at", "provider", "query", "created_at"),
+    )
+
+    fetch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("prep_fetches.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    provider: Mapped[str] = mapped_column(String(32))
+    section: Mapped[str] = mapped_column(String(16))
+    topic: Mapped[str] = mapped_column(Text)
+    query: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    source_name: Mapped[str | None] = mapped_column(Text)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    thumbnail_url: Mapped[str | None] = mapped_column(Text)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    view_count: Mapped[int | None] = mapped_column(BigInteger)
+    rank: Mapped[int] = mapped_column(Integer)
+
+
+class PrepInvite(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """The candidate's link to the job's prep pack: one per application.
+
+    Like sign-in sessions, only the token's SHA-256 is stored, so a database leak doesn't
+    leak working links; the recruiter sees the link once, when it is made. "New link"
+    replaces it (the old one stops working); links expire and can be revoked.
+    """
+
+    __tablename__ = "prep_invites"
+    __table_args__ = (
+        UniqueConstraint("job_candidate_id", name="uq_prep_invites_job_candidate_id"),
+        UniqueConstraint("token_hash", name="uq_prep_invites_token_hash"),
+    )
+
+    job_candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE")
+    )
+    token_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PrepVisit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One page load of the candidate portal. The id comes from the page, so a report
+    sent twice (beacon retries) lands on the same visit."""
+
+    __tablename__ = "prep_visits"
+    __table_args__ = (
+        Index("ix_prep_visits_job_candidate_id_started_at", "job_candidate_id", "started_at"),
+    )
+
+    job_candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE")
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Never more than the visit's wall-clock length (+1 min): a page can't inflate it.
+    active_seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    device: Mapped[str | None] = mapped_column(String(16))  # phone | tablet | desktop
+    user_agent: Mapped[str | None] = mapped_column(Text)  # first 300 characters
+
+
+class PrepEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One thing a candidate did on the portal. Item title/url/kind are copied from the
+    server's prep_resources row (never from the page), so a refreshed pack or a forged
+    report can't rename what was watched."""
+
+    __tablename__ = "prep_events"
+    __table_args__ = (
+        CheckConstraint(_in("type", PREP_EVENT_TYPES), name="type"),
+        Index("ix_prep_events_job_candidate_id_at", "job_candidate_id", "at"),
+        Index("ix_prep_events_visit_id_at", "visit_id", "at"),
+    )
+
+    visit_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("prep_visits.id", ondelete="CASCADE"))
+    job_candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE")
+    )
+    type: Mapped[str] = mapped_column(String(16))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # page time, clamped
+    section: Mapped[str | None] = mapped_column(String(16))
+    topic: Mapped[str | None] = mapped_column(Text)
+    label: Mapped[str | None] = mapped_column(Text)  # what was clicked, first 120 characters
+    resource_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("prep_resources.id", ondelete="SET NULL")
+    )
+    item_kind: Mapped[str | None] = mapped_column(String(16))
+    item_title: Mapped[str | None] = mapped_column(Text)
+    item_url: Mapped[str | None] = mapped_column(Text)
+    seconds: Mapped[int | None] = mapped_column(Integer)
+    position: Mapped[int | None] = mapped_column(Integer)  # video: furthest second reached
+    percent: Mapped[int | None] = mapped_column(Integer)  # video: furthest point, 0-100
+
+
+class PrepHiddenItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A video or article the recruiter removed from a job's pack, by URL: it stays hidden
+    from every candidate on the job, also after a refresh finds it again."""
+
+    __tablename__ = "prep_hidden_items"
+    __table_args__ = (UniqueConstraint("job_id", "url", name="uq_prep_hidden_items_job_id_url"),)
+
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"))
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))
+    hidden_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class PrepReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A candidate flagged a video or article (once per candidate and item; the latest
+    reason wins). Shown to the recruiter, who can hide it for everyone."""
+
+    __tablename__ = "prep_reports"
+    __table_args__ = (
+        UniqueConstraint("job_candidate_id", "url", name="uq_prep_reports_job_candidate_id_url"),
+        CheckConstraint(_in("reason", PREP_REPORT_REASONS), name="reason"),
+        Index("ix_prep_reports_job_id_created_at", "job_id", "created_at"),
+    )
+
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"))
+    job_candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE")
+    )
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))
+    reason: Mapped[str] = mapped_column(String(16))
+
+
+# ---------------------------------------------------------------- job openings
+# (docs/adr/0012). Openings are public data gathered from careers sites and shared by
+# every account; what an account picks (its board of shared openings) is per owner.
+
+OPENING_SYNC_STATUSES = ("running", "done", "failed")
+OPENING_FETCH_STATUSES = ("ok", "failed")
+OPENING_SYNC_TRIGGERS = ("cli", "api", "auto")
+
+
+# Why an opening was closed: gone from a complete read of the company's site, or closed
+# by the team (added by hand). Past its closing date is worked out when read, not stored.
+OPENING_CLOSED_REASONS = ("gone_from_site", "closed_by_team")
+
+
+class Opening(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One job opening on a company's careers site, as last seen there."""
+
+    __tablename__ = "openings"
+    __table_args__ = (
+        UniqueConstraint("company_key", "external_id", name="uq_openings_company_key_external_id"),
+        Index("ix_openings_posted_at", "posted_at"),
+        Index("ix_openings_company_key_last_seen_at", "company_key", "last_seen_at"),
+        Index("ix_openings_cities", "cities", postgresql_using="gin"),
+        CheckConstraint("(closed_at IS NULL) = (closed_reason IS NULL)", name="closed_has_reason"),
+        CheckConstraint(_in("closed_reason", OPENING_CLOSED_REASONS), name="closed_reason"),
+    )
+
+    # opening_companies.key; "manual:<company>" for one added by hand
+    company_key: Mapped[str] = mapped_column(String(64))
+    company: Mapped[str] = mapped_column(Text)
+    sector: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(32))
+    external_id: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    # Shown and filtered (app/openings/normalize.py): "Bengaluru, Pune", "Remote", ...
+    location: Mapped[str] = mapped_column(Text, default="")
+    cities: Mapped[list[str]] = mapped_column(ARRAY(String(64)), default=list, server_default="{}")
+    # The site's own words, kept so location / cities can be re-derived.
+    location_raw: Mapped[str] = mapped_column(Text, default="", server_default="")
+    department: Mapped[str | None] = mapped_column(Text)
+    employment_type: Mapped[str | None] = mapped_column(Text)  # normalize.JOB_TYPES or NULL
+    url: Mapped[str] = mapped_column(Text)
+    posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Last moment to apply, where the site gives one (Workday, Oracle, SuccessFactors).
+    closes_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Plain text. NULL until fetched for sources whose list leaves it out (detail_ref).
+    description: Mapped[str | None] = mapped_column(Text)
+    # The opening's own page has more than the list: read once (raw_detail set then).
+    detail_ref: Mapped[str | None] = mapped_column(Text)
+    # Everything the source returned, kept for fields not used yet: the list entry
+    # (replaced on every read) and the opening's own page (read once).
+    # none_as_null: Python None is SQL NULL ("not read yet"), never a JSON null value.
+    raw: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    raw_detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    description_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    description_fetch_ms: Mapped[int | None] = mapped_column(Integer)
+    role_family: Mapped[str] = mapped_column(String(64), index=True)
+    tracks: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
+    seniority: Mapped[str] = mapped_column(String(32))
+    mentions_mba: Mapped[bool | None] = mapped_column(Boolean)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Closed for good (a passed closes_at closes it too, without a write): when and why.
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_reason: Mapped[str | None] = mapped_column(String(24))  # OPENING_CLOSED_REASONS
+    # Added by hand (source "manual"): who added it. Only they or an admin change it.
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class OpeningSync(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One gathering run over every enabled company."""
+
+    __tablename__ = "opening_syncs"
+    __table_args__ = (
+        CheckConstraint(_in("status", OPENING_SYNC_STATUSES), name="status"),
+        CheckConstraint(_in("trigger", OPENING_SYNC_TRIGGERS), name="trigger"),
+    )
+
+    status: Mapped[str] = mapped_column(String(16), default="running", index=True)
+    trigger: Mapped[str] = mapped_column(String(16))
+    # Set when only this company was checked ("Check now"); NULL = every enabled company.
+    company_key: Mapped[str | None] = mapped_column(String(64))
+    started_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    max_age_days: Mapped[int] = mapped_column(Integer)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    companies: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    companies_failed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    seen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    added: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    closed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class OpeningCompany(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A company whose careers site is read for openings. Shared by every account; only
+    admins change it. Seeded from app/openings/companies.toml the first time."""
+
+    __tablename__ = "opening_companies"
+
+    key: Mapped[str] = mapped_column(String(64), unique=True)  # never changes
+    name: Mapped[str] = mapped_column(Text)
+    sector: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(32))
+    # What the source needs: board / tenant, pod, site / host, keywords; limits.
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    careers_url: Mapped[str | None] = mapped_column(Text)  # shown link; derived when empty
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class OpeningFetch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One company's part of a sync: how long it took, how many requests, what came back."""
+
+    __tablename__ = "opening_fetches"
+    __table_args__ = (CheckConstraint(_in("status", OPENING_FETCH_STATUSES), name="status"),)
+
+    sync_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("opening_syncs.id", ondelete="CASCADE"), index=True
+    )
+    company_key: Mapped[str] = mapped_column(String(64), index=True)
+    source: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16))
+    found: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    added: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    closed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    complete: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    notes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class OpeningBoard(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """An account's board of shared openings, opened by candidates through its link."""
+
+    __tablename__ = "opening_boards"
+
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    token: Mapped[str] = mapped_column(String(64), unique=True)
+    title: Mapped[str] = mapped_column(Text)
+
+
+class OpeningShare(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """An opening the account put on its board."""
+
+    __tablename__ = "opening_shares"
+    __table_args__ = (
+        UniqueConstraint("board_id", "opening_id", name="uq_opening_shares_board_id_opening_id"),
+    )
+
+    board_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("opening_boards.id", ondelete="CASCADE"), index=True
+    )
+    opening_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("openings.id", ondelete="CASCADE"), index=True
+    )
+    shared_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
 __all__ = [
     "Base",
     "Candidate",
+    "CompanyProfile",
     "CriterionEvaluation",
     "Document",
     "Job",
     "JobCandidate",
     "LLMCall",
     "ModelPrice",
+    "Opening",
+    "OpeningBoard",
+    "OpeningCompany",
+    "OpeningFetch",
+    "OpeningShare",
+    "OpeningSync",
+    "PrepEvent",
+    "PrepFetch",
+    "PrepHiddenItem",
+    "PrepInvite",
+    "PrepReport",
+    "PrepResource",
+    "PrepVisit",
     "Rubric",
     "ScoringRun",
     "SearchEvent",

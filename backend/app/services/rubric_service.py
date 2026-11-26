@@ -88,6 +88,8 @@ async def get_or_create_rubric(
                 llm_call_id=parsed.call_ids[-1],
                 created_by="llm",
                 parse_ms=parse_ms,
+                company=parsed.rubric.company or None,
+                industry=parsed.rubric.industry or None,
             )
             try:
                 async with session.begin_nested():  # savepoint: a lost race undoes only this

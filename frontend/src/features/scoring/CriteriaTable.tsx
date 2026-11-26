@@ -41,16 +41,24 @@ function Outcome({ c }: { c: CriterionView }) {
 }
 
 /** Phones: one card per criterion (a 5-column table doesn't fit). */
-function CriteriaCards({ criteria }: { criteria: CriterionView[] }) {
+function CriteriaCards({
+  criteria,
+  showPoints,
+}: {
+  criteria: CriterionView[]
+  showPoints: boolean
+}) {
   return (
     <ul className="divide-y md:hidden" aria-label="Criteria">
       {criteria.map((c) => (
         <li key={c.key} className="space-y-1 py-3 text-sm">
           <div className="flex items-start justify-between gap-3">
             <span className="font-medium">{c.name}</span>
-            <span className="shrink-0 tabular-nums">
-              {c.earned} / {c.weight}
-            </span>
+            {showPoints && (
+              <span className="shrink-0 tabular-nums">
+                {c.earned} / {c.weight}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap gap-x-2 text-xs">
             <span className="text-muted-foreground">{typeLabel(c)}</span>
@@ -63,10 +71,17 @@ function CriteriaCards({ criteria }: { criteria: CriterionView[] }) {
   )
 }
 
-export function CriteriaTable({ criteria }: { criteria: CriterionView[] }) {
+/** Every criterion with its grade and reasoning; `showPoints` adds earned / weight. */
+export function CriteriaTable({
+  criteria,
+  showPoints = true,
+}: {
+  criteria: CriterionView[]
+  showPoints?: boolean
+}) {
   return (
     <>
-      <CriteriaCards criteria={criteria} />
+      <CriteriaCards criteria={criteria} showPoints={showPoints} />
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <thead className="text-muted-foreground">
@@ -74,7 +89,7 @@ export function CriteriaTable({ criteria }: { criteria: CriterionView[] }) {
               <th className="py-2 pr-4 font-medium">Criterion</th>
               <th className="py-2 pr-4 font-medium">Type</th>
               <th className="py-2 pr-4 font-medium">Outcome</th>
-              <th className="py-2 pr-4 text-right font-medium">Points</th>
+              {showPoints && <th className="py-2 pr-4 text-right font-medium">Points</th>}
               <th className="py-2 font-medium">Why</th>
             </tr>
           </thead>
@@ -88,9 +103,11 @@ export function CriteriaTable({ criteria }: { criteria: CriterionView[] }) {
                 <td className="py-2 pr-4 whitespace-nowrap">
                   <Outcome c={c} />
                 </td>
-                <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
-                  {c.earned} / {c.weight}
-                </td>
+                {showPoints && (
+                  <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
+                    {c.earned} / {c.weight}
+                  </td>
+                )}
                 <td className="py-2 text-muted-foreground">{c.reasoning}</td>
               </tr>
             ))}

@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { useState, type ReactNode } from 'react'
 
+import { ScoreDisplayProvider } from '@/components/score/score-display-provider'
 import { uiConfig } from '@/config/ui'
 import { ApiError } from '@/lib/api/client'
 import { queryKeys } from '@/lib/api/query-keys'
@@ -34,7 +35,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient)
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <ScoreDisplayProvider>{children}</ScoreDisplayProvider>
       {uiConfig.showQueryDevtools && <ReactQueryDevtools buttonPosition="bottom-left" />}
     </QueryClientProvider>
   )

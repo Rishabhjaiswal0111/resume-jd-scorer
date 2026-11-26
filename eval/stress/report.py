@@ -83,8 +83,10 @@ def pii_check(manifest: dict[str, Any]) -> list[list[Any]]:
             issues.append(f"{red.counts['phone']} phone redactions (1 real phone)")
         if "[CANDIDATE]" in red.text and red.counts["name"] == 0:
             issues.append("unexpected [CANDIDATE] token")
-        first_line = next(ln for ln in text.split("\n") if ln.strip())
-        if red.counts["name"] and name.split()[-1] not in first_line:
+        lines = [ln for ln in text.split("\n") if ln.strip()]
+        # A "Name:" label may have its surname wrapped onto the next line (two-column PDFs).
+        head = " ".join(lines[:2]) if lines[0].lower().startswith("name:") else lines[0]
+        if red.counts["name"] and name.split()[-1] not in head:
             issues.append("a non-name line was redacted as the name")
         for word in ("Ruby", "Sydney", "Austin"):  # skills / places that must survive
             if text.count(word) > red.text.count(word) + (1 if word in name else 0):

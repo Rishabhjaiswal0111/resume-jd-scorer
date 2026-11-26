@@ -58,6 +58,13 @@ class UnauthenticatedError(AppError):
     http_status = status.HTTP_401_UNAUTHORIZED
 
 
+class ForbiddenError(AppError):
+    """Signed in, but this needs another role (e.g. admin)."""
+
+    code = "FORBIDDEN"
+    http_status = status.HTTP_403_FORBIDDEN
+
+
 class InvalidCredentialsError(AppError):
     code = "INVALID_CREDENTIALS"
     http_status = status.HTTP_401_UNAUTHORIZED
@@ -142,6 +149,34 @@ class LLMNotConfiguredError(LLMError):
     code = "LLM_NOT_CONFIGURED"
     http_status = status.HTTP_500_INTERNAL_SERVER_ERROR
     retryable = False
+
+
+class PrepRefreshTooSoonError(AppError):
+    """Prep material for this job was gathered moments ago (protects the YouTube quota)."""
+
+    code = "PREP_REFRESH_TOO_SOON"
+    http_status = status.HTTP_409_CONFLICT
+
+
+class OpeningsSyncRunningError(AppError):
+    """Openings are being gathered already (one sync at a time)."""
+
+    code = "OPENINGS_SYNC_RUNNING"
+    http_status = status.HTTP_409_CONFLICT
+
+
+class OpeningsSyncTooSoonError(AppError):
+    """Openings were gathered moments ago (protects the careers sites from hammering)."""
+
+    code = "OPENINGS_SYNC_TOO_SOON"
+    http_status = status.HTTP_409_CONFLICT
+
+
+class OpeningClosedError(AppError):
+    """The opening no longer takes applications, so it can't be published."""
+
+    code = "OPENING_CLOSED"
+    http_status = status.HTTP_409_CONFLICT
 
 
 class PriceMissingError(AppError):

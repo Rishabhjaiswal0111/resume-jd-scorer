@@ -38,7 +38,7 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-4 py-10">
       <Logo />
       <Card className="w-full max-w-sm">
-        <CardContent className="space-y-6 pt-6">
+        <CardContent className="space-y-6 pt-4 sm:pt-6">
           <div className="space-y-1">
             <h1 className="text-xl font-semibold">Sign in</h1>
             <p className="text-sm text-muted-foreground">
@@ -71,9 +71,14 @@ export function LoginPage() {
                 {login.error.message}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={login.isPending}>
-              {login.isPending ? 'Signing in…' : 'Sign in'}
-              {!login.isPending && <ArrowRight aria-hidden />}
+            <Button
+              type="submit"
+              className="w-full"
+              pending={login.isPending}
+              pendingText="Signing in…"
+            >
+              Sign in
+              <ArrowRight aria-hidden />
             </Button>
           </form>
           {demo.data && (

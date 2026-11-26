@@ -9,7 +9,8 @@ PNPM     := pnpm --dir $(FRONTEND)
 
 .PHONY: help setup up down nuke logs ps migrate revision dev-api dev-web \
         lint format typecheck test test-api test-web check gen-api clean \
-        seed-prices score start stop pending demo timings
+        seed-prices score start stop pending demo timings \
+        openings openings-check openings-rederive opening openings-import admin users
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -57,6 +58,28 @@ demo: ## Create/refresh the demo account (demo@jdscorer.app / demo1234): make de
 
 timings: ## How long each stage takes (extraction, JD parse, scoring, queue, search): make timings [days=30]
 	@$(UV) run python -m app.cli timings --days $(or $(days),30) 2>/dev/null
+
+openings: ## Gather job openings now (companies in backend/app/openings/companies.toml)
+	$(UV) run python -m app.cli openings sync
+
+openings-check: ## Validate the openings config files (companies.toml, roles.toml)
+	$(UV) run python -m app.cli openings check
+
+openings-rederive: ## Re-work out location / cities / job type / role after editing companies.toml cities or roles.toml
+	$(UV) run python -m app.cli openings rederive
+
+opening: ## Everything stored about one opening (debugging): make opening id=<id or careers-page URL>
+	$(UV) run python -m app.cli openings show "$(id)"
+
+openings-import: ## Add companies from companies.toml that the database doesn't have yet
+	$(UV) run python -m app.cli openings import
+
+admin: ## Make a user an admin (may change the openings companies): make admin email=you@x.com
+	@test -n "$(email)" || (echo 'Usage: make admin email=you@example.com' && exit 1)
+	$(UV) run python -m app.cli users role $(email) admin
+
+users: ## List users and their roles
+	@$(UV) run python -m app.cli users list 2>/dev/null
 
 # ---------- run the app ----------
 start: ## Start everything (Docker, Postgres, migrations, API, web), wait until ready, open the browser

@@ -8,7 +8,7 @@ export function PageHeader(props: { title: string; description?: ReactNode; acti
         <h1 className="text-2xl font-semibold sm:text-3xl">{props.title}</h1>
         {props.description && <p className="text-muted-foreground">{props.description}</p>}
       </div>
-      {props.actions}
+      {props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>}
     </div>
   )
 }

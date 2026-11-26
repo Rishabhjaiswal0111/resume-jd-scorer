@@ -72,6 +72,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/board/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description The openings an account published: public, reached by the link's token.
+         */
+        get: operations["board_api_v1_board__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board/{token}/openings/{opening_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Board Opening */
+        get: operations["board_opening_api_v1_board__token__openings__opening_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/candidates": {
         parameters: {
             query?: never;
@@ -189,7 +226,11 @@ export interface paths {
         delete: operations["delete_job_api_v1_jobs__job_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Job
+         * @description Set the hiring company / industry (used for interview-prep news); gathers a new pack.
+         */
+        patch: operations["update_job_api_v1_jobs__job_id__patch"];
         trace?: never;
     };
     "/api/v1/jobs/{job_id}/candidates": {
@@ -257,6 +298,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidate Engagement
+         * @description One application's prep activity: sections, videos, articles and every visit.
+         */
+        get: operations["candidate_engagement_api_v1_jobs__job_id__candidates__job_candidate_id__engagement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Invite
+         * @description A new prep link for the candidate. Its token is in this response only; an older
+         *     link stops working.
+         */
+        post: operations["create_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_post"];
+        /**
+         * Revoke Invite
+         * @description Turn the link off; the activity recorded so far stays.
+         */
+        delete: operations["revoke_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/retry": {
         parameters: {
             query?: never;
@@ -294,6 +380,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Engagement
+         * @description How the job's candidates used their prep links: totals, top videos and articles.
+         */
+        get: operations["job_engagement_api_v1_jobs__job_id__engagement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Prep
+         * @description Interview-prep material for this job: company news, role and skill videos, news.
+         */
+        get: operations["get_prep_api_v1_jobs__job_id__prep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/prep/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Prep
+         * @description Candidates see the material shown now (with review on, they see nothing until then,
+         *     and keep seeing this version until a newer one is approved).
+         */
+        post: operations["approve_prep_api_v1_jobs__job_id__prep_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/prep/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide Prep Item
+         * @description Remove a video / article for every candidate on this job (also after a refresh).
+         */
+        post: operations["hide_prep_item_api_v1_jobs__job_id__prep_hidden_post"];
+        /** Unhide Prep Item */
+        delete: operations["unhide_prep_item_api_v1_jobs__job_id__prep_hidden_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/prep/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Prep
+         * @description Gather fresh material. 409 PREP_REFRESH_TOO_SOON within prep_refresh_min_hours.
+         */
+        post: operations["refresh_prep_api_v1_jobs__job_id__prep_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}/retry": {
         parameters: {
             query?: never;
@@ -305,6 +493,358 @@ export interface paths {
         put?: never;
         /** Retry Job */
         post: operations["retry_job_api_v1_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Openings
+         * @description Recent openings (the last `openings_max_age_days`), newest first, with counts for
+         *     every filter. `published=true` lists your board instead (any age). Opening this starts a
+         *     gathering in the background when the last one is older than openings_auto_sync_hours.
+         */
+        get: operations["list_openings_api_v1_openings_get"];
+        put?: never;
+        /**
+         * Add Opening
+         * @description Add an opening by hand (one not on a careers site we read): any team member.
+         *     Published on your candidate page too unless `publish` is false.
+         */
+        post: operations["add_opening_api_v1_openings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Board
+         * @description The heading candidates see on your jobs page.
+         */
+        patch: operations["rename_board_api_v1_openings_board_patch"];
+        trace?: never;
+    };
+    "/api/v1/openings/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Companies
+         * @description Every company, its careers page, the last read (when, result, time) and the
+         *     latest syncs with their total time.
+         */
+        get: operations["list_companies_api_v1_openings_companies_get"];
+        put?: never;
+        /**
+         * Add Company
+         * @description Admin: add a company (read from the next sync, or now with Check).
+         */
+        post: operations["add_company_api_v1_openings_companies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/companies/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detect
+         * @description Admin: the source and identifiers for a pasted careers-page URL.
+         */
+        post: operations["detect_api_v1_openings_companies_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/companies/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Settings
+         * @description Admin: read the careers site with these settings now, saving nothing.
+         */
+        post: operations["try_settings_api_v1_openings_companies_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/companies/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company
+         * @description One company with its last reads (newest first).
+         */
+        get: operations["get_company_api_v1_openings_companies__key__get"];
+        /**
+         * Update Company
+         * @description Admin: change a company (turn it off with enabled=false; its key never changes).
+         */
+        put: operations["update_company_api_v1_openings_companies__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/companies/{key}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Now
+         * @description Admin: read this company's careers site now, in the background.
+         *     409 OPENINGS_SYNC_RUNNING while any sync runs.
+         */
+        post: operations["check_now_api_v1_openings_companies__key__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sync
+         * @description The latest gathering, with each company's result.
+         */
+        get: operations["get_sync_api_v1_openings_sync_get"];
+        put?: never;
+        /**
+         * Start Sync
+         * @description Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,
+         *     409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last.
+         */
+        post: operations["start_sync_api_v1_openings_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/{opening_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Opening
+         * @description One opening with its full description (read from its careers page the first time
+         *     for sites whose list leaves it out).
+         */
+        get: operations["get_opening_api_v1_openings__opening_id__get"];
+        /**
+         * Edit Opening
+         * @description Change an opening added by hand. 403 unless you added it or are an admin, and for
+         *     openings read from careers sites.
+         */
+        put: operations["edit_opening_api_v1_openings__opening_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/{opening_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Opening
+         * @description Stop taking applications for an opening added by hand (same rules as editing).
+         */
+        post: operations["close_opening_api_v1_openings__opening_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/{opening_id}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Job
+         * @description Add the opening to Jobs, so candidates in your database can be scored against it.
+         */
+        post: operations["create_job_api_v1_openings__opening_id__job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/{opening_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish
+         * @description Publish the opening on your candidate jobs page (everyone with its link sees it).
+         *     409 OPENING_CLOSED when it no longer takes applications.
+         */
+        put: operations["publish_api_v1_openings__opening_id__publish_put"];
+        post?: never;
+        /** Unpublish */
+        delete: operations["unpublish_api_v1_openings__opening_id__publish_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/{opening_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen Opening
+         * @description Take applications again for an opening added by hand and closed by the team. 422
+         *     when its last day to apply has passed (edit that first).
+         */
+        post: operations["reopen_opening_api_v1_openings__opening_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal
+         * @description The job's interview-prep pack for the candidate. Records nothing (see events).
+         */
+        get: operations["portal_api_v1_portal__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/{token}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Events
+         * @description What the page saw the candidate do. Sent with fetch or navigator.sendBeacon.
+         */
+        post: operations["portal_events_api_v1_portal__token__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/{token}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Report
+         * @description The candidate flags a video or article as not relevant, inappropriate, misleading or
+         *     broken. The recruiter sees it and can remove it for everyone.
+         */
+        post: operations["portal_report_api_v1_portal__token__report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -367,6 +907,119 @@ export interface components {
             /** Candidate Ids */
             candidate_ids: string[];
         };
+        /** ArticleActivity */
+        ArticleActivity: {
+            /** Away Seconds */
+            away_seconds: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Opens */
+            opens: number;
+            /** Source Name */
+            source_name: string | null;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string | null;
+            /** Url */
+            url: string;
+        };
+        /** BoardInfo */
+        BoardInfo: {
+            /** Count */
+            count: number;
+            /** Title */
+            title: string;
+            /** Token */
+            token: string;
+        };
+        /** BoardOpening */
+        BoardOpening: {
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** BoardOpeningDetail */
+        BoardOpeningDetail: {
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** BoardUpdate */
+        BoardUpdate: {
+            /** Title */
+            title: string;
+        };
+        /** BoardView */
+        BoardView: {
+            /** Openings */
+            openings: components["schemas"]["BoardOpening"][];
+            /** Title */
+            title: string;
+        };
         /** Body_create_job_api_v1_jobs_post */
         Body_create_job_api_v1_jobs_post: {
             /**
@@ -415,6 +1068,30 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CandidateEngagement */
+        CandidateEngagement: {
+            /** Articles */
+            articles: components["schemas"]["ArticleActivity"][];
+            invite: components["schemas"]["InviteView"] | null;
+            /** Sections */
+            sections: components["schemas"]["SectionTime"][];
+            summary: components["schemas"]["EngagementBrief"];
+            /** Videos */
+            videos: components["schemas"]["VideoActivity"][];
+            /** Visits */
+            visits: components["schemas"]["VisitView"][];
+        };
+        /** CandidateEngagementRow */
+        CandidateEngagementRow: {
+            engagement: components["schemas"]["EngagementBrief"];
+            /**
+             * Job Candidate Id
+             * Format: uuid
+             */
+            job_candidate_id: string;
+            /** Name */
+            name: string;
+        };
         /** CandidateJobRef */
         CandidateJobRef: {
             /**
@@ -433,6 +1110,8 @@ export interface components {
             score: string | null;
             /** Status */
             status: string;
+            /** Verdict */
+            verdict: string | null;
         };
         /** CandidateUploadResult */
         CandidateUploadResult: {
@@ -440,6 +1119,221 @@ export interface components {
             added: components["schemas"]["CandidateBrief"][];
             /** Errors */
             errors: components["schemas"]["UploadError"][];
+        };
+        /** CompanyCreate */
+        CompanyCreate: {
+            /**
+             * Assume Region
+             * @default false
+             */
+            assume_region: boolean;
+            /** Board */
+            board?: string | null;
+            /** Careers Url */
+            careers_url?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Host */
+            host?: string | null;
+            /** Key */
+            key?: string | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Max Openings */
+            max_openings?: number | null;
+            /** Max Pages */
+            max_pages?: number | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Pod */
+            pod?: string | null;
+            /** Sector */
+            sector: string;
+            /** Site */
+            site?: string | null;
+            /** Source */
+            source: string;
+            /** Tenant */
+            tenant?: string | null;
+        };
+        /** CompanyDetail */
+        CompanyDetail: {
+            /** Avg Duration Ms */
+            avg_duration_ms: number | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Careers Url */
+            careers_url: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            fields: components["schemas"]["CompanyFields"];
+            /** History */
+            history: components["schemas"]["FetchSummary"][];
+            /** Key */
+            key: string;
+            last: components["schemas"]["FetchSummary"] | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Open Openings */
+            open_openings: number;
+            /** Sector */
+            sector: string;
+            /** Source */
+            source: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * CompanyFields
+         * @description What an admin sets for a company. Which identifiers are needed depends on the
+         *     source (see app/openings/companies.toml); the server checks them.
+         */
+        CompanyFields: {
+            /**
+             * Assume Region
+             * @default false
+             */
+            assume_region: boolean;
+            /** Board */
+            board?: string | null;
+            /** Careers Url */
+            careers_url?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Host */
+            host?: string | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Max Openings */
+            max_openings?: number | null;
+            /** Max Pages */
+            max_pages?: number | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Pod */
+            pod?: string | null;
+            /** Sector */
+            sector: string;
+            /** Site */
+            site?: string | null;
+            /** Source */
+            source: string;
+            /** Tenant */
+            tenant?: string | null;
+        };
+        /** CompanyFigure */
+        CompanyFigure: {
+            /** Amount */
+            amount: string;
+            /** As Of */
+            as_of: string | null;
+            /** Currency */
+            currency: string | null;
+        };
+        /** CompanyList */
+        CompanyList: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Companies */
+            companies: components["schemas"]["CompanyRow"][];
+            /** Enabled */
+            enabled: number;
+            /** Max Age Days */
+            max_age_days: number;
+            /** Running */
+            running: boolean;
+            /** Sectors */
+            sectors: string[];
+            /** Sources */
+            sources: string[];
+            /** Syncs */
+            syncs: components["schemas"]["SyncRun"][];
+        };
+        /**
+         * CompanyProfileView
+         * @description Facts about the hiring company from Wikidata (CC0) and Wikipedia (CC BY-SA).
+         */
+        CompanyProfileView: {
+            /** Ceo */
+            ceo: string | null;
+            /** Description */
+            description: string | null;
+            employees: components["schemas"]["CompanyFigure"] | null;
+            /** Founded Year */
+            founded_year: number | null;
+            /** Headquarters */
+            headquarters: string | null;
+            /** Industry */
+            industry: string | null;
+            /** Name */
+            name: string;
+            net_income: components["schemas"]["CompanyFigure"] | null;
+            revenue: components["schemas"]["CompanyFigure"] | null;
+            /** Stock Exchange */
+            stock_exchange: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Ticker */
+            ticker: string | null;
+            /** Website */
+            website: string | null;
+            /** Wikidata Url */
+            wikidata_url: string;
+            /** Wikipedia Url */
+            wikipedia_url: string | null;
+        };
+        /** CompanyRow */
+        CompanyRow: {
+            /** Avg Duration Ms */
+            avg_duration_ms: number | null;
+            /** Careers Url */
+            careers_url: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            last: components["schemas"]["FetchSummary"] | null;
+            /** Name */
+            name: string;
+            /** Open Openings */
+            open_openings: number;
+            /** Sector */
+            sector: string;
+            /** Source */
+            source: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+            /** Valid */
+            valid: boolean;
         };
         /** CostView */
         CostView: {
@@ -493,6 +1387,87 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** DetectRequest */
+        DetectRequest: {
+            /** Url */
+            url: string;
+        };
+        /** DetectResult */
+        DetectResult: {
+            /** Existing */
+            existing: string | null;
+            fields: components["schemas"]["CompanyFields"];
+            /** Note */
+            note: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * EngagementBrief
+         * @description One application's activity in a line (candidate list column, job table).
+         */
+        EngagementBrief: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Articles Opened */
+            articles_opened: number;
+            /** Invited */
+            invited: boolean;
+            /** Last Active At */
+            last_active_at: string | null;
+            /** Opened At */
+            opened_at: string | null;
+            /** Video Seconds */
+            video_seconds: number;
+            /** Videos Watched */
+            videos_watched: number;
+            /** Visits */
+            visits: number;
+        };
+        /** FacetOption */
+        FacetOption: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * FetchSummary
+         * @description One read of a company's careers site.
+         */
+        FetchSummary: {
+            /** Added */
+            added: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Closed */
+            closed: number;
+            /** Complete */
+            complete: boolean;
+            /** Details */
+            details: number | null;
+            /** Details Ms */
+            details_ms: number | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Found */
+            found: number;
+            /** Requests */
+            requests: number;
+            /** Status */
+            status: string;
+            /** Trigger */
+            trigger: string;
+        };
         /** GroupAdjustment */
         GroupAdjustment: {
             /** Criteria */
@@ -526,6 +1501,87 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** InviteView */
+        InviteView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** First Opened At */
+            first_opened_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "expired" | "revoked";
+            /** Token */
+            token: string | null;
+        };
+        /**
+         * ItemFlag
+         * @description The candidate reports a video / article ("Report this").
+         */
+        ItemFlag: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_relevant" | "inappropriate" | "misleading" | "broken" | "other";
+        };
+        /**
+         * ItemReach
+         * @description A video or article across the job's candidates.
+         */
+        ItemReach: {
+            /** Candidates */
+            candidates: number;
+            /** Kind */
+            kind: string;
+            /** Seconds */
+            seconds: number;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string | null;
+            /** Url */
+            url: string;
+        };
+        /**
+         * ItemReport
+         * @description Candidates flagged this video / article (recruiter only).
+         */
+        ItemReport: {
+            /** Count */
+            count: number;
+            /** Hidden */
+            hidden: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Reasons */
+            reasons: ("not_relevant" | "inappropriate" | "misleading" | "broken" | "other")[];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /** JobCandidateDetail */
         JobCandidateDetail: {
             candidate: components["schemas"]["CandidateBrief"];
@@ -534,6 +1590,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            engagement?: components["schemas"]["EngagementBrief"] | null;
             /** Error Code */
             error_code: string | null;
             /** Error Message */
@@ -574,6 +1631,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            engagement?: components["schemas"]["EngagementBrief"] | null;
             /** Error Code */
             error_code: string | null;
             /** Error Message */
@@ -601,6 +1659,18 @@ export interface components {
             /** Verdict */
             verdict: string | null;
         };
+        /**
+         * JobCompanyUpdate
+         * @description Only the fields sent are changed.
+         */
+        JobCompanyUpdate: {
+            /** Company */
+            company?: string | null;
+            /** Company Profile Hidden */
+            company_profile_hidden?: boolean | null;
+            /** Prep Review Required */
+            prep_review_required?: boolean | null;
+        };
         /** JobCounts */
         JobCounts: {
             /** Failed */
@@ -618,6 +1688,10 @@ export interface components {
         JobDetail: {
             /** Best Score */
             best_score: string | null;
+            /** Best Verdict */
+            best_verdict: string | null;
+            /** Company */
+            company: string | null;
             /** Core Requirement */
             core_requirement: string | null;
             counts: components["schemas"]["JobCounts"];
@@ -637,6 +1711,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Industry */
+            industry: string | null;
             /** Jd Text */
             jd_text: string;
             /** Requirements */
@@ -649,6 +1725,27 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+        };
+        /** JobEngagement */
+        JobEngagement: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Candidates */
+            candidates: number;
+            /** Engaged */
+            engaged: number;
+            /** Invited */
+            invited: number;
+            /** Opened */
+            opened: number;
+            /** Rows */
+            rows: components["schemas"]["CandidateEngagementRow"][];
+            /** Sections */
+            sections: components["schemas"]["SectionTime"][];
+            /** Top Articles */
+            top_articles: components["schemas"]["ItemReach"][];
+            /** Top Videos */
+            top_videos: components["schemas"]["ItemReach"][];
         };
         /** JobRequirement */
         JobRequirement: {
@@ -673,6 +1770,8 @@ export interface components {
         JobSummary: {
             /** Best Score */
             best_score: string | null;
+            /** Best Verdict */
+            best_verdict: string | null;
             counts: components["schemas"]["JobCounts"];
             /**
              * Created At
@@ -700,6 +1799,220 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** OpeningCreate */
+        OpeningCreate: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /** Company */
+            company: string;
+            /** Department */
+            department?: string | null;
+            /** Description */
+            description: string;
+            /** Employment Type */
+            employment_type?: string | null;
+            /** Location */
+            location: string;
+            /**
+             * Publish
+             * @default true
+             */
+            publish: boolean;
+            /** Sector */
+            sector: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** OpeningDetail */
+        OpeningDetail: {
+            /** Added By */
+            added_by: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Cities */
+            cities: string[];
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /** Company Key */
+            company_key: string;
+            /** Department */
+            department: string | null;
+            /** Description */
+            description: string | null;
+            /** Description Error */
+            description_error: string | null;
+            /** Employment Type */
+            employment_type: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Location */
+            location: string;
+            /** Manual */
+            manual: boolean;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Published */
+            published: boolean;
+            /** Role Family */
+            role_family: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority */
+            seniority: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Tracks */
+            tracks: string[];
+            /** Url */
+            url: string;
+        };
+        /**
+         * OpeningFacets
+         * @description Counts under the current filters, each ignoring its own filter (so the other
+         *     choices in a dropdown still show how many they would give).
+         */
+        OpeningFacets: {
+            /** Cities */
+            cities: components["schemas"]["FacetOption"][];
+            /** Companies */
+            companies: components["schemas"]["FacetOption"][];
+            /** Families */
+            families: components["schemas"]["FacetOption"][];
+            /** Mba */
+            mba: number;
+            /** Sectors */
+            sectors: components["schemas"]["FacetOption"][];
+            /** Seniorities */
+            seniorities: components["schemas"]["FacetOption"][];
+            /** Tracks */
+            tracks: components["schemas"]["FacetOption"][];
+        };
+        /**
+         * OpeningInput
+         * @description An opening added by hand: one the team heard of directly (a referral, a mail from
+         *     a company's HR, a campus drive). Candidates apply through `url`.
+         */
+        OpeningInput: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /** Company */
+            company: string;
+            /** Department */
+            department?: string | null;
+            /** Description */
+            description: string;
+            /** Employment Type */
+            employment_type?: string | null;
+            /** Location */
+            location: string;
+            /** Sector */
+            sector: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** OpeningItem */
+        OpeningItem: {
+            /** Cities */
+            cities: string[];
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /** Company Key */
+            company_key: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Location */
+            location: string;
+            /** Manual */
+            manual: boolean;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Published */
+            published: boolean;
+            /** Role Family */
+            role_family: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority */
+            seniority: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Tracks */
+            tracks: string[];
+            /** Url */
+            url: string;
+        };
+        /** OpeningJob */
+        OpeningJob: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+        };
+        /** OpeningList */
+        OpeningList: {
+            board: components["schemas"]["BoardInfo"];
+            /** Companies Enabled */
+            companies_enabled: number;
+            facets: components["schemas"]["OpeningFacets"];
+            /** Items */
+            items: components["schemas"]["OpeningItem"][];
+            /** Max Age Days */
+            max_age_days: number;
+            sync: components["schemas"]["SyncStatus"] | null;
+            /** Total */
+            total: number;
+        };
         /** Point */
         Point: {
             /** Importance */
@@ -712,6 +2025,176 @@ export interface components {
             source: string;
             /** Text */
             text: string;
+        };
+        /** PortalEvent */
+        PortalEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Item Id */
+            item_id?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Position */
+            position?: number | null;
+            /** Seconds */
+            seconds?: number | null;
+            /** Section */
+            section?: ("intro" | "company" | "updates" | "role" | "skill") | null;
+            /** Topic */
+            topic?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "open" | "active" | "section" | "click" | "link_open" | "news_open" | "news_return" | "video_play" | "video_pause" | "video_end" | "video_watch";
+        };
+        /**
+         * PortalPack
+         * @description The material only. A separate shape from the recruiter's PrepPack on purpose: new
+         *     recruiter fields never reach candidates by accident (no notes, errors, refresh
+         *     timing or the "wrong company" switch).
+         */
+        PortalPack: {
+            /** Company */
+            company: string | null;
+            company_profile: components["schemas"]["CompanyProfileView"] | null;
+            /** Company Updates */
+            company_updates: components["schemas"]["PrepTopic"][];
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Role Videos */
+            role_videos: components["schemas"]["PrepItem"][];
+            /** Topics */
+            topics: components["schemas"]["PrepTopic"][];
+        };
+        /** PortalReport */
+        PortalReport: {
+            /** Device */
+            device?: ("phone" | "tablet" | "desktop") | null;
+            /** Events */
+            events: components["schemas"]["PortalEvent"][];
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Visit Id
+             * Format: uuid
+             */
+            visit_id: string;
+        };
+        /**
+         * PortalView
+         * @description What the candidate sees. Nothing about how they were assessed, other candidates
+         *     or the recruiter.
+         */
+        PortalView: {
+            /** Company */
+            company: string | null;
+            /** First Name */
+            first_name: string | null;
+            /** Job Title */
+            job_title: string;
+            pack: components["schemas"]["PortalPack"];
+        };
+        /** PrepItem */
+        PrepItem: {
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Published At */
+            published_at: string | null;
+            /** Source Name */
+            source_name: string | null;
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** View Count */
+            view_count: number | null;
+        };
+        /**
+         * PrepItemRef
+         * @description A video or article in this job's pack, by its link.
+         */
+        PrepItemRef: {
+            /** Url */
+            url: string;
+        };
+        /** PrepPack */
+        PrepPack: {
+            /** Company */
+            company: string | null;
+            company_profile: components["schemas"]["CompanyProfileView"] | null;
+            /** Company Profile Hidden */
+            company_profile_hidden: boolean;
+            /** Company Updates */
+            company_updates: components["schemas"]["PrepTopic"][];
+            /** Error Message */
+            error_message: string | null;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Hidden */
+            hidden: components["schemas"]["PrepItem"][];
+            /** Next Refresh At */
+            next_refresh_at: string | null;
+            /** Notes */
+            notes: string[];
+            /** Reports */
+            reports: components["schemas"]["ItemReport"][];
+            review: components["schemas"]["PrepReview"];
+            /** Role Videos */
+            role_videos: components["schemas"]["PrepItem"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "fetching" | "ready" | "failed";
+            /** Topics */
+            topics: components["schemas"]["PrepTopic"][];
+            /** Updating */
+            updating: boolean;
+        };
+        /**
+         * PrepReview
+         * @description What candidates see of this pack (recruiter only).
+         */
+        PrepReview: {
+            /** Approved At */
+            approved_at: string | null;
+            /**
+             * Candidates See
+             * @enum {string}
+             */
+            candidates_see: "latest" | "approved_older" | "approved" | "nothing";
+            /** Required */
+            required: boolean;
+        };
+        /** PrepTopic */
+        PrepTopic: {
+            /** News */
+            news: components["schemas"]["PrepItem"][];
+            /** Topic */
+            topic: string;
+            /** Videos */
+            videos: components["schemas"]["PrepItem"][];
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -810,6 +2293,175 @@ export interface components {
             /** Term */
             term: string;
         };
+        /** SectionTime */
+        SectionTime: {
+            /** Seconds */
+            seconds: number;
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "intro" | "company" | "updates" | "role" | "skill";
+            /** Topic */
+            topic: string | null;
+        };
+        /** SyncCompany */
+        SyncCompany: {
+            /** Added */
+            added: number;
+            /** Closed */
+            closed: number;
+            /** Company */
+            company: string;
+            /** Company Key */
+            company_key: string;
+            /** Complete */
+            complete: boolean;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Found */
+            found: number;
+            /** Requests */
+            requests: number;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+        };
+        /** SyncRun */
+        SyncRun: {
+            /** Added */
+            added: number;
+            /** Closed */
+            closed: number;
+            /** Companies */
+            companies: number;
+            /** Companies Failed */
+            companies_failed: number;
+            /** Company */
+            company: string | null;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Requests */
+            requests: number;
+            /** Seen */
+            seen: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string | null;
+            /** Status */
+            status: string;
+            /** Trigger */
+            trigger: string;
+        };
+        /** SyncStatus */
+        SyncStatus: {
+            /** Added */
+            added: number;
+            /** Closed */
+            closed: number;
+            /** Companies */
+            companies: number;
+            /** Companies Done */
+            companies_done: number;
+            /** Companies Failed */
+            companies_failed: number;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Age Days */
+            max_age_days: number;
+            /** Next Allowed At */
+            next_allowed_at: string | null;
+            /** Requests */
+            requests: number;
+            /** Results */
+            results?: components["schemas"]["SyncCompany"][];
+            /** Seen */
+            seen: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Trigger */
+            trigger: string;
+        };
+        /** TestResult */
+        TestResult: {
+            /** Complete */
+            complete: boolean;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Found */
+            found: number;
+            /** Ok */
+            ok: boolean;
+            /** Requests */
+            requests: number;
+            /** Sample */
+            sample: components["schemas"]["TestSample"][];
+        };
+        /** TestSample */
+        TestSample: {
+            /** Location */
+            location: string;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Percent */
+            percent: number | null;
+            /** Seconds */
+            seconds: number | null;
+            /** Section */
+            section: ("intro" | "company" | "updates" | "role" | "skill") | null;
+            /** Title */
+            title: string | null;
+            /** Topic */
+            topic: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "open" | "active" | "section" | "click" | "link_open" | "news_open" | "news_return" | "video_play" | "video_pause" | "video_end" | "video_watch";
+        };
         /** UploadError */
         UploadError: {
             /** Code */
@@ -832,6 +2484,8 @@ export interface components {
             is_demo: boolean;
             /** Name */
             name: string;
+            /** Role */
+            role: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -845,6 +2499,56 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VideoActivity */
+        VideoActivity: {
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Finished */
+            finished: boolean;
+            /** Furthest Percent */
+            furthest_percent: number | null;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Plays */
+            plays: number;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string | null;
+            /** Url */
+            url: string;
+            /** Watched Seconds */
+            watched_seconds: number;
+        };
+        /** VisitView */
+        VisitView: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Device */
+            device: ("phone" | "tablet" | "desktop") | null;
+            /** Events */
+            events: components["schemas"]["TimelineEvent"][];
+            /** Events Truncated */
+            events_truncated: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
     };
     responses: never;
@@ -942,6 +2646,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    board_api_v1_board__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    board_opening_api_v1_board__token__openings__opening_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1205,6 +2972,41 @@ export interface operations {
             };
         };
     };
+    update_job_api_v1_jobs__job_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCompanyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_job_candidates_api_v1_jobs__job_id__candidates_get: {
         parameters: {
             query?: never;
@@ -1368,6 +3170,100 @@ export interface operations {
             };
         };
     };
+    candidate_engagement_api_v1_jobs__job_id__candidates__job_candidate_id__engagement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                job_candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateEngagement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                job_candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                job_candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     retry_job_candidate_api_v1_jobs__job_id__candidates__job_candidate_id__retry_post: {
         parameters: {
             query?: never;
@@ -1427,6 +3323,198 @@ export interface operations {
             };
         };
     };
+    job_engagement_api_v1_jobs__job_id__engagement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobEngagement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_prep_api_v1_jobs__job_id__prep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_prep_api_v1_jobs__job_id__prep_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_prep_item_api_v1_jobs__job_id__prep_hidden_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepItemRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unhide_prep_item_api_v1_jobs__job_id__prep_hidden_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_prep_api_v1_jobs__job_id__prep_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     retry_job_api_v1_jobs__job_id__retry_post: {
         parameters: {
             query?: never;
@@ -1446,6 +3534,683 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_openings_api_v1_openings_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                track?: string | null;
+                family?: string | null;
+                sector?: string | null;
+                company?: string | null;
+                city?: string | null;
+                seniority?: string | null;
+                mba?: boolean;
+                published?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_opening_api_v1_openings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_board_api_v1_openings_board_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_companies_api_v1_openings_companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyList"];
+                };
+            };
+        };
+    };
+    add_company_api_v1_openings_companies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_api_v1_openings_companies_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_settings_api_v1_openings_companies_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_api_v1_openings_companies__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_company_api_v1_openings_companies__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_now_api_v1_openings_companies__key__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sync_api_v1_openings_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatus"] | null;
+                };
+            };
+        };
+    };
+    start_sync_api_v1_openings_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    get_opening_api_v1_openings__opening_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_opening_api_v1_openings__opening_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_opening_api_v1_openings__opening_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_job_api_v1_openings__opening_id__job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_openings__opening_id__publish_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpublish_api_v1_openings__opening_id__publish_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_opening_api_v1_openings__opening_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_api_v1_portal__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_events_api_v1_portal__token__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_report_api_v1_portal__token__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemFlag"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

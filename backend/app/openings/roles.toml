@@ -1,0 +1,230 @@
+# How an opening is sorted into a role family, a track and a seniority (docs/adr/0012).
+#
+# Rules are matched against the job title (then the department, when the title says
+# nothing). Each pattern is a case-insensitive regular expression matched on word
+# boundaries. ORDER MATTERS: the first family with a matching pattern wins, so put the
+# specific ones ("business analyst", "sales engineer") before the broad ones ("analyst",
+# "engineer"). Changes apply on the next sync, or at once with `make openings-rederive`.
+#
+# tracks: who a family is for. "mba" and "engineering" are the two filters on the page;
+# a family can be in both (data analytics) or neither ("other").
+
+[tracks]
+mba = "MBA"
+engineering = "Engineering"
+
+[[family]]
+key = "business_analyst"
+label = "Business Analyst"
+tracks = ["mba"]
+patterns = [
+  "business analyst", "business analysis", "business systems analyst", "functional analyst",
+  "process analyst", "business analytics", "ba",
+]
+
+[[family]]
+key = "product_management"
+label = "Product Management"
+tracks = ["mba"]
+patterns = [
+  "product manager", "product management", "product owner", "product lead",
+  "head of product", "director,? product", "product strategy", "apm", "product marketing manager",
+  "product associate", "product analyst", "product specialist", "product delivery",
+  "product development",
+]
+
+[[family]]
+key = "sales_bd"
+label = "Sales & Business Development"
+tracks = ["mba"]
+patterns = [
+  "sales engineer", "solutions? engineer", "pre-?sales", "solutions? consultant",
+  "account executive", "account manager", "account director", "account specialist", "key account", "business development",
+  "partnerships?", "alliances?", "customer success", "relationship manager", "relationship management",
+  "client partner", "client manager", "client support", "client services", "sales",
+  "distribution", "business executive", "healthcare executive", "medical representative", "inside sales", "territory manager",
+  "go-to-market", "gtm", "channel manager", "revenue",
+]
+
+[[family]]
+key = "data_science_ml"
+label = "Data Science & AI"
+tracks = ["engineering"]
+patterns = [
+  "data scientist", "data science", "machine learning", "ml", "deep learning", "ai engineer",
+  "applied scientists?", "applied science", "research scientist", "nlp", "computer vision", "gen ?ai", "llm",
+]
+
+[[family]]
+key = "science_clinical"
+label = "Science & Clinical"
+tracks = []
+patterns = [
+  "clinical", "medical", "pharmacovigilance", "drug safety", "patient", "scientist", "chemist",
+  "\\w*biolog\\w*", "laboratory", "lab", "regulatory affairs", "ra", "formulation", "r&d",
+  "study management",
+]
+
+[[family]]
+key = "data_analytics"
+label = "Data & Analytics"
+tracks = ["mba", "engineering"]
+patterns = [
+  "data analyst", "analytics", "business intelligence", "bi", "reporting analyst",
+  "data management", "data governance", "reference data", "data quality", "data operations",
+  "data specialist", "data steward", "reporting", "competitive intelligence", "statistic\\w*",
+  "mis", "decision scien\\w*", "quantitative analyst", "quant",
+]
+
+[[family]]
+key = "software_engineering"
+label = "Software & IT"
+tracks = ["engineering"]
+patterns = [
+  "engineer\\w*", "developer", "sde", "programmer", "devops", "devsecops", "sre", "architect",
+  "qa", "quality assurance", "test\\w*", "automation", "cloud", "cyber\\w*", "security",
+  "network", "full ?stack", "front ?end", "back ?end", "java", "python", "\\.net", "sap",
+  "oracle", "salesforce", "servicenow", "workday", "technical", "technology", "infrastructure",
+  "database", "dba", "mainframe", "it", "firmware", "embedded", "hardware", "silicon", "asic",
+  "vlsi", "scrum master", "site reliability", "platform", "software", "s/w", "tech",
+  "applications? (?:support|development|management)", "apps? support", "access management",
+  "cad", "draft\\w*", "drawer", "sdet", "build and release", "incident management",
+  "configurator",
+]
+
+[[family]]
+key = "finance"
+label = "Finance, Banking & Risk"
+tracks = ["mba"]
+patterns = [
+  "finance", "financial", "fp&a", "fpa", "accountant", "accounting", "accounts", "audit\\w*",
+  "tax", "treasury", "investment", "banking", "banker", "credit", "risk", "compliance",
+  "wealth", "equity", "valuation", "controller", "kyc", "aml", "anti-money", "fund",
+  "portfolio", "underwrit\\w*", "actuar\\w*", "trader", "trading", "markets", "securities",
+  "lending", "loan", "collections", "reconciliation", "billing", "assurance", "regulatory",
+  "payments?", "controls?", "expense", "fraud", "p&a", "f&bm", "middle office", "back office",
+  "transfer agency", "collateral", "cash management", "alm", "liabilit\\w*", "disputes?",
+  "fin ?crime", "financial crime", "sox", "itgc", "grc", "governance", "onboard\\w*",
+  "resilience", "custody", "settlements?", "clearing",
+]
+
+[[family]]
+key = "marketing_brand"
+label = "Marketing & Brand"
+tracks = ["mba"]
+patterns = [
+  "marketing", "brand", "growth", "seo", "sem", "content", "communications?", "public relations",
+  "pr", "social media", "campaign", "media", "creative", "events?", "community", "advertising",
+  "consumer insights", "market insights", "market research", "correspondent", "journalist",
+  "editor", "editing", "writer", "video\\w*",
+  "performance marketing", "crm",
+]
+
+[[family]]
+key = "hr_people"
+label = "HR & People"
+tracks = ["mba"]
+patterns = [
+  "human resources?", "hr", "hrbp", "talent", "recruit\\w*", "people partner", "people",
+  "learning", "l&d", "payroll", "compensation", "benefits", "employee", "workforce", "rewards",
+]
+
+[[family]]
+key = "operations_supply"
+label = "Operations & Supply Chain"
+tracks = ["mba"]
+patterns = [
+  "operations", "supply chain", "procurement", "sourcing", "purchas\\w*", "buyer", "logistics",
+  "warehouse", "category", "planning", "planner", "program manager", "project manager",
+  "programme manager", "pmo", "project management", "vendor", "fulfil\\w*", "manufacturing",
+  "plant", "production", "quality", "customer service", "customer support", "service delivery",
+  "process", "transformation", "facilities", "admin\\w*", "project", "construction", "ops",
+  "case manager", "case mgr", "business support", "health and safety", "whs", "ehs", "hse",
+  "dining", "hospitality", "workplace", "service owner", "service management", "enablement",
+  "executive assistant", "marketplace", "wfm", "co-?ordinator", "coordinator",
+]
+
+[[family]]
+key = "consulting_strategy"
+label = "Consulting & Strategy"
+tracks = ["mba"]
+patterns = [
+  "consultant", "consulting", "strategy", "strategic", "advisory", "advisor", "transactions?",
+  "deals", "m&a", "mergers", "corporate development", "chief of staff", "engagement manager",
+  "associate partner",
+]
+
+[[family]]
+key = "general_management"
+label = "General Management"
+tracks = ["mba"]
+patterns = [
+  "management trainee", "general manager", "business head", "country manager", "mba",
+  "leadership (?:development )?program\\w*", "rotational", "business manager", "business lead",
+  "head of business", "managing director",
+]
+
+[[family]]
+key = "design"
+label = "Design"
+tracks = []
+patterns = ["designer", "design", "ux", "ui", "user research\\w*"]
+
+[[family]]
+key = "legal"
+label = "Legal"
+tracks = []
+patterns = ["legal", "counsel", "lawyer", "paralegal", "attorney", "company secretary", "contracts?"]
+
+# Openings no rule matched.
+[other]
+key = "other"
+label = "Other"
+tracks = []
+
+# Seniority from the title, first match wins (the last level is the default).
+[[seniority]]
+key = "intern"
+label = "Internship"
+patterns = ["intern", "internship", "summer (?:analyst|associate|intern)", "apprentice\\w*"]
+
+[[seniority]]
+key = "entry"
+label = "Entry level"
+patterns = [
+  "graduate", "new grad", "fresher", "trainee", "entry[- ]level", "junior", "jr", "campus",
+  "early career", "associate (?:analyst|consultant|engineer)", "analyst i", "engineer i",
+  "level 1",
+]
+
+[[seniority]]
+key = "leadership"
+label = "Leadership"
+patterns = [
+  "director", "vp", "(?<!assistant )vice president", "head", "chief", "cfo", "cto", "ceo", "coo",
+  "managing partner", "associate partner", "(?<!vice )president", "general manager",
+]
+
+[[seniority]]
+key = "mid_manager"
+label = "Manager"
+patterns = [
+  "assistant vice president", "avp", "assistant manager", "deputy manager", "manager", "lead",
+]
+
+[[seniority]]
+key = "senior"
+label = "Senior"
+patterns = ["senior", "sr", "principal", "staff", "iii", "iv", "specialist"]
+
+[[seniority]]
+key = "mid"
+label = "Mid level"
+patterns = []
+
+# The description mentions an MBA / PGDM (shown as a badge and a filter).
+[mba]
+patterns = [
+  "mba", "pgdm", "pgdba", "pgpm", "post[- ]?graduate diploma in (?:business )?management",
+  "masters? (?:degree )?(?:of|in) business administration",
+]

@@ -42,6 +42,8 @@ make demo    # demo account demo@jdscorer.app / demo1234 with jobs and ~40 resum
 Sign in (the sign-in page has a **Use the demo account** button outside production).
 
 - **Jobs:** add a job description (PDF, or paste it from a job portal) and check the preview before adding it. Each job is a card that stays there. Inside a job, drop one or many resume PDFs: each becomes a candidate card that is scored in the background and ranked best first. Open a candidate for the scorecard next to the resume.
+- **Interview prep:** each job gets a prep pack (company profile, recent news, role and skill videos). Approve it, then send a candidate a private prep link; what they open and watch shows on the job and the candidate.
+- **Openings:** recent openings in India gathered from ~70 top companies' own careers sites (free, no keys), filtered by track (MBA / engineering), role, city, company and level, with posted and **apply by** dates. Add an opening by hand, **Publish** the ones candidates should see, and share one link: candidates read them there and apply on the company's page. Admins maintain the company list under **Companies**; recruiters see it read-only. Flow, screen by screen: [`docs/screenshots/openings/`](docs/screenshots/openings/README.md).
 - **Search:** every resume you upload goes into your candidate database. Search it by keywords or any pasted text (even a whole JD), see which terms matched and where, select people and **Add to job**: they are scored against that job like an upload. From a job, **Find in database** opens search with that job's requirements ready.
 
 Scoring runs in background workers inside the API process (Postgres is the queue), so uploads return at once and cards fill in. LLM cost is admin data: it is kept in the `llm_calls` ledger and shown by the CLI, not on the page. The pipeline is also available from the terminal: `make score jd=JD.pdf resume=RESUME.pdf`.
@@ -65,6 +67,11 @@ Debugging data loading in the UI: `VITE_SHOW_QUERY_DEVTOOLS=true make dev-web` s
 | `make check` | lint + typecheck + tests for backend and frontend (what CI runs) |
 | `make test` | all tests |
 | `make lint` / `make format` | lint / auto-format everything |
+| `make openings` | gather openings from every company's careers site now (also runs on its own every 12 h) |
+| `make openings-rederive` | re-work out cities / job type / role from stored data after editing `companies.toml` cities or `roles.toml` |
+| `make opening id=<id or URL>` | everything stored about one opening (debugging) |
+| `make admin email=…` / `make users` | make someone an admin / list accounts and roles |
+| `make timings` | how long each stage takes, from stored data |
 | `make revision m="add documents table"` | new Alembic migration (autogenerate) |
 | `make gen-api` | regenerate frontend API types from the backend's OpenAPI schema |
 | `make down` | stop Docker services (data kept in volumes) |

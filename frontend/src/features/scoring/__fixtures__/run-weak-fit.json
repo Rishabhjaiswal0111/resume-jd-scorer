@@ -1,0 +1,400 @@
+{
+  "id": "4dbfc5b2-afe9-4c12-97c7-8d932c4a9373",
+  "status": "completed",
+  "error_code": null,
+  "error_message": null,
+  "score": "40",
+  "verdict": "Weak fit",
+  "role_title": "DevOps Engineer",
+  "model": "manual/claude-session",
+  "engine_version": "1.2.0",
+  "role_overlap": {
+    "level": "Weak",
+    "summary": "Senior backend engineer with some operations exposure (on-call, alerting, AWS ECS); not a DevOps or SRE role."
+  },
+  "core_requirement": {
+    "level": "Weak",
+    "summary": "Lists Kubernetes and ran services on AWS ECS, but shows no Kubernetes operations, Terraform or pipeline ownership."
+  },
+  "pros": [
+    {
+      "text": "Migrated a billing module to a standalone service on AWS ECS; AWS in skills.",
+      "source": "c_cloud",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Full Pass"
+    },
+    {
+      "text": "Bachelor's degree in Computer Science, Institute of Technology, 2018.",
+      "source": "c_cs_degree",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Full Pass"
+    },
+    {
+      "text": "Extensive Python (FastAPI, Django) development.",
+      "source": "c_scripting",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Full Pass"
+    }
+  ],
+  "cons": [
+    {
+      "text": "Senior backend engineer with some operations exposure (on-call, alerting, AWS ECS); not a DevOps or SRE role.",
+      "source": "role_overlap",
+      "operator": null,
+      "importance": null,
+      "outcome": "Weak"
+    },
+    {
+      "text": "Lists Kubernetes and ran services on AWS ECS, but shows no Kubernetes operations, Terraform or pipeline ownership.",
+      "source": "core_requirement",
+      "operator": null,
+      "importance": null,
+      "outcome": "Weak"
+    },
+    {
+      "text": "Backend roles since 2018 with on-call and alerting duties; no DevOps or SRE role.",
+      "source": "c_sre_years",
+      "operator": "must_have",
+      "importance": "high",
+      "outcome": "Partial Pass"
+    },
+    {
+      "text": "Kubernetes listed in skills; work shown is on AWS ECS and Docker.",
+      "source": "c_kubernetes",
+      "operator": "must_have",
+      "importance": "high",
+      "outcome": "Partial Pass"
+    },
+    {
+      "text": "No Terraform or infrastructure-as-code work mentioned.",
+      "source": "c_terraform_iac",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "No CI/CD pipeline work mentioned.",
+      "source": "c_cicd",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "Linux not mentioned.",
+      "source": "c_linux",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "Reduced incidents 45% through better alerting; no Prometheus or Grafana mentioned.",
+      "source": "c_monitoring",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Partial Pass"
+    },
+    {
+      "text": "Led the on-call rotation and cut incidents 45%; no SLOs or post-incident reviews described.",
+      "source": "c_incident_slos",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Partial Pass"
+    },
+    {
+      "text": "Helm not mentioned.",
+      "source": "c_helm",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "Chaos engineering not mentioned.",
+      "source": "c_chaos",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "No CKA certification.",
+      "source": "c_cka",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail"
+    },
+    {
+      "text": "Service mesh not mentioned.",
+      "source": "c_service_mesh",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail"
+    }
+  ],
+  "criteria": [
+    {
+      "key": "c_sre_years",
+      "name": "3+ years of SRE / DevOps experience",
+      "operator": "must_have",
+      "importance": "high",
+      "outcome": "Partial Pass",
+      "llm_outcome": "Partial Pass",
+      "evidence_strength": "partial_evidence",
+      "candidate_value": "0 years SRE/DevOps; 8 years backend",
+      "reasoning": "Backend roles since 2018 with on-call and alerting duties; no DevOps or SRE role.",
+      "weight": "12.85",
+      "earned": "6.42",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_kubernetes",
+      "name": "Kubernetes",
+      "operator": "must_have",
+      "importance": "high",
+      "outcome": "Partial Pass",
+      "llm_outcome": "Partial Pass",
+      "evidence_strength": "partial_evidence",
+      "candidate_value": "Kubernetes in skills only",
+      "reasoning": "Kubernetes listed in skills; work shown is on AWS ECS and Docker.",
+      "weight": "12.86",
+      "earned": "6.43",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_terraform_iac",
+      "name": "Terraform / infrastructure as code",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "No Terraform or infrastructure-as-code work mentioned.",
+      "weight": "6.43",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_cloud",
+      "name": "AWS, GCP or Azure",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Full Pass",
+      "llm_outcome": "Full Pass",
+      "evidence_strength": "evidenced",
+      "candidate_value": "AWS ECS",
+      "reasoning": "Migrated a billing module to a standalone service on AWS ECS; AWS in skills.",
+      "weight": "6.43",
+      "earned": "6.43",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_cicd",
+      "name": "CI/CD pipelines",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "No CI/CD pipeline work mentioned.",
+      "weight": "6.43",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_linux",
+      "name": "Linux",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "Linux not mentioned.",
+      "weight": "3.35",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_cs_degree",
+      "name": "CS degree or equivalent experience",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Full Pass",
+      "llm_outcome": "Full Pass",
+      "evidence_strength": "evidenced",
+      "candidate_value": "Bachelor's in Computer Science, 2018",
+      "reasoning": "Bachelor's degree in Computer Science, Institute of Technology, 2018.",
+      "weight": "3.33",
+      "earned": "3.33",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_monitoring",
+      "name": "Monitoring and alerting (Prometheus / Grafana)",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Partial Pass",
+      "llm_outcome": "Partial Pass",
+      "evidence_strength": "partial_evidence",
+      "candidate_value": "Better alerting",
+      "reasoning": "Reduced incidents 45% through better alerting; no Prometheus or Grafana mentioned.",
+      "weight": "3.33",
+      "earned": "1.66",
+      "forced": null,
+      "knockout": false,
+      "group": "reliability_ops"
+    },
+    {
+      "key": "c_incident_slos",
+      "name": "Incident management, SLOs and post-incident reviews",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Partial Pass",
+      "llm_outcome": "Partial Pass",
+      "evidence_strength": "partial_evidence",
+      "candidate_value": "Led on-call rotation",
+      "reasoning": "Led the on-call rotation and cut incidents 45%; no SLOs or post-incident reviews described.",
+      "weight": "3.33",
+      "earned": "1.66",
+      "forced": null,
+      "knockout": false,
+      "group": "reliability_ops"
+    },
+    {
+      "key": "c_helm",
+      "name": "Helm",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "Helm not mentioned.",
+      "weight": "3.33",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_scripting",
+      "name": "Python or Go scripting",
+      "operator": "preferred",
+      "importance": "normal",
+      "outcome": "Full Pass",
+      "llm_outcome": "Full Pass",
+      "evidence_strength": "evidenced",
+      "candidate_value": "Python",
+      "reasoning": "Extensive Python (FastAPI, Django) development.",
+      "weight": "3.33",
+      "earned": "3.33",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_chaos",
+      "name": "Chaos engineering",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "Chaos engineering not mentioned.",
+      "weight": "1.66",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_cka",
+      "name": "CKA certification",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "No CKA certification.",
+      "weight": "1.67",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_service_mesh",
+      "name": "Service mesh (Istio)",
+      "operator": "nice_to_have",
+      "importance": "normal",
+      "outcome": "Fail",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "none",
+      "reasoning": "Service mesh not mentioned.",
+      "weight": "1.67",
+      "earned": "0",
+      "forced": null,
+      "knockout": false,
+      "group": ""
+    },
+    {
+      "key": "c_london_hybrid",
+      "name": "Hybrid in London",
+      "operator": "must_have",
+      "importance": "normal",
+      "outcome": "Unknown",
+      "llm_outcome": "Fail",
+      "evidence_strength": "not_evidenced",
+      "candidate_value": "Based in Sydney; nothing on London",
+      "reasoning": "Nothing about working hybrid in London or relocating; ask in screening.",
+      "weight": "0",
+      "earned": "0",
+      "forced": "unknown_screen",
+      "knockout": false,
+      "group": ""
+    }
+  ],
+  "screening": [
+    {
+      "key": "c_london_hybrid",
+      "name": "Hybrid in London",
+      "reasoning": "Nothing about working hybrid in London or relocating; ask in screening."
+    }
+  ],
+  "group_adjustments": [
+    {
+      "group": "reliability_ops",
+      "criteria": ["c_monitoring", "c_incident_slos"],
+      "relief": "1.665"
+    }
+  ],
+  "warnings": [],
+  "cost": {
+    "run_llm_cost_usd": "0",
+    "rubric_cost_share_usd": "0",
+    "provider_reported_usd": null,
+    "llm_calls": 1
+  },
+  "latency_ms": 25176,
+  "created_at": "2026-11-19T08:34:49.523111Z"
+}

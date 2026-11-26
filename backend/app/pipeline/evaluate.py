@@ -3,8 +3,13 @@
 Validation (§7.2): every rubric key must appear exactly once.
 - unknown keys: dropped (logged, warning)
 - duplicate keys: first one kept (warning)
-- missing keys: one repair call; still missing => Fail "Not evaluated" + run warning
+- missing keys: one repair call; still missing => Fail "Not evaluated" (not_evidenced) +
+  run warning. Scoring turns an ungraded knock-out or screening item into a screening
+  question, never "Not eligible" (engine 1.3.0)
 - schema-invalid output: one repair call; still invalid => LLM_INVALID_OUTPUT
+
+The resume is untrusted: "<resume>" tags inside it are defused, and phrases addressed to
+the grader become a `possible_prompt_injection` warning (app/pipeline/untrusted.py).
 """
 
 import json
@@ -18,6 +23,7 @@ from app.core.errors import LLMInvalidOutputError
 from app.core.logging import get_logger
 from app.llm.client import LLMClient, LLMResult, llm_json_schema
 from app.llm.prompts import Prompt, load_prompt, render
+from app.pipeline.untrusted import fence, injection_signals
 from app.schemas.evaluation import CriterionResult, EvaluationOutput
 from app.schemas.rubric import Criterion
 
@@ -112,7 +118,7 @@ async def evaluate_resume(
                     "role_summary": rubric.role_summary,
                     "core_requirement": rubric.core_requirement,
                     "criteria_json": _criteria_json(rubric.criteria),
-                    "resume_text": resume_text,
+                    "resume_text": fence(resume_text, "resume"),
                 },
             ),
         },
@@ -132,6 +138,10 @@ async def evaluate_resume(
 
     call_ids: list[UUID] = []
     warnings: list[str] = []
+    signals = injection_signals(resume_text)
+    if signals:
+        log.warning("evaluate_possible_prompt_injection", signals=signals)
+        warnings.append(f"possible_prompt_injection: {json.dumps(signals)}")
     repaired = False
     try:
         result = await call("evaluate", messages)
@@ -192,6 +202,21 @@ async def evaluate_resume(
     if missing:
         log.warning("evaluate_criteria_not_evaluated", keys=missing)
         warnings.append(f"criteria_not_evaluated: {json.dumps(missing)}")
+
+    # "Trait present" + "Full Pass" on an avoid-criterion contradicts itself, and it is not
+    # clear which half is wrong (the inverted avoid semantics trip models up), so the grade
+    # is kept and a person is told to look.
+    avoid = {c.key for c in rubric.criteria if c.operator in ("must_avoid", "may_avoid")}
+    contradictions = [
+        k
+        for k in keys
+        if k in avoid
+        and by_key[k].evidence_strength == "evidenced"
+        and by_key[k].outcome == "Full Pass"
+    ]
+    if contradictions:
+        log.warning("evaluate_avoid_grade_contradiction", keys=contradictions)
+        warnings.append(f"avoid_grade_contradiction: {json.dumps(contradictions)}")
 
     complete = result.value.model_copy(update={"criteria": [by_key[k] for k in keys]})
     return EvaluationResult(

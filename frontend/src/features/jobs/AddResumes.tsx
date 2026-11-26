@@ -1,4 +1,5 @@
 import { FilesDropzone } from '@/components/ui/files-dropzone'
+import { ProgressBar } from '@/components/ui/progress'
 
 import { useUploadResumes } from './api'
 
@@ -17,7 +18,12 @@ export function AddResumes({ jobId }: { jobId: string }) {
         compact
       />
       <div aria-live="polite" className="text-sm">
-        {upload.isPending && <p className="text-muted-foreground">Uploading…</p>}
+        {upload.isPending && (
+          <div className="space-y-2 text-muted-foreground">
+            <p>Uploading and reading the resumes…</p>
+            <ProgressBar label="Uploading resumes" />
+          </div>
+        )}
         {upload.isError && (
           <p role="alert" className="text-destructive">
             {upload.error.message}

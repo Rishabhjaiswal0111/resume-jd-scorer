@@ -12,7 +12,7 @@ from app.core.errors import PdfTooLargeError, ValidationFailedError
 from app.core.logging import get_logger
 from app.core.timing import elapsed_ms
 from app.db.models import Document
-from app.pipeline.extract import extract_pdf, normalize_text
+from app.pipeline.extract import MAX_TEXT_CHARS, extract_pdf, normalize_text
 from app.repositories import documents as documents_repo
 from app.storage.base import Storage
 
@@ -86,10 +86,9 @@ async def ingest_pdf(
     return document
 
 
-# Pasted text: below this it is almost certainly not a whole job description; above it,
-# about 20 dense PDF pages, matching the PDF page limit.
+# Pasted text: below this it is almost certainly not a whole job description. The upper
+# limit (MAX_TEXT_CHARS) is shared with PDFs.
 MIN_TEXT_CHARS = 200
-MAX_TEXT_CHARS = 60_000
 
 
 async def ingest_text(session: AsyncSession, storage: Storage, *, kind: str, text: str) -> Document:

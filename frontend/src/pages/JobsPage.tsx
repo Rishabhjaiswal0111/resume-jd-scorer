@@ -8,9 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useJobs } from '@/features/jobs/api'
 import { JobCard } from '@/features/jobs/JobCard'
 import { HowItWorks } from '@/features/scoring/HowItWorks'
+import { useFromHere } from '@/lib/navigation'
 
 export function JobsPage() {
   const jobs = useJobs()
+  const fromHere = useFromHere('All jobs')
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,7 +55,7 @@ export function JobsPage() {
           <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {jobs.data.map((job) => (
               <li key={job.id}>
-                <JobCard job={job} />
+                <JobCard job={job} linkState={fromHere} />
               </li>
             ))}
           </ul>

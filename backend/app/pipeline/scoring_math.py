@@ -14,6 +14,17 @@ Engine 1.1.0 (changes from 1.0.0):
 
 Engine 1.2.0: the final score is a whole number (half up). Every intermediate value in
 the breakdown stays exact.
+
+Engine 1.3.0 (negative-case review, 2026-11-19):
+- "No evidence, no credit" covers every positive operator: a preferred / nice-to-have the
+  resume doesn't show (or contradicts) is a Fail even if the model said Pass, as must-haves
+  already were. A silent may_avoid passes, as must_avoid already did.
+- A knock-out only counts on must_have / must_avoid: failing a nice-to-have marked
+  knock-out (a rubric slip) no longer caps the score or sets "Not eligible".
+- Duplicate criterion keys are rejected instead of silently double-counted.
+- A knock-out must-have the resume is silent on is Unknown (a screening question, out of
+  the score) instead of a Fail that capped the score at 49 / "Not eligible". Only a resume
+  that shows the candidate fails it (contradicted / falls short) makes them ineligible.
 """
 
 from collections.abc import Mapping, Sequence
@@ -22,9 +33,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
 
 from app.schemas.evaluation import CoreLevel, CriterionResult, Outcome, RoleOverlapLevel
-from app.schemas.rubric import OPERATORS, Criterion, Operator
+from app.schemas.rubric import KNOCKOUT_OPERATORS, OPERATORS, Criterion, Operator
 
-ENGINE_VERSION = "1.2.0"
+ENGINE_VERSION = "1.3.0"
 
 FinalOutcome = Literal["Full Pass", "Partial Pass", "Fail", "Unknown"]
 Verdict = Literal["Strong fit", "Possible fit", "Weak fit", "Not eligible"]
@@ -73,6 +84,8 @@ HARD_FAIL_PENALTY = Decimal(30)
 VERDICT_STRONG = Decimal(75)
 VERDICT_POSSIBLE = Decimal(50)
 NO_EVIDENCE = ("not_evidenced", "contradicted")
+POSITIVE_OPERATORS = frozenset({"must_have", "preferred", "nice_to_have"})
+AVOID_OPERATORS = frozenset({"must_avoid", "may_avoid"})
 
 _CENT = Decimal("0.01")
 _WHOLE = Decimal(1)
@@ -139,11 +152,14 @@ def _final_outcome(
     criterion: Criterion, result: CriterionResult
 ) -> tuple[FinalOutcome, str | None]:
     silent = result.evidence_strength == "not_evidenced"
-    if criterion.verify_in_screening and silent:
+    # A silent knock-out must-have is a question, not a verdict: "Not eligible" needs the
+    # resume to show the candidate fails it (contradicted, or evidence that falls short).
+    silent_knockout = criterion.knockout and criterion.operator == "must_have"
+    if silent and (criterion.verify_in_screening or silent_knockout):
         return "Unknown", "unknown_screen"
-    if criterion.operator == "must_have" and result.evidence_strength in NO_EVIDENCE:
+    if criterion.operator in POSITIVE_OPERATORS and result.evidence_strength in NO_EVIDENCE:
         return "Fail", ("fail_no_evidence" if result.outcome != "Fail" else None)
-    if criterion.operator == "must_avoid" and result.evidence_strength in NO_EVIDENCE:
+    if criterion.operator in AVOID_OPERATORS and result.evidence_strength in NO_EVIDENCE:
         return "Full Pass", ("pass_absent" if result.outcome != "Full Pass" else None)
     return result.outcome, None
 
@@ -170,6 +186,9 @@ def compute_score(
     `results` must contain every criterion key (the evaluate step guarantees this).
     """
     config = config or ScoringConfig()
+    keys = [c.key for c in criteria]
+    if duplicates := sorted({k for k in keys if keys.count(k) > 1}):
+        raise ValueError(f"duplicate criterion keys: {duplicates}")
     missing = [c.key for c in criteria if c.key not in results]
     if missing:
         raise ValueError(f"missing results for criteria: {missing}")
@@ -270,7 +289,11 @@ def compute_score(
     raw_score = earned_total / denominator * _HUNDRED
 
     # 5. caps (lowest wins), including failed knock-outs
-    knockouts_failed = [s.key for s in scored if s.knockout and s.outcome == "Fail"]
+    knockouts_failed = [
+        s.key
+        for s in scored
+        if s.knockout and s.operator in KNOCKOUT_OPERATORS and s.outcome == "Fail"
+    ]
     caps: list[dict[str, Any]] = []
     if role_cap is not None:
         caps.append({"source": "role_overlap", "level": role_overlap, "cap": role_cap})

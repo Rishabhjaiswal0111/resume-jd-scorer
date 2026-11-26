@@ -6,6 +6,8 @@ uv run python -m app.cli prices sync [--model openrouter/...]
 uv run python -m app.cli prices list
 uv run python -m app.cli demo [--reset]
 uv run python -m app.cli timings [--days 30]
+uv run python -m app.cli openings sync | rederive | show <id|url> | check | import
+uv run python -m app.cli users add EMAIL NAME [--admin] | role EMAIL admin|recruiter | list
 """
 
 import argparse
@@ -188,6 +190,127 @@ async def _timings(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _openings_sync(_: argparse.Namespace) -> int:
+    import logging
+
+    from app.services import openings_service
+
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request is noise here
+    settings = get_settings()
+    sessionmaker = get_sessionmaker()
+    async with sessionmaker() as session:
+        sync = await openings_service.start_sync(session, settings, trigger="cli")
+    print(f"Gathering openings from the last {settings.openings_max_age_days} days ...")
+    await openings_service.OpeningsSyncer(settings, sessionmaker).run(sync.id)
+    async with sessionmaker() as session:
+        status = await openings_service.sync_status(session, settings, results=True)
+    assert status is not None  # noqa: S101
+    for r in status.results:
+        flag = "" if r.status == "ok" else f"  FAILED {r.error_code}"
+        cut = "" if r.complete else " (cut off)"
+        print(
+            f"  {r.company:28s} {r.source:15s} {r.found:4d} found, {r.added:4d} new, "
+            f"{r.closed:3d} closed  {r.requests:3d} req  {r.duration_ms / 1000:5.1f}s{cut}{flag}"
+        )
+    print(
+        f"\n{status.seen} openings from {status.companies - status.companies_failed} of "
+        f"{status.companies} companies ({status.added} new, {status.closed} closed) in "
+        f"{(status.duration_ms or 0) / 1000:.0f}s, {status.requests} requests"
+    )
+    return 0
+
+
+async def _openings_rederive(_: argparse.Namespace) -> int:
+    from app.services import openings_service
+
+    async with get_sessionmaker()() as session:
+        changed = await openings_service.rederive(session, get_settings())
+    total = changed.pop("openings")
+    detail = ", ".join(f"{k} {n}" for k, n in changed.items() if n) or "nothing"
+    print(f"{total} openings changed ({detail})")
+    return 0
+
+
+async def _openings_show(args: argparse.Namespace) -> int:
+    from app.services import openings_service
+
+    async with get_sessionmaker()() as session:
+        found = await openings_service.describe(session, args.opening)
+    if found is None:
+        print(f"No opening with id or URL {args.opening!r}", file=sys.stderr)
+        return 1
+    print(json.dumps(found, indent=2, default=str, ensure_ascii=False))
+    return 0
+
+
+async def _openings_check(_: argparse.Namespace) -> int:
+    from app.openings import config as openings_config
+
+    settings = get_settings()
+    cfg = openings_config.load(settings.openings_companies_file, settings.openings_roles_file)
+    enabled = cfg.companies.enabled
+    by_sector: dict[str, int] = {}
+    for c in enabled:
+        by_sector[c.sector] = by_sector.get(c.sector, 0) + 1
+    print(f"companies.toml: {len(enabled)} enabled of {len(cfg.companies.company)}")
+    for sector, n in sorted(by_sector.items()):
+        print(f"  {n:3d}  {sector}")
+    print(f"roles.toml: {len(cfg.roles.family)} role families, {len(cfg.roles.seniority)} levels")
+    return 0
+
+
+async def _openings_import(_: argparse.Namespace) -> int:
+    from app.repositories import opening_companies as companies_repo
+
+    async with get_sessionmaker()() as session:
+        added = await companies_repo.import_file(session, get_settings())
+    print(f"{added} companies added from companies.toml (existing ones are left as they are)")
+    return 0
+
+
+async def _users_add(args: argparse.Namespace) -> int:
+    import getpass
+
+    from app.services import auth_service
+
+    password = getpass.getpass(f"Password for {args.email}: ")
+    if len(password) < 8:
+        print("Use at least 8 characters", file=sys.stderr)
+        return 1
+    role = "admin" if args.admin else "recruiter"
+    async with get_sessionmaker()() as session:
+        user = await auth_service.upsert_user(
+            session, email=args.email, name=args.name, password=password, role=role
+        )
+    print(f"{user.email}: {user.role}")
+    return 0
+
+
+async def _users_role(args: argparse.Namespace) -> int:
+    from app.services import auth_service
+
+    async with get_sessionmaker()() as session:
+        user = await auth_service.get_user_by_email(session, args.email)
+        if user is None:
+            print(f"No user {args.email}", file=sys.stderr)
+            return 1
+        user.role = args.role
+        await session.commit()
+    print(f"{args.email}: {args.role}")
+    return 0
+
+
+async def _users_list(_: argparse.Namespace) -> int:
+    from sqlalchemy import select
+
+    from app.db.models import User
+
+    async with get_sessionmaker()() as session:
+        for u in (await session.execute(select(User).order_by(User.email))).scalars():
+            print(f"  {u.email:40s} {u.role:10s}{'  (demo)' if u.is_demo else ''}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="JD x Resume scorer")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -218,6 +341,39 @@ def build_parser() -> argparse.ArgumentParser:
     timings = sub.add_parser("timings", help="how long each stage takes (from stored data)")
     timings.add_argument("--days", type=int, default=30)
     timings.set_defaults(handler=_timings)
+
+    openings = sub.add_parser("openings", help="job openings from careers sites")
+    openings_sub = openings.add_subparsers(dest="openings_command", required=True)
+    openings_sub.add_parser("sync", help="gather openings now").set_defaults(handler=_openings_sync)
+    openings_sub.add_parser(
+        "rederive",
+        help="re-work out location, cities, job type and role from stored data "
+        "(after editing the cities in companies.toml or roles.toml)",
+    ).set_defaults(handler=_openings_rederive)
+    show = openings_sub.add_parser(
+        "show", help="everything stored about one opening: raw site data, derived, state"
+    )
+    show.add_argument("opening", help="the opening's id or careers-page URL")
+    show.set_defaults(handler=_openings_show)
+    openings_sub.add_parser("check", help="validate the config files").set_defaults(
+        handler=_openings_check
+    )
+    openings_sub.add_parser(
+        "import", help="add companies from companies.toml that the database lacks"
+    ).set_defaults(handler=_openings_import)
+
+    users = sub.add_parser("users", help="recruiter / admin accounts")
+    users_sub = users.add_subparsers(dest="users_command", required=True)
+    add = users_sub.add_parser("add", help="create a user (asks for the password)")
+    add.add_argument("email")
+    add.add_argument("name")
+    add.add_argument("--admin", action="store_true", help="may change the openings companies")
+    add.set_defaults(handler=_users_add)
+    role = users_sub.add_parser("role", help="make a user an admin or a recruiter")
+    role.add_argument("email")
+    role.add_argument("role", choices=["admin", "recruiter"])
+    role.set_defaults(handler=_users_role)
+    users_sub.add_parser("list").set_defaults(handler=_users_list)
     return parser
 
 

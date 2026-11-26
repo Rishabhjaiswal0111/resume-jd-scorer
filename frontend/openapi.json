@@ -45,6 +45,329 @@
         "title": "AddExistingRequest",
         "type": "object"
       },
+      "ArticleActivity": {
+        "properties": {
+          "away_seconds": {
+            "title": "Away Seconds",
+            "type": "integer"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "opens": {
+            "title": "Opens",
+            "type": "integer"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "topic",
+          "source_name",
+          "opens",
+          "away_seconds",
+          "last_at"
+        ],
+        "title": "ArticleActivity",
+        "type": "object"
+      },
+      "BoardInfo": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "title",
+          "count"
+        ],
+        "title": "BoardInfo",
+        "type": "object"
+      },
+      "BoardOpening": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "sector",
+          "location",
+          "posted_at",
+          "url",
+          "role_family_label",
+          "seniority_label",
+          "mentions_mba",
+          "closes_at",
+          "closed",
+          "closed_reason"
+        ],
+        "title": "BoardOpening",
+        "type": "object"
+      },
+      "BoardOpeningDetail": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "sector",
+          "location",
+          "posted_at",
+          "url",
+          "role_family_label",
+          "seniority_label",
+          "mentions_mba",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "description"
+        ],
+        "title": "BoardOpeningDetail",
+        "type": "object"
+      },
+      "BoardUpdate": {
+        "properties": {
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "BoardUpdate",
+        "type": "object"
+      },
+      "BoardView": {
+        "properties": {
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/BoardOpening"
+            },
+            "title": "Openings",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "openings"
+        ],
+        "title": "BoardView",
+        "type": "object"
+      },
       "Body_create_job_api_v1_jobs_post": {
         "properties": {
           "jd": {
@@ -154,6 +477,84 @@
         "title": "CandidateBrief",
         "type": "object"
       },
+      "CandidateEngagement": {
+        "properties": {
+          "articles": {
+            "items": {
+              "$ref": "#/components/schemas/ArticleActivity"
+            },
+            "title": "Articles",
+            "type": "array"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InviteView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionTime"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EngagementBrief"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoActivity"
+            },
+            "title": "Videos",
+            "type": "array"
+          },
+          "visits": {
+            "items": {
+              "$ref": "#/components/schemas/VisitView"
+            },
+            "title": "Visits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "invite",
+          "summary",
+          "sections",
+          "videos",
+          "articles",
+          "visits"
+        ],
+        "title": "CandidateEngagement",
+        "type": "object"
+      },
+      "CandidateEngagementRow": {
+        "properties": {
+          "engagement": {
+            "$ref": "#/components/schemas/EngagementBrief"
+          },
+          "job_candidate_id": {
+            "format": "uuid",
+            "title": "Job Candidate Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_candidate_id",
+          "name",
+          "engagement"
+        ],
+        "title": "CandidateEngagementRow",
+        "type": "object"
+      },
       "CandidateJobRef": {
         "properties": {
           "job_candidate_id": {
@@ -184,6 +585,17 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
           }
         },
         "required": [
@@ -191,7 +603,8 @@
           "job_title",
           "job_candidate_id",
           "status",
-          "score"
+          "score",
+          "verdict"
         ],
         "title": "CandidateJobRef",
         "type": "object"
@@ -218,6 +631,825 @@
           "errors"
         ],
         "title": "CandidateUploadResult",
+        "type": "object"
+      },
+      "CompanyCreate": {
+        "properties": {
+          "assume_region": {
+            "default": false,
+            "title": "Assume Region",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
+          },
+          "max_openings": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Openings"
+          },
+          "max_pages": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pod": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod"
+          },
+          "sector": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sector",
+            "type": "string"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant"
+          }
+        },
+        "required": [
+          "name",
+          "sector",
+          "source"
+        ],
+        "title": "CompanyCreate",
+        "type": "object"
+      },
+      "CompanyDetail": {
+        "properties": {
+          "avg_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Duration Ms"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "careers_url": {
+            "title": "Careers Url",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/CompanyFields"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/FetchSummary"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FetchSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "open_openings": {
+            "title": "Open Openings",
+            "type": "integer"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "sector",
+          "source",
+          "enabled",
+          "careers_url",
+          "open_openings",
+          "last",
+          "avg_duration_ms",
+          "valid",
+          "updated_at",
+          "updated_by",
+          "fields",
+          "history",
+          "notes",
+          "created_at",
+          "can_edit"
+        ],
+        "title": "CompanyDetail",
+        "type": "object"
+      },
+      "CompanyFields": {
+        "description": "What an admin sets for a company. Which identifiers are needed depends on the\nsource (see app/openings/companies.toml); the server checks them.",
+        "properties": {
+          "assume_region": {
+            "default": false,
+            "title": "Assume Region",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
+          },
+          "max_openings": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Openings"
+          },
+          "max_pages": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pod": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod"
+          },
+          "sector": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sector",
+            "type": "string"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant"
+          }
+        },
+        "required": [
+          "name",
+          "sector",
+          "source"
+        ],
+        "title": "CompanyFields",
+        "type": "object"
+      },
+      "CompanyFigure": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "as_of"
+        ],
+        "title": "CompanyFigure",
+        "type": "object"
+      },
+      "CompanyList": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyRow"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "integer"
+          },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "sectors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sectors",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "syncs": {
+            "items": {
+              "$ref": "#/components/schemas/SyncRun"
+            },
+            "title": "Syncs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "companies",
+          "enabled",
+          "syncs",
+          "running",
+          "can_edit",
+          "sources",
+          "sectors",
+          "max_age_days"
+        ],
+        "title": "CompanyList",
+        "type": "object"
+      },
+      "CompanyProfileView": {
+        "description": "Facts about the hiring company from Wikidata (CC0) and Wikipedia (CC BY-SA).",
+        "properties": {
+          "ceo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceo"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "employees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "net_income": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stock_exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Exchange"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "wikidata_url": {
+            "title": "Wikidata Url",
+            "type": "string"
+          },
+          "wikipedia_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wikipedia Url"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "summary",
+          "wikipedia_url",
+          "wikidata_url",
+          "website",
+          "founded_year",
+          "headquarters",
+          "ceo",
+          "industry",
+          "employees",
+          "revenue",
+          "net_income",
+          "stock_exchange",
+          "ticker"
+        ],
+        "title": "CompanyProfileView",
+        "type": "object"
+      },
+      "CompanyRow": {
+        "properties": {
+          "avg_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Duration Ms"
+          },
+          "careers_url": {
+            "title": "Careers Url",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FetchSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open_openings": {
+            "title": "Open Openings",
+            "type": "integer"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "sector",
+          "source",
+          "enabled",
+          "careers_url",
+          "open_openings",
+          "last",
+          "avg_duration_ms",
+          "valid",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "CompanyRow",
         "type": "object"
       },
       "CostView": {
@@ -373,6 +1605,246 @@
         "title": "DemoInfo",
         "type": "object"
       },
+      "DetectRequest": {
+        "properties": {
+          "url": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "DetectRequest",
+        "type": "object"
+      },
+      "DetectResult": {
+        "properties": {
+          "existing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/CompanyFields"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "fields",
+          "note",
+          "existing"
+        ],
+        "title": "DetectResult",
+        "type": "object"
+      },
+      "EngagementBrief": {
+        "description": "One application's activity in a line (candidate list column, job table).",
+        "properties": {
+          "active_seconds": {
+            "title": "Active Seconds",
+            "type": "integer"
+          },
+          "articles_opened": {
+            "title": "Articles Opened",
+            "type": "integer"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "boolean"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
+          "video_seconds": {
+            "title": "Video Seconds",
+            "type": "integer"
+          },
+          "videos_watched": {
+            "title": "Videos Watched",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "invited",
+          "opened_at",
+          "last_active_at",
+          "visits",
+          "active_seconds",
+          "videos_watched",
+          "video_seconds",
+          "articles_opened"
+        ],
+        "title": "EngagementBrief",
+        "type": "object"
+      },
+      "FacetOption": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "FacetOption",
+        "type": "object"
+      },
+      "FetchSummary": {
+        "description": "One read of a company's careers site.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "details_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details Ms"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "trigger",
+          "status",
+          "found",
+          "added",
+          "closed",
+          "complete",
+          "requests",
+          "duration_ms",
+          "details",
+          "details_ms",
+          "error_code",
+          "error_message"
+        ],
+        "title": "FetchSummary",
+        "type": "object"
+      },
       "GroupAdjustment": {
         "properties": {
           "criteria": {
@@ -454,6 +1926,202 @@
         "title": "Holistic",
         "type": "object"
       },
+      "InviteView": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "first_opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Opened At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "token",
+          "created_at",
+          "expires_at",
+          "status",
+          "first_opened_at",
+          "last_seen_at"
+        ],
+        "title": "InviteView",
+        "type": "object"
+      },
+      "ItemFlag": {
+        "description": "The candidate reports a video / article (\"Report this\").",
+        "properties": {
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "not_relevant",
+              "inappropriate",
+              "misleading",
+              "broken",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "reason"
+        ],
+        "title": "ItemFlag",
+        "type": "object"
+      },
+      "ItemReach": {
+        "description": "A video or article across the job's candidates.",
+        "properties": {
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "kind",
+          "topic",
+          "candidates",
+          "seconds"
+        ],
+        "title": "ItemReach",
+        "type": "object"
+      },
+      "ItemReport": {
+        "description": "Candidates flagged this video / article (recruiter only).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "enum": [
+                "not_relevant",
+                "inappropriate",
+                "misleading",
+                "broken",
+                "other"
+              ],
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "kind",
+          "count",
+          "reasons",
+          "last_at",
+          "hidden"
+        ],
+        "title": "ItemReport",
+        "type": "object"
+      },
       "JobCandidateDetail": {
         "properties": {
           "candidate": {
@@ -463,6 +2131,16 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "engagement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngagementBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "error_code": {
             "anyOf": [
@@ -598,6 +2276,16 @@
             "title": "Created At",
             "type": "string"
           },
+          "engagement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngagementBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "error_code": {
             "anyOf": [
               {
@@ -701,6 +2389,47 @@
         "title": "JobCandidateItem",
         "type": "object"
       },
+      "JobCompanyUpdate": {
+        "description": "Only the fields sent are changed.",
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_profile_hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Profile Hidden"
+          },
+          "prep_review_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep Review Required"
+          }
+        },
+        "title": "JobCompanyUpdate",
+        "type": "object"
+      },
       "JobCounts": {
         "properties": {
           "failed": {
@@ -746,6 +2475,28 @@
               }
             ],
             "title": "Best Score"
+          },
+          "best_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Verdict"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
           },
           "core_requirement": {
             "anyOf": [
@@ -797,6 +2548,17 @@
             "title": "Id",
             "type": "string"
           },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
           "jd_text": {
             "title": "Jd Text",
             "type": "string"
@@ -840,15 +2602,83 @@
           "filename",
           "counts",
           "best_score",
+          "best_verdict",
           "created_at",
           "error_code",
           "error_message",
           "role_summary",
           "core_requirement",
+          "company",
+          "industry",
           "requirements",
           "jd_text"
         ],
         "title": "JobDetail",
+        "type": "object"
+      },
+      "JobEngagement": {
+        "properties": {
+          "active_seconds": {
+            "title": "Active Seconds",
+            "type": "integer"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateEngagementRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionTime"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "top_articles": {
+            "items": {
+              "$ref": "#/components/schemas/ItemReach"
+            },
+            "title": "Top Articles",
+            "type": "array"
+          },
+          "top_videos": {
+            "items": {
+              "$ref": "#/components/schemas/ItemReach"
+            },
+            "title": "Top Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidates",
+          "invited",
+          "opened",
+          "engaged",
+          "active_seconds",
+          "sections",
+          "top_videos",
+          "top_articles",
+          "rows"
+        ],
+        "title": "JobEngagement",
         "type": "object"
       },
       "JobRequirement": {
@@ -915,6 +2745,17 @@
             ],
             "title": "Best Score"
           },
+          "best_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Verdict"
+          },
           "counts": {
             "$ref": "#/components/schemas/JobCounts"
           },
@@ -953,6 +2794,7 @@
           "filename",
           "counts",
           "best_score",
+          "best_verdict",
           "created_at"
         ],
         "title": "JobSummary",
@@ -978,6 +2820,665 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "OpeningCreate": {
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "company": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Company",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "description": {
+            "maxLength": 20000,
+            "minLength": 50,
+            "title": "Description",
+            "type": "string"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "location": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Location",
+            "type": "string"
+          },
+          "publish": {
+            "default": true,
+            "title": "Publish",
+            "type": "boolean"
+          },
+          "sector": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Sector",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 8,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "company",
+          "sector",
+          "location",
+          "url",
+          "closes_on",
+          "description"
+        ],
+        "title": "OpeningCreate",
+        "type": "object"
+      },
+      "OpeningDetail": {
+        "properties": {
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "cities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "company_key": {
+            "title": "Company Key",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "description_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Error"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "manual": {
+            "title": "Manual",
+            "type": "boolean"
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "role_family": {
+            "title": "Role Family",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority": {
+            "title": "Seniority",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tracks",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "company_key",
+          "sector",
+          "location",
+          "cities",
+          "posted_at",
+          "url",
+          "role_family",
+          "role_family_label",
+          "tracks",
+          "seniority",
+          "seniority_label",
+          "mentions_mba",
+          "published",
+          "manual",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "job_id",
+          "department",
+          "employment_type",
+          "description",
+          "description_error",
+          "added_by",
+          "can_edit"
+        ],
+        "title": "OpeningDetail",
+        "type": "object"
+      },
+      "OpeningFacets": {
+        "description": "Counts under the current filters, each ignoring its own filter (so the other\nchoices in a dropdown still show how many they would give).",
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "mba": {
+            "title": "Mba",
+            "type": "integer"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Sectors",
+            "type": "array"
+          },
+          "seniorities": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Seniorities",
+            "type": "array"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Tracks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tracks",
+          "families",
+          "sectors",
+          "companies",
+          "cities",
+          "seniorities",
+          "mba"
+        ],
+        "title": "OpeningFacets",
+        "type": "object"
+      },
+      "OpeningInput": {
+        "description": "An opening added by hand: one the team heard of directly (a referral, a mail from\na company's HR, a campus drive). Candidates apply through `url`.",
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "company": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Company",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "description": {
+            "maxLength": 20000,
+            "minLength": 50,
+            "title": "Description",
+            "type": "string"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "location": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Location",
+            "type": "string"
+          },
+          "sector": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Sector",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 8,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "company",
+          "sector",
+          "location",
+          "url",
+          "closes_on",
+          "description"
+        ],
+        "title": "OpeningInput",
+        "type": "object"
+      },
+      "OpeningItem": {
+        "properties": {
+          "cities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "company_key": {
+            "title": "Company Key",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "manual": {
+            "title": "Manual",
+            "type": "boolean"
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "role_family": {
+            "title": "Role Family",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority": {
+            "title": "Seniority",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tracks",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "company_key",
+          "sector",
+          "location",
+          "cities",
+          "posted_at",
+          "url",
+          "role_family",
+          "role_family_label",
+          "tracks",
+          "seniority",
+          "seniority_label",
+          "mentions_mba",
+          "published",
+          "manual",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "job_id"
+        ],
+        "title": "OpeningItem",
+        "type": "object"
+      },
+      "OpeningJob": {
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "OpeningJob",
+        "type": "object"
+      },
+      "OpeningList": {
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardInfo"
+          },
+          "companies_enabled": {
+            "title": "Companies Enabled",
+            "type": "integer"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/OpeningFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "facets",
+          "max_age_days",
+          "companies_enabled",
+          "sync",
+          "board"
+        ],
+        "title": "OpeningList",
         "type": "object"
       },
       "Point": {
@@ -1025,6 +3526,594 @@
           "outcome"
         ],
         "title": "Point",
+        "type": "object"
+      },
+      "PortalEvent": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intro",
+                  "company",
+                  "updates",
+                  "role",
+                  "skill"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "type": {
+            "enum": [
+              "open",
+              "active",
+              "section",
+              "click",
+              "link_open",
+              "news_open",
+              "news_return",
+              "video_play",
+              "video_pause",
+              "video_end",
+              "video_watch"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "at"
+        ],
+        "title": "PortalEvent",
+        "type": "object"
+      },
+      "PortalPack": {
+        "description": "The material only. A separate shape from the recruiter's PrepPack on purpose: new\nrecruiter fields never reach candidates by accident (no notes, errors, refresh\ntiming or the \"wrong company\" switch).",
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyProfileView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "company_updates": {
+            "items": {
+              "$ref": "#/components/schemas/PrepTopic"
+            },
+            "title": "Company Updates",
+            "type": "array"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "role_videos": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Role Videos",
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/PrepTopic"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fetched_at",
+          "company",
+          "company_profile",
+          "company_updates",
+          "role_videos",
+          "topics"
+        ],
+        "title": "PortalPack",
+        "type": "object"
+      },
+      "PortalReport": {
+        "properties": {
+          "device": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phone",
+                  "tablet",
+                  "desktop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PortalEvent"
+            },
+            "maxItems": 200,
+            "title": "Events",
+            "type": "array"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "visit_id": {
+            "format": "uuid",
+            "title": "Visit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "visit_id",
+          "sent_at",
+          "events"
+        ],
+        "title": "PortalReport",
+        "type": "object"
+      },
+      "PortalView": {
+        "description": "What the candidate sees. Nothing about how they were assessed, other candidates\nor the recruiter.",
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "pack": {
+            "$ref": "#/components/schemas/PortalPack"
+          }
+        },
+        "required": [
+          "job_title",
+          "company",
+          "first_name",
+          "pack"
+        ],
+        "title": "PortalView",
+        "type": "object"
+      },
+      "PrepItem": {
+        "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "view_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Count"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "url",
+          "source_name",
+          "published_at",
+          "thumbnail_url",
+          "duration_seconds",
+          "view_count"
+        ],
+        "title": "PrepItem",
+        "type": "object"
+      },
+      "PrepItemRef": {
+        "description": "A video or article in this job's pack, by its link.",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 8,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "PrepItemRef",
+        "type": "object"
+      },
+      "PrepPack": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyProfileView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "company_profile_hidden": {
+            "title": "Company Profile Hidden",
+            "type": "boolean"
+          },
+          "company_updates": {
+            "items": {
+              "$ref": "#/components/schemas/PrepTopic"
+            },
+            "title": "Company Updates",
+            "type": "array"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "hidden": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Hidden",
+            "type": "array"
+          },
+          "next_refresh_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Refresh At"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ItemReport"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "review": {
+            "$ref": "#/components/schemas/PrepReview"
+          },
+          "role_videos": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Role Videos",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "queued",
+              "fetching",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/PrepTopic"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "updating": {
+            "title": "Updating",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "updating",
+          "fetched_at",
+          "next_refresh_at",
+          "company",
+          "company_profile",
+          "company_profile_hidden",
+          "company_updates",
+          "role_videos",
+          "topics",
+          "notes",
+          "error_message",
+          "review",
+          "hidden",
+          "reports"
+        ],
+        "title": "PrepPack",
+        "type": "object"
+      },
+      "PrepReview": {
+        "description": "What candidates see of this pack (recruiter only).",
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "candidates_see": {
+            "enum": [
+              "latest",
+              "approved_older",
+              "approved",
+              "nothing"
+            ],
+            "title": "Candidates See",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "required",
+          "approved_at",
+          "candidates_see"
+        ],
+        "title": "PrepReview",
+        "type": "object"
+      },
+      "PrepTopic": {
+        "properties": {
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "News",
+            "type": "array"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "topic",
+          "videos",
+          "news"
+        ],
+        "title": "PrepTopic",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -1350,6 +4439,517 @@
         "title": "SearchTerm",
         "type": "object"
       },
+      "SectionTime": {
+        "properties": {
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "section": {
+            "enum": [
+              "intro",
+              "company",
+              "updates",
+              "role",
+              "skill"
+            ],
+            "title": "Section",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "section",
+          "topic",
+          "seconds"
+        ],
+        "title": "SectionTime",
+        "type": "object"
+      },
+      "SyncCompany": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "company_key": {
+            "title": "Company Key",
+            "type": "string"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company_key",
+          "company",
+          "source",
+          "status",
+          "found",
+          "added",
+          "closed",
+          "complete",
+          "requests",
+          "duration_ms",
+          "error_code"
+        ],
+        "title": "SyncCompany",
+        "type": "object"
+      },
+      "SyncRun": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "companies_failed": {
+            "title": "Companies Failed",
+            "type": "integer"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "company",
+          "started_at",
+          "duration_ms",
+          "companies",
+          "companies_failed",
+          "seen",
+          "added",
+          "closed",
+          "requests",
+          "started_by"
+        ],
+        "title": "SyncRun",
+        "type": "object"
+      },
+      "SyncStatus": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "companies_done": {
+            "title": "Companies Done",
+            "type": "integer"
+          },
+          "companies_failed": {
+            "title": "Companies Failed",
+            "type": "integer"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
+          "next_allowed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Allowed At"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SyncCompany"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "started_at",
+          "finished_at",
+          "duration_ms",
+          "max_age_days",
+          "companies",
+          "companies_done",
+          "companies_failed",
+          "seen",
+          "added",
+          "closed",
+          "requests",
+          "next_allowed_at"
+        ],
+        "title": "SyncStatus",
+        "type": "object"
+      },
+      "TestResult": {
+        "properties": {
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/TestSample"
+            },
+            "title": "Sample",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "found",
+          "complete",
+          "requests",
+          "duration_ms",
+          "error_code",
+          "error_message",
+          "sample"
+        ],
+        "title": "TestResult",
+        "type": "object"
+      },
+      "TestSample": {
+        "properties": {
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "location",
+          "posted_at",
+          "url"
+        ],
+        "title": "TestSample",
+        "type": "object"
+      },
+      "TimelineEvent": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intro",
+                  "company",
+                  "updates",
+                  "role",
+                  "skill"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "type": {
+            "enum": [
+              "open",
+              "active",
+              "section",
+              "click",
+              "link_open",
+              "news_open",
+              "news_return",
+              "video_play",
+              "video_pause",
+              "video_end",
+              "video_watch"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "type",
+          "title",
+          "section",
+          "topic",
+          "seconds",
+          "percent"
+        ],
+        "title": "TimelineEvent",
+        "type": "object"
+      },
       "UploadError": {
         "properties": {
           "code": {
@@ -1391,13 +4991,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "email",
           "name",
-          "is_demo"
+          "is_demo",
+          "role"
         ],
         "title": "UserView",
         "type": "object"
@@ -1440,6 +5045,142 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VideoActivity": {
+        "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "furthest_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Furthest Percent"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "watched_seconds": {
+            "title": "Watched Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "topic",
+          "duration_seconds",
+          "plays",
+          "watched_seconds",
+          "furthest_percent",
+          "finished",
+          "last_at"
+        ],
+        "title": "VideoActivity",
+        "type": "object"
+      },
+      "VisitView": {
+        "properties": {
+          "active_seconds": {
+            "title": "Active Seconds",
+            "type": "integer"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phone",
+                  "tablet",
+                  "desktop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "events_truncated": {
+            "title": "Events Truncated",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "last_seen_at",
+          "active_seconds",
+          "device",
+          "events",
+          "events_truncated"
+        ],
+        "title": "VisitView",
         "type": "object"
       }
     }
@@ -1544,6 +5285,101 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/board/{token}": {
+      "get": {
+        "description": "The openings an account published: public, reached by the link's token.",
+        "operationId": "board_api_v1_board__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/v1/board/{token}/openings/{opening_id}": {
+      "get": {
+        "operationId": "board_opening_api_v1_board__token__openings__opening_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardOpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board Opening",
+        "tags": [
+          "board"
         ]
       }
     },
@@ -1902,6 +5738,58 @@
         "tags": [
           "jobs"
         ]
+      },
+      "patch": {
+        "description": "Set the hiring company / industry (used for interview-prep news); gathers a new pack.",
+        "operationId": "update_job_api_v1_jobs__job_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobCompanyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Job",
+        "tags": [
+          "jobs"
+        ]
       }
     },
     "/api/v1/jobs/{job_id}/candidates": {
@@ -2160,6 +6048,159 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/engagement": {
+      "get": {
+        "description": "One application's prep activity: sections, videos, articles and every visit.",
+        "operationId": "candidate_engagement_api_v1_jobs__job_id__candidates__job_candidate_id__engagement_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateEngagement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Candidate Engagement",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/invite": {
+      "delete": {
+        "description": "Turn the link off; the activity recorded so far stays.",
+        "operationId": "revoke_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Invite",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "description": "A new prep link for the candidate. Its token is in this response only; an older\nlink stops working.",
+        "operationId": "create_invite_api_v1_jobs__job_id__candidates__job_candidate_id__invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Invite",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/candidates/{job_candidate_id}/retry": {
       "post": {
         "operationId": "retry_job_candidate_api_v1_jobs__job_id__candidates__job_candidate_id__retry_post",
@@ -2243,6 +6284,286 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/engagement": {
+      "get": {
+        "description": "How the job's candidates used their prep links: totals, top videos and articles.",
+        "operationId": "job_engagement_api_v1_jobs__job_id__engagement_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEngagement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Job Engagement",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/prep": {
+      "get": {
+        "description": "Interview-prep material for this job: company news, role and skill videos, news.",
+        "operationId": "get_prep_api_v1_jobs__job_id__prep_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Prep",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/prep/approve": {
+      "post": {
+        "description": "Candidates see the material shown now (with review on, they see nothing until then,\nand keep seeing this version until a newer one is approved).",
+        "operationId": "approve_prep_api_v1_jobs__job_id__prep_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Prep",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/prep/hidden": {
+      "delete": {
+        "operationId": "unhide_prep_item_api_v1_jobs__job_id__prep_hidden_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unhide Prep Item",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "description": "Remove a video / article for every candidate on this job (also after a refresh).",
+        "operationId": "hide_prep_item_api_v1_jobs__job_id__prep_hidden_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepItemRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hide Prep Item",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/prep/refresh": {
+      "post": {
+        "description": "Gather fresh material. 409 PREP_REFRESH_TOO_SOON within prep_refresh_min_hours.",
+        "operationId": "refresh_prep_api_v1_jobs__job_id__prep_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Prep",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/retry": {
       "post": {
         "operationId": "retry_job_api_v1_jobs__job_id__retry_post",
@@ -2283,6 +6604,1037 @@
         "summary": "Retry Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/openings": {
+      "get": {
+        "description": "Recent openings (the last `openings_max_age_days`), newest first, with counts for\nevery filter. `published=true` lists your board instead (any age). Opening this starts a\ngathering in the background when the last one is older than openings_auto_sync_hours.",
+        "operationId": "list_openings_api_v1_openings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Track"
+            }
+          },
+          {
+            "in": "query",
+            "name": "family",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sector",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sector"
+            }
+          },
+          {
+            "in": "query",
+            "name": "company",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company"
+            }
+          },
+          {
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mba",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Mba",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Published",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Openings",
+        "tags": [
+          "openings"
+        ]
+      },
+      "post": {
+        "description": "Add an opening by hand (one not on a careers site we read): any team member.\nPublished on your candidate page too unless `publish` is false.",
+        "operationId": "add_opening_api_v1_openings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Opening",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/board": {
+      "patch": {
+        "description": "The heading candidates see on your jobs page.",
+        "operationId": "rename_board_api_v1_openings_board_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Board",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/companies": {
+      "get": {
+        "description": "Every company, its careers page, the last read (when, result, time) and the\nlatest syncs with their total time.",
+        "operationId": "list_companies_api_v1_openings_companies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Companies",
+        "tags": [
+          "openings companies"
+        ]
+      },
+      "post": {
+        "description": "Admin: add a company (read from the next sync, or now with Check).",
+        "operationId": "add_company_api_v1_openings_companies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Company",
+        "tags": [
+          "openings companies"
+        ]
+      }
+    },
+    "/api/v1/openings/companies/detect": {
+      "post": {
+        "description": "Admin: the source and identifiers for a pasted careers-page URL.",
+        "operationId": "detect_api_v1_openings_companies_detect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detect",
+        "tags": [
+          "openings companies"
+        ]
+      }
+    },
+    "/api/v1/openings/companies/test": {
+      "post": {
+        "description": "Admin: read the careers site with these settings now, saving nothing.",
+        "operationId": "try_settings_api_v1_openings_companies_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Try Settings",
+        "tags": [
+          "openings companies"
+        ]
+      }
+    },
+    "/api/v1/openings/companies/{key}": {
+      "get": {
+        "description": "One company with its last reads (newest first).",
+        "operationId": "get_company_api_v1_openings_companies__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Company",
+        "tags": [
+          "openings companies"
+        ]
+      },
+      "put": {
+        "description": "Admin: change a company (turn it off with enabled=false; its key never changes).",
+        "operationId": "update_company_api_v1_openings_companies__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Company",
+        "tags": [
+          "openings companies"
+        ]
+      }
+    },
+    "/api/v1/openings/companies/{key}/check": {
+      "post": {
+        "description": "Admin: read this company's careers site now, in the background.\n409 OPENINGS_SYNC_RUNNING while any sync runs.",
+        "operationId": "check_now_api_v1_openings_companies__key__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Now",
+        "tags": [
+          "openings companies"
+        ]
+      }
+    },
+    "/api/v1/openings/sync": {
+      "get": {
+        "description": "The latest gathering, with each company's result.",
+        "operationId": "get_sync_api_v1_openings_sync_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SyncStatus"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Sync Api V1 Openings Sync Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Sync",
+        "tags": [
+          "openings"
+        ]
+      },
+      "post": {
+        "description": "Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,\n409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last.",
+        "operationId": "start_sync_api_v1_openings_sync_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start Sync",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/{opening_id}": {
+      "get": {
+        "description": "One opening with its full description (read from its careers page the first time\nfor sites whose list leaves it out).",
+        "operationId": "get_opening_api_v1_openings__opening_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Opening",
+        "tags": [
+          "openings"
+        ]
+      },
+      "put": {
+        "description": "Change an opening added by hand. 403 unless you added it or are an admin, and for\nopenings read from careers sites.",
+        "operationId": "edit_opening_api_v1_openings__opening_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Opening",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/{opening_id}/close": {
+      "post": {
+        "description": "Stop taking applications for an opening added by hand (same rules as editing).",
+        "operationId": "close_opening_api_v1_openings__opening_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Opening",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/{opening_id}/job": {
+      "post": {
+        "description": "Add the opening to Jobs, so candidates in your database can be scored against it.",
+        "operationId": "create_job_api_v1_openings__opening_id__job_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Job",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/{opening_id}/publish": {
+      "delete": {
+        "operationId": "unpublish_api_v1_openings__opening_id__publish_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unpublish",
+        "tags": [
+          "openings"
+        ]
+      },
+      "put": {
+        "description": "Publish the opening on your candidate jobs page (everyone with its link sees it).\n409 OPENING_CLOSED when it no longer takes applications.",
+        "operationId": "publish_api_v1_openings__opening_id__publish_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/openings/{opening_id}/reopen": {
+      "post": {
+        "description": "Take applications again for an opening added by hand and closed by the team. 422\nwhen its last day to apply has passed (edit that first).",
+        "operationId": "reopen_opening_api_v1_openings__opening_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen Opening",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
+    "/api/v1/portal/{token}": {
+      "get": {
+        "description": "The job's interview-prep pack for the candidate. Records nothing (see events).",
+        "operationId": "portal_api_v1_portal__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Portal",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/{token}/events": {
+      "post": {
+        "description": "What the page saw the candidate do. Sent with fetch or navigator.sendBeacon.",
+        "operationId": "portal_events_api_v1_portal__token__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Portal Events",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/{token}/report": {
+      "post": {
+        "description": "The candidate flags a video or article as not relevant, inappropriate, misleading or\nbroken. The recruiter sees it and can remove it for everyone.",
+        "operationId": "portal_report_api_v1_portal__token__report_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Portal Report",
+        "tags": [
+          "portal"
         ]
       }
     },

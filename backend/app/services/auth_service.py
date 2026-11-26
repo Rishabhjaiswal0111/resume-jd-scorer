@@ -32,14 +32,24 @@ async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
 
 
 async def upsert_user(
-    session: AsyncSession, *, email: str, name: str, password: str, is_demo: bool = False
+    session: AsyncSession,
+    *,
+    email: str,
+    name: str,
+    password: str,
+    is_demo: bool = False,
+    role: str | None = None,
 ) -> User:
-    """Create the user, or reset its name and password if it exists. Commits."""
+    """Create the user, or reset its name and password if it exists (its role is kept
+    unless one is given; new users are recruiters). Commits."""
     user = await get_user_by_email(session, email)
     if user is None:
         user = User(email=email.strip().lower(), name=name, is_demo=is_demo, password_hash="")
+        user.role = "recruiter"
         session.add(user)
     user.name, user.is_demo = name, is_demo
+    if role is not None:
+        user.role = role
     user.password_hash = hash_password(password)
     await session.commit()
     return user

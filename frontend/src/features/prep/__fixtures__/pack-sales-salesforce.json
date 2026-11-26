@@ -1,0 +1,208 @@
+{
+  "status": "ready",
+  "updating": false,
+  "fetched_at": "2026-11-24T10:19:52.627710Z",
+  "next_refresh_at": "2026-11-24T16:19:32.690851Z",
+  "company": "Salesforce",
+  "industry": "cloud software",
+  "company_profile": {
+    "name": "Salesforce",
+    "description": "American cloud-based software company",
+    "summary": "Salesforce, Inc. is an American software company headquartered in San Francisco, California; the company develops customer relationship management (CRM) software and market it through a subscription business model. The company is a component of the Dow Jones Industrial Average and the S&P 500.",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Salesforce",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q941127",
+    "website": "https://www.salesforce.com",
+    "founded_year": 1999,
+    "headquarters": "Salesforce Tower",
+    "ceo": "Marc Benioff",
+    "industry": "cloud computing",
+    "employees": {
+      "amount": "35000",
+      "currency": null,
+      "as_of": "2019"
+    },
+    "revenue": {
+      "amount": "37895000000.00",
+      "currency": "USD",
+      "as_of": "2024"
+    },
+    "net_income": {
+      "amount": "6197000000.00",
+      "currency": "USD",
+      "as_of": "2024"
+    },
+    "stock_exchange": "New York Stock Exchange",
+    "ticker": "CRM"
+  },
+  "company_profile_hidden": false,
+  "company_updates": [
+    {
+      "topic": "Finances & funding",
+      "videos": [],
+      "news": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "news",
+          "title": "Salesforce Delivers Record Second Quarter Fiscal 2027 Results",
+          "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOZXM4bDRuLVNPdzZrTkYzRzlMQ3dzR1ViSjNONlVYdTU2RkxqcGNaLWgtOGNOTWhwWWlGdWdtOHNDYm1yZGdtTzhKbGxrb1U1UTdZeXlfeTRvMmFFN1dsbkl3S3paYlUwUHBRVUk3RGpubjFvV0JFMEQ0cG5MMS1jSQ?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-08-26T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "news",
+          "title": "Salesforce Sells Off Before Anthropic’s IPO",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxONUhGLWltdVVWTUVfQ1VfUFphaWdpZjlnVlZscFZ5d0VrNkdzejhuZ0tCM21TbU9VT2lQTEotYlQ1bi0wVDRhSng0MWlGMk5NQnRjYTREYmxnSElVN2tsZXE2ME5hcUp6c3BmNXQwdkgzeTRWbzBGeUdFd1VfX3FvYTdCYTNlV0pHWmM1QmRCei1XUkVrTUZ2U01YdnVsQzk2?oc=5",
+          "source_name": "Yahoo Finance",
+          "published_at": "2026-11-17T17:50:55Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "news",
+          "title": "Q-CTRL Secures US$290 Million Series C Funding Led by Salesforce Ventures to Accelerate the Convergence of Quantum and AI",
+          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQeThtOHZUMURvUW5FYVlnMVpUX3VBM21Qb3ZTOFNDX0E2X2ZlZGxmNTd1R1YxMmV5ejR6dVN5cW4xSXd6SDBXWWxuTGNseXk2Z2R6RWw2WkhjSXdGS3lXTmN3SEhPcE55STdxNVJRd0JwV1I2U25HVTluUnEycjZXOTV2OUZFcDhPRUdsdHdaUVA1SXhwbjRiVVlXYVJzNWd3dlhPSVdXNHloUFhEekxrV21fVTZsdlJ6Ymt5M1p1RVNnWUNsdFVuTy1yX01Rb2h3V0JiYXU0NFc4SVJoa3c?oc=5",
+          "source_name": "Q-CTRL",
+          "published_at": "2026-11-12T08:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        }
+      ]
+    },
+    {
+      "topic": "Launches & products",
+      "videos": [],
+      "news": [
+        {
+          "id": "00000000-0000-0000-0000-000000000004",
+          "kind": "news",
+          "title": "Salesforce Introduces the Trusted Enterprise AI Harness",
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1aWWZMRDRfdTdVTmZHYTBQWlZmRW4xazQ4MlBoV0Jmd0xOeHlXeU9laXJNUmdSU1R5Z0JRc1dZRUN1VnN4aGk0T3IxNzFBaXBveDZzV29TVDlwWEYySzcydDY5UVNMaDBwbE02Q19UUQ?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-09-10T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000005",
+          "kind": "news",
+          "title": "Salesforce Launches Agentforce Help Agent That Deploys in Minutes and Only Charges for Resolutions",
+          "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPZVRVaWpYRzZzWGVzZlJXOS1TYWcyUTU4QkZFNHQ2ZTRVd2hpcGd2VGhIUVZvdXJTTTVxS1JvOFNsTDI4eC1md1hUUklVMjRFcGRBbkUyN0tMcGJjMEZDYTdQdkpESGlfc18ySjV1TGhUVXV4NmFVcmRxa1ZyZnF0Nw?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-06-25T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000006",
+          "kind": "news",
+          "title": "Salesforce Unveils AIforce, Bringing the Full Power of Its Platform to Any Interface",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9Qc01GelpWdjE1eUZQeDg1NHB0VVNXUHJHTGJSc244b0NCTEc5V3kzWTJxQVlaSm1LOU9SX3VCYldST0dEYkpVZVRtaFdvT0JFbC1HWU1PTElHTVBxdjVlWnY3T2RhZXpqS2dLZWlB?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-09-15T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        }
+      ]
+    },
+    {
+      "topic": "Leadership & strategy",
+      "videos": [],
+      "news": [
+        {
+          "id": "00000000-0000-0000-0000-000000000007",
+          "kind": "news",
+          "title": "Salesforce Signs Definitive Agreement to Acquire Listen Labs",
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNWWZhTGUzS3ZUMzJGeG1NRVlqWV9ySkVJeEI5NGF2QjZ2VnZQQmRKN0xBbjl1VjJpZkszdVN1X0M4aEQ4OXg5dVhRZGRzalpKS1oyTmYxS3hxcUUtWUp4U1A5SUFSWWhCY1N1MWVNRzd3Y1FGamUwOFBHS2l5SEVjM0c5SGF3MktULTBFSWJ0Y2FNbXJ6UGxNdFl3dVhZMXkybnFZ?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-09-29T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000008",
+          "kind": "news",
+          "title": "Exclusive: Salesforce Acquires Startup Cresta for $2.7 Billion",
+          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQWm95Y2tDemxpeUFueHdIU3ZuUTN4MC1VU3dGc2hpWDZWOWZJOTNNQXVNd1ZMaXRLQnA0TTN1OExoM3JyUkpOeC0yNnB1SEcwdjBleXItRmFidjBuaEw4NDBhQllEejgzdlpyN1JSYzhja0FYZkYzNllLcWp1SndMZzRDdVo3MlVkNXBYM2c5aXVMS2lsaUE5Qzd4Si1SZw?oc=5",
+          "source_name": "The Information",
+          "published_at": "2026-11-02T08:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000009",
+          "kind": "news",
+          "title": "Salesforce cutting 59 jobs across Seattle and Bellevue offices",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPY21WV3gyUEZ0emNOclpCSUFsbDZPTnVWZGJTRFl3cG5jU2lPN0JkblBZbUJ4OUc2TFViaVRSVTNTWTgwcm1uWksyS0RBYzU4UkkteDNkWHZpdEE1S3duSktqOGFqMWhGaEc3aGlLWWNVZVZYWjFQeGt2VEM0QmU2b1NkbTlNY19TeTRwODhLcnZlZGU2Y3h0eA?oc=5",
+          "source_name": "GeekWire",
+          "published_at": "2026-08-06T07:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        }
+      ]
+    }
+  ],
+  "role_videos": [],
+  "topics": [
+    {
+      "topic": "Salesforce",
+      "videos": [],
+      "news": [
+        {
+          "id": "00000000-0000-0000-0000-00000000000a",
+          "kind": "news",
+          "title": "Decide What Claude Can See and Change in Salesforce",
+          "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPeWFpSVBOM2x3QTBiSlNQOU00ZjJBZW5TdVVUdnJUSmJVT05xa05NVHhqdXZQdmVIWWQxMGZKZHZfbFdlaXJVZEp3dkdpeExzRHdpcnRFbGptUmxSRktMX09TWGtnSV9HcDVMQnFhZWFzSkVjRElfMU1iQU9ScEU4RW82Zw?oc=5",
+          "source_name": "Salesforce",
+          "published_at": "2026-11-18T18:40:03Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-00000000000b",
+          "kind": "news",
+          "title": "How Salesforce is advancing global-scale model serving with cross-Region inference routing in Amazon SageMaker AI",
+          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPT2NtWUxUaHNJbm5QSWtQNkRZR1pPUzVPSVMxNUNBaHZKRzJjdk5tenFFNkYtV3VITkN3UWQ0Vmx0RjZzaDd6S1BWUC1vUmZoSjh3eHVwS00wazY2M081ZDladE0wbGplV0RlRXJ2TjNuQlhaV2p2SVdmTWFaOFg1Zm5zbkY0SjFCVnQ5TV9XWi1NTFd2RjRaMkV3eTNYMnZGYVl4WWl1eF81dnNsSWFqeXFuaU9TRkR2eDQ3dE9ocGNhUXoyUWNjejJvX3AtRFNoNGg5VjRUYjJFcE1IejhpZ2xjWE9pTjBRM01UV0FIRUlsdw?oc=5",
+          "source_name": "Amazon Web Services",
+          "published_at": "2026-11-18T20:13:18Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        },
+        {
+          "id": "00000000-0000-0000-0000-00000000000c",
+          "kind": "news",
+          "title": "Salesforce Agentforce Coworker Brings Autonomous AI to Teams",
+          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPRTkyNmp1cUIxOGJDdjZ1Ylo1TDNwVU9Xd25GZ2xHdUxoT0tkMXFscHhtSm4yZzEtTzk2NWU2SXVDemJEM2ZsRWFnNVpob3dEY28zdlRBdmZyVm9iSGNoTFNwU2xrSXdHdnJLUHJJZXRiMmltc0F1VjVxX2RKRWNsTExtQ00yWVJ6TjlCbkExZ25adw?oc=5",
+          "source_name": "AI Magazine",
+          "published_at": "2026-11-06T08:00:00Z",
+          "thumbnail_url": null,
+          "duration_seconds": null,
+          "view_count": null
+        }
+      ]
+    }
+  ],
+  "notes": ["Videos are off: add a YouTube Data API key (YOUTUBE_API_KEY)."],
+  "error_message": null,
+  "review": {
+    "required": true,
+    "approved_at": null,
+    "candidates_see": "nothing"
+  },
+  "hidden": [],
+  "reports": []
+}

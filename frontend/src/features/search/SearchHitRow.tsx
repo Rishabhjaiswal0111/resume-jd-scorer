@@ -1,8 +1,12 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { fitLabel } from '@/components/score/score-band'
+import { useScoreDisplay } from '@/components/score/score-display'
 import { Badge } from '@/components/ui/badge'
+import { CheckRow } from '@/components/ui/check-row'
 import { HighlightedText } from '@/components/ui/highlighted-text'
-import { cn } from '@/lib/utils'
+import type { NavState } from '@/lib/navigation'
 
 import type { SearchHit } from './api'
 
@@ -18,21 +22,27 @@ function MatchMeter({ value }: { value: number }) {
 }
 
 /** One search result: who, how well the text matched, where, and which jobs they're on. */
-export function SearchHitRow(props: { hit: SearchHit; selected: boolean; onToggle: () => void }) {
+export function SearchHitRow(props: {
+  hit: SearchHit
+  selected: boolean
+  onToggle: () => void
+  locked?: ReactNode
+  /** `useFromHere()` state for the job links, so their back link returns to the search. */
+  linkState?: NavState
+}) {
   const { hit } = props
   const c = hit.candidate
   const matched = hit.terms.filter((t) => t.matched)
   const missing = hit.terms.filter((t) => !t.matched)
+  const { showNumbers } = useScoreDisplay()
   return (
-    <li className={cn('flex gap-3 p-4 sm:px-5', props.selected && 'bg-accent/40')}>
-      <input
-        type="checkbox"
-        checked={props.selected}
-        onChange={props.onToggle}
-        aria-label={`Select ${c.name}`}
-        className="mt-1 size-4 shrink-0 accent-primary"
-      />
-      <div className="min-w-0 flex-1 space-y-2">
+    <CheckRow
+      checked={props.selected}
+      onToggle={props.onToggle}
+      label={`Select ${c.name}`}
+      locked={props.locked}
+    >
+      <div className="space-y-2">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="font-medium">{c.name}</p>
@@ -73,15 +83,17 @@ export function SearchHitRow(props: { hit: SearchHit; selected: boolean; onToggl
               <Link
                 key={j.job_candidate_id}
                 to={`/jobs/${j.job_id}/candidates/${j.job_candidate_id}`}
+                state={props.linkState}
                 className="font-medium text-primary hover:underline"
               >
                 {j.job_title}
-                {j.score !== null ? ` · ${j.score}` : ` · ${j.status}`}
+                {' · '}
+                {j.score === null ? j.status : showNumbers ? j.score : fitLabel(j.score, j.verdict)}
               </Link>
             ))}
           </p>
         )}
       </div>
-    </li>
+    </CheckRow>
   )
 }

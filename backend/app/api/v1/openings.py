@@ -1,0 +1,220 @@
+"""Job openings gathered from careers sites, and the public board of published ones
+(HTTP only: parse, delegate, shape). docs/adr/0012."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import current_user
+from app.core.config import Settings, get_settings
+from app.db.models import User
+from app.db.session import get_session
+from app.schemas.openings import (
+    BoardInfo,
+    BoardOpeningDetail,
+    BoardUpdate,
+    BoardView,
+    OpeningCreate,
+    OpeningDetail,
+    OpeningInput,
+    OpeningJob,
+    OpeningList,
+    SyncStatus,
+)
+from app.services import openings_service
+from app.services.openings_service import Filters
+from app.services.worker import get_worker
+from app.storage import get_storage
+
+router = APIRouter(prefix="/openings", tags=["openings"])
+board_router = APIRouter(prefix="/board", tags=["board"])
+
+
+@router.get("", response_model=OpeningList)
+async def list_openings(
+    q: Annotated[str, Query(max_length=200)] = "",
+    track: str | None = None,
+    family: str | None = None,
+    sector: str | None = None,
+    company: str | None = None,
+    city: str | None = None,
+    seniority: str | None = None,
+    mba: bool = False,
+    published: bool = False,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningList:
+    """Recent openings (the last `openings_max_age_days`), newest first, with counts for
+    every filter. `published=true` lists your board instead (any age). Opening this starts a
+    gathering in the background when the last one is older than openings_auto_sync_hours."""
+    await openings_service.maybe_auto_sync(session, settings)
+    filters = Filters(
+        q=q,
+        track=track or None,
+        family=family or None,
+        sector=sector or None,
+        company=company or None,
+        city=city or None,
+        seniority=seniority or None,
+        mba=mba,
+        published=published,
+        limit=limit,
+        offset=offset,
+    )
+    return await openings_service.list_openings(session, settings, user, filters)
+
+
+@router.post("", response_model=OpeningDetail, status_code=201)
+async def add_opening(
+    body: OpeningCreate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningDetail:
+    """Add an opening by hand (one not on a careers site we read): any team member.
+    Published on your candidate page too unless `publish` is false."""
+    return await openings_service.create_manual(session, settings, user, body)
+
+
+@router.get("/sync", response_model=SyncStatus | None)
+async def get_sync(
+    _: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> SyncStatus | None:
+    """The latest gathering, with each company's result."""
+    return await openings_service.sync_status(session, settings, results=True)
+
+
+@router.post("/sync", response_model=SyncStatus, status_code=202)
+async def start_sync(
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> SyncStatus:
+    """Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,
+    409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last."""
+    sync = await openings_service.start_sync(session, settings, trigger="api", user=user)
+    openings_service.launch(settings, sync.id)
+    status = await openings_service.sync_status(session, settings, sync, results=False)
+    assert status is not None  # noqa: S101 - just created
+    return status
+
+
+@router.patch("/board", response_model=BoardInfo)
+async def rename_board(
+    body: BoardUpdate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> BoardInfo:
+    """The heading candidates see on your jobs page."""
+    return await openings_service.rename_board(session, user, body.title)
+
+
+@router.get("/{opening_id}", response_model=OpeningDetail)
+async def get_opening(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningDetail:
+    """One opening with its full description (read from its careers page the first time
+    for sites whose list leaves it out)."""
+    return await openings_service.opening_detail(session, settings, user, opening_id)
+
+
+@router.put("/{opening_id}", response_model=OpeningDetail)
+async def edit_opening(
+    opening_id: UUID,
+    body: OpeningInput,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningDetail:
+    """Change an opening added by hand. 403 unless you added it or are an admin, and for
+    openings read from careers sites."""
+    return await openings_service.update_manual(session, settings, user, opening_id, body)
+
+
+@router.post("/{opening_id}/close", response_model=OpeningDetail)
+async def close_opening(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningDetail:
+    """Stop taking applications for an opening added by hand (same rules as editing)."""
+    return await openings_service.close_manual(session, settings, user, opening_id)
+
+
+@router.post("/{opening_id}/reopen", response_model=OpeningDetail)
+async def reopen_opening(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningDetail:
+    """Take applications again for an opening added by hand and closed by the team. 422
+    when its last day to apply has passed (edit that first)."""
+    return await openings_service.reopen_manual(session, settings, user, opening_id)
+
+
+@router.put("/{opening_id}/publish", status_code=204)
+async def publish(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Publish the opening on your candidate jobs page (everyone with its link sees it).
+    409 OPENING_CLOSED when it no longer takes applications."""
+    await openings_service.set_published(session, user, opening_id, published=True)
+
+
+@router.delete("/{opening_id}/publish", status_code=204)
+async def unpublish(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await openings_service.set_published(session, user, opening_id, published=False)
+
+
+@router.post("/{opening_id}/job", response_model=OpeningJob, status_code=201)
+async def create_job(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpeningJob:
+    """Add the opening to Jobs, so candidates in your database can be scored against it."""
+    job = await openings_service.create_job(session, get_storage(), settings, user, opening_id)
+    get_worker().wake()
+    return OpeningJob(job_id=job.id)
+
+
+# ---------------------------------------------------------------- public board
+
+
+@board_router.get("/{token}", response_model=BoardView)
+async def board(
+    token: str,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> BoardView:
+    """The openings an account published: public, reached by the link's token."""
+    return await openings_service.board_view(session, settings, token)
+
+
+@board_router.get("/{token}/openings/{opening_id}", response_model=BoardOpeningDetail)
+async def board_opening(
+    token: str,
+    opening_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> BoardOpeningDetail:
+    return await openings_service.board_opening(session, settings, token, opening_id)

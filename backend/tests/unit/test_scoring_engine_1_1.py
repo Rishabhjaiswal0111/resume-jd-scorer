@@ -160,4 +160,4 @@ def test_final_score_is_a_whole_number_rounded_half_up() -> None:
     assert Decimal(result.breakdown["raw_score"]) == Decimal("87.5")
     assert result.score == Decimal(88)
     assert str(result.score) == "88"
-    assert result.engine_version == "1.2.0"
+    assert result.engine_version == "1.3.0"

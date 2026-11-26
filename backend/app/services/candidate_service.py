@@ -30,23 +30,24 @@ class ResumeFile:
     data: bytes
 
 
+_WORD = re.compile(r"[^\W\d_][\w'\u2019-]*")  # "Doe," -> "Doe"
+
+
 def _lines(text: str) -> list[str]:
     return [line.strip() for line in text.split("\n") if line.strip()]
 
 
 def _name_and_rest(text: str) -> tuple[str | None, list[str]]:
-    """The name and the lines after it. Two-column PDFs can wrap a name over two lines
-    ("Name: Amara" / "Petrov"), so the first two lines joined are tried too. Display only:
-    PII redaction keeps its stricter one-line rule (ADR-0007)."""
+    """The name and the lines after it. A labelled name the PDF layout wrapped over two
+    lines ("Name: Amara" / "Petrov") is found by find_name itself (PII redaction uses the
+    same rule), so the rest starts after the line holding the name's last word."""
     lines = _lines(text)
     name = find_name(text)
-    if name:
-        return name, lines[1:]
-    if len(lines) >= 2 and len(lines[1].split()) == 1:
-        joined = find_name(f"{lines[0]} {lines[1]}")
-        if joined:
-            return joined, lines[2:]
-    return None, lines
+    if not name:
+        return None, lines
+    last = name.split()[-1].casefold()
+    end = next((i for i, line in enumerate(lines[:3]) if last in _WORD.findall(line.casefold())), 0)
+    return name, lines[end + 1 :]
 
 
 def display_name(text: str, filename: str) -> str:

@@ -6,14 +6,19 @@ The running history of this project: each major change, the decision behind it, 
 
 Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md) (score math) · [design-system.md](design-system.md) (UI) · [adr/](adr/) (architecture decisions).
 
-## Where things stand (2026-11-19)
+## Where things stand (2026-11-26)
 
-- **Working end to end:** sign in (or use the demo account), add jobs (PDF or pasted text, previewed first), drop many resumes on a job and watch them get scored in the background and ranked, open a candidate for the scorecard next to the resume, and search the whole resume database by keywords or pasted text, adding results to a job.
-- **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` with 3 jobs, 40 synthetic resumes and 10 shortlisted candidates, scored through the real prompts (the local database also has a DevOps job added during testing).
+- **Working end to end:**
+  - **Jobs and scoring:** sign in (or use the demo account), add jobs (PDF or pasted text, previewed first), drop many resumes on a job and watch them get scored in the background and ranked, and open a candidate for the scorecard next to the resume.
+  - **Search:** search the whole resume database by keywords or pasted text and add results to a job.
+  - **Interview prep:** a prep pack per job (company profile, news, videos), approved by the team, then a private prep link per candidate with engagement tracking ([ADR-0008](adr/0008-interview-prep-packs.md) to [ADR-0010](adr/0010-prep-content-safety.md)).
+  - **Openings:** about 2,000 recent India openings from 70 companies' careers sites, plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
+- **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
 - **Branch:** `feat/phase-1-core-pipeline`; no pull request yet, so CI has not run on it.
 - **LLM:** default Claude Haiku 5.5; the local `.env` stays on `manual/claude-session` (this Claude Code session answers prompts).
-- **Timing:** every stage stores its duration; `make timings` reports p50/p95/max.
-- **Tests:** 167 backend + 14 frontend, plus a Selenium walk-through of every page (desktop and a true 390 px phone viewport).
+- **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
+- **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
+- **Tests:** 436 backend + 54 frontend, plus browser walk-throughs (desktop and a 390 px phone).
 
 ## Standing rules (how we work)
 
@@ -30,6 +35,298 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 ---
 
 ## Timeline (newest first)
+
+### 2026-11-26 · Openings: full site data, one format, manual openings, state rules, progress everywhere (uncommitted)
+- **What:**
+  - **Everything a site returns is stored** (`raw`, `raw_detail`, `location_raw`). The closing date and exact posted date come from Workday, Oracle and SuccessFactors job pages and show as "Apply by 3 Dec (6 days left)" on the list, the opening and the candidate page.
+  - **One format:** cities from a list in `companies.toml` (with aliases), a City filter, and job type as Full time / Internship / Contract / Part time. `derive()` is the one place shown fields are set; `make openings-rederive` re-applies it from stored data.
+  - **Add an opening by hand** (any team member) with apply link and last day to apply; publish at once. Only who added it, or an admin, can edit, close or reopen it.
+  - **State rules:**
+    - the job page's fields survive list re-reads;
+    - why an opening closed is recorded (`gone_from_site` / `closed_by_team`, or worked out as `past_closing_date`);
+    - editing never reopens;
+    - a closed opening can't be published (409).
+  - **Debugging:** `make opening id=…` shows one opening's stored, derived and raw data. Sync status reports progress (`companies_done` of `companies`).
+  - **UI:**
+    - Openings page simplified: Add opening and Companies in the header, the candidate link only on the Published tab, one search box, two filters per row on phones.
+    - Companies totals in plain words.
+    - `Button pending`, `ProgressBar` / `WorkInProgress` and `Field` applied across the whole app, so busy and progress look the same everywhere.
+- **Why:**
+  - Users asked to store every field the sites give and to add openings by hand.
+  - Locations came in many spellings ("bangalore, India", "IND-Bangalore-TowerE,RMZ Infin") and job types in 7.
+  - Busy states were four different styles, and there was no progress bar even where the total was known.
+- **Checked:**
+  - **Tests:** 436 backend tests (normaliser cases taken from real stored values; SQL-level checks that a re-read keeps the page's data; manual add / edit / close / reopen / 403 / 409) and 54 frontend tests. ruff, mypy, eslint, tsc and prettier are clean.
+  - **Real data:**
+    - A full sync of 70 companies: 1,975 openings, 919 s, 1,997 requests.
+    - Closing dates: 707 Workday openings, 87 Oracle, 94 SuccessFactors.
+    - After `rederive`: 2,065 of 2,253 openings have a city.
+  - **Bug found and fixed:** a JSON-`null` bug would have wiped stored pages on the next sync.
+  - **Browser:** a 21-step flow covering admin, recruiter, candidate and phone, with no console errors and no overflow at 390 px. Screenshots are in `docs/screenshots/openings/`.
+- **Decisions:** [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md).
+- **Open:**
+  - Workday pages beyond the per-company cap fill in over the next syncs.
+  - About 190 openings still have no city (the site gave none or only an office name).
+
+### 2026-11-26 · Companies & careers pages section; admin / recruiter roles (uncommitted)
+- **What:**
+  - **Companies & careers pages** (from the Openings page) shows each company with its careers-page link, source, last checked (OK / failed and why), openings open now, last time taken and usual time.
+  - **Totals:** companies on, the last full sync and how long it took, openings / requests, failing sites, and the last 10 syncs.
+  - **One company:** its page lists every read (found / new / closed, requests, list time and description time).
+  - **Admins:** **Add company** (paste careers URL → Fill in → Test against the live site → Save), Edit, Turn off/on and Check now.
+  - **Recruiters:** the same pages, read-only.
+  - **Candidates:** no access (they have no account; only the public jobs page).
+  - **Roles:** `users.role` is admin or recruiter. Every change endpoint requires admin (403 otherwise). The demo account is an admin. `make admin email=…` and `make users`.
+  - **Company list:** moved to the `opening_companies` table, seeded once from `companies.toml` (`make openings-import` adds new file entries) ([ADR-0013](adr/0013-company-list-and-roles.md)).
+- **Why:** the placement team needs to see where openings come from, whether each site still works and how long it takes, and to add companies without code. The list is shared by every account, so only admins change it.
+- **Checked:**
+  - **Tests:** 392 backend (4 new API tests: recruiter read-only with 403 on all five write endpoints, 401 without a session, the add / test / edit / turn-off / check-now flow, the file-seeded-once rule, role kept on password reset) and 46 frontend.
+  - **Live:** URL detection on real addresses (Lever, Greenhouse, Workday; EY recognised as already listed). Test against live sites: Zepto, PhonePe, Postman and Uber are not on these systems (404, shown as such). FamPay worked and was added through the UI; Check now read it in 1.9 s.
+  - **Browser walk-through, 20 screenshots** in [screenshots/openings/](screenshots/openings/README.md): admin, recruiter and candidate views, desktop and 390 px phone, no browser errors and no horizontal scroll.
+- **Open:**
+  - **No delete:** companies are only turned off (keeps history).
+  - **Seed only:** the TOML is read only when the table is empty or on `make openings-import`.
+
+### 2026-11-26 · Job openings from 69 companies' careers sites; publish to a candidate jobs page (uncommitted)
+- **What:**
+  - **Openings page** (`/openings`, nav "Openings"): India openings from the last 7 days, gathered from 69 companies' careers sites (banks, consulting, FMCG, pharma, tech, Indian startups). Filters: search, track (MBA / Engineering), role family (Business Analyst, Product, Consulting, Finance, …), sector, company, level, "asks for MBA / PGDM". Every row has the careers-page link and a **Publish** button.
+  - **Candidate jobs page** (`/board/{token}`, public): only the published openings, each with **Apply** (the company's careers page) and the full description. The heading can be changed; the link is copied from the Openings page.
+  - **Opening page:** description, Publish, Apply, and **Add to Jobs**, which makes it a normal job so resumes can be scored against it.
+  - **Config:** `backend/app/openings/companies.toml` (companies) and `roles.toml` (role / level / MBA rules). Commands: `make openings`, `make openings-check`, `make openings-rederive`.
+  - **Timings:** each sync and each company's fetch is stored; `make timings` has three new sections.
+- **Why:** an MBA college demo: the placement team curates live openings for students. Free sources only ([ADR-0012](adr/0012-job-openings.md)).
+- **Decided:** careers-site APIs instead of job boards (no free LinkedIn / Naukri API); rules instead of an LLM for sorting; 7-day window; publish is per account, openings are shared.
+- **Checked against live data:**
+  - **Sources:** probed ~400 company / ATS combinations to choose the 69, all of which returned India openings. First sync: 1,873 openings, 0 failures, 348 requests, 218 s. Second sync (with descriptions): 1,879 seen, 59 new, 1,765 requests, 884 s.
+  - **Found by checking, and fixed:**
+    - Accenture's Workday list is not newest first.
+    - Amazon's "recent" sort is only rough.
+    - Workday sends HTTP 429 when many tenants are hit at once, and returns HTML without `Accept: application/json`.
+    - Air India's feed never names the country.
+    - PwC titles use `_` as spaces.
+    - AVP was counted as Leadership.
+    - "IN" matched US Indiana.
+    - Phone header overflow with the new nav item.
+  - **Tests:** 388 backend (11 connector tests, 37 classifier / config tests, 5 API tests) and 46 frontend pass.
+  - **Browser:** headless-Chromium walk-through: filters, publish, the opening page and the public page; no console errors; no horizontal scroll at 390 px on the Openings, opening, Jobs and Search pages.
+- **Open:**
+  - **Coverage:** McKinsey / BCG / Bain / Goldman / Google / Microsoft (own sites) and Naukri-only employers would need a paid aggregator.
+  - **Entry-level data:** campus roles are few in live openings (31 intern / entry of 1,930).
+  - **Database names:** the tables are still `opening_boards` / `opening_shares` while the UI says "publish".
+
+### 2026-11-26 · What candidates may see: content rules, approval, hide, report (uncommitted)
+- **What:**
+  - **Content rules** for every video and headline ([ADR-0010](adr/0010-prep-content-safety.md)). They drop:
+    - age-restricted, private, non-embeddable, live and region-blocked videos
+    - videos outside the allowed categories
+    - Shorts and over-long videos
+    - videos with fewer than 1,000 views, or older than 4 years
+    - adult or profane words, misleading promises (leaked questions, guaranteed jobs, cheating) and clickbait
+    - videos whose title doesn't name the skill or role, or isn't about interviews
+  - **Audit trail:** each drop is logged with its reason, and `make timings` counts them.
+  - **Recruiter in charge:** packs must be approved before candidates see them (on by default). The recruiter can hide any item for every candidate, and candidates can report an item, which they then never see again.
+  - **Quota:** YouTube is counted as Google now documents it: a search costs 1 unit from a separate 100-a-day bucket. A daily search budget stops before Google refuses.
+  - **Migration:** 0011.
+- **Why:** you asked how we make sure there's no vague, random, misleading or vulgar content. YouTube's strict safe search alone only "tries"; the docs say so.
+- **Found while building:**
+  - With details unavailable, unchecked videos used to be shown; now none are.
+  - A video found by several searches was checked against the wrong search's title (the test fakes exposed it).
+  - A reported item came back for the candidate on another device; it's now hidden by the server.
+- **Checked:**
+  - 335 backend + 43 frontend tests pass.
+  - Real browser: the full approve / hide / report walk-through passes, with no page errors and no horizontal scroll at 390 px. Screenshots are in `var/screenshots/prep-review/`.
+  - All test data was removed afterwards.
+- **Open:** the rules haven't seen real YouTube results yet, because the key is refused ("quota exceeded"). Once it works, review "dropped (youtube)" in `make timings`.
+
+### 2026-11-26 · YouTube credits: each search is paid for once, kept for good (uncommitted)
+- **What:**
+  - A search already answered is reused with no expiry. It used to expire after 7 days (videos) or 1 day (news).
+  - Refresh now really asks YouTube and Google News again (`prep_fetches.fresh`, migration 0010). If a refreshed search fails, the pack keeps what that search found before, with the note "videos found before are shown".
+  - Tests can no longer read the real key from `.env`.
+  - `YOUTUBE_API_KEY` is set in the local `.env`.
+- **Why:** you asked that the same JD never spends API credits again for different candidates or logins, only when the JD changes or someone explicitly asks for the latest.
+- **Audit of every path that can call YouTube:**
+
+  | Path | Calls YouTube? |
+  |---|---|
+  | Candidate portal | Never |
+  | Recruiter's prep tab and drill-down | Never |
+  | JD first read | Once per new search |
+  | Same JD in another account | 0 calls (the reading and the searches are both reused) |
+  | Company change | Company news only |
+  | Refresh | Asks again; once per 6 h per job |
+
+- **Before this change:**
+  - stored searches expired, so a later gathering searched again
+  - Refresh reused results under 7 days old, so it didn't get the latest
+  - a Refresh during a used-up quota replaced the videos with none
+- **Checked:** three new integration tests count every outbound call.
+  - five portal visits plus the recruiter views: 0 calls
+  - the same JD from another account, with the stored searches made 60 days old: 0 YouTube units
+  - Refresh: 5 YouTube calls (401 units); Refresh again with YouTube answering "quota exceeded": the videos stay, with the note
+  - 283 backend tests pass
+- **Key status:** Google accepts the key (the YouTube Data API is enabled) but answered `quotaExceeded` to a 1-unit call at 00:09 Pacific, just after the daily reset, and this app hadn't used it. The project's quota needs checking in Google Cloud (APIs & Services → YouTube Data API v3 → Quotas).
+
+### 2026-11-24 · Candidate prep portal and engagement drill-down (uncommitted)
+- **What:**
+  - **Link:** each application can get a private prep link, made on the candidate page. It's shown once, works for 30 days, can be replaced or turned off, and only its hash is stored.
+  - **Candidate page:** `/prep/:token`, no sign-in. It shows the job's news and videos, plays videos inside the page, and says that activity is shared with the hiring team.
+  - **What's recorded:**
+    - time active on the page
+    - time per section
+    - every click
+    - articles opened, with the time away from the page
+    - video play, pause and end, seconds watched and the furthest point
+  - **Drill-down:**
+    - **Job (Interview prep tab):** totals, each candidate's activity, most-watched and most-read items
+    - **Candidate list:** a prep line under each candidate and "Sort by prep activity"
+    - **Candidate page:** sections, videos, articles and a timeline of each visit
+  - **Migration:** 0009 (`prep_invites`, `prep_visits`, `prep_events`).
+  - **Endpoints:**
+    - `GET /portal/{token}`
+    - `POST /portal/{token}/events`
+    - `POST/DELETE /jobs/{id}/candidates/{jc}/invite`
+    - `GET /jobs/{id}/candidates/{jc}/engagement`
+    - `GET /jobs/{id}/engagement`
+- **Why:** you asked to track every click, video and time spent at the level of each candidate's application, with a drill-down. You chose: build the portal now, play videos inside the page, three drill-down levels, and a visible notice. Decisions: [ADR-0009](adr/0009-candidate-prep-portal-and-engagement.md).
+- **Checked with real data:** headless Chromium 131 walked the real app (Vite and the API) on the demo DevOps job. One public YouTube video was added to the pack for the test and removed afterwards, along with all the test activity. Screenshots are in `var/screenshots/prep-engagement/`.
+
+  | Check | Result |
+  |---|---|
+  | Link scanners | Fetching the link recorded nothing |
+  | Notice and recruiter controls | The notice showed; "Not this company?" was absent |
+  | Search engines | The page carries `noindex` |
+  | Articles | The open and the 7 s away were both recorded |
+  | Video | The embedded player played. It recorded 38 s watched (6 % of 10:35), matching the run |
+  | Phone | No horizontal scroll at 390 px |
+
+- **Found and fixed while checking:**
+  - Video thumbnails collapsed to nothing in the portal, because a `<button>` doesn't stretch in a grid.
+  - Section time gave everything to the card under the middle of the screen (a short page fits on one screen). It now follows the playing video, then the mouse, then the middle of the screen.
+  - The engagement card sat below the long pack; it now comes first on the tab.
+  - The portal reused the recruiter's pack shape with fields blanked. A key-inspection test caught it, and the portal now has its own schema.
+- **Tests:**
+  - **Backend:** the full chain to all three drill-down levels.
+    - forged item ids are dropped
+    - retried reports count once
+    - a device clock a year ahead is re-based
+    - over-long times are clamped
+    - links can be replaced, revoked and expire
+    - links and sign-in aren't interchangeable
+    - another account can't see the data
+  - **Frontend:** the tracker (idle cut-off, hidden page, article round-trip, labels, one play per play, failed reports retried with the same ids).
+- **Coordination:** another Claude Code session was working on interview prep at the same time. It handed over the portal (its Phase 2) and its constraints: hashed tokens, no scores in the portal, and no recruiter controls in the portal.
+- **Open:**
+  - real videos need `YOUTUBE_API_KEY`
+  - no email sending of the link yet
+  - no rate limit on the report endpoint
+  - no retention limit on events
+  - the notice wording needs a privacy review per region
+
+### 2026-11-24 · Interview prep: "About the company" (profile, finances, key results) (uncommitted)
+- **What:** the Interview prep tab gains an "About {company}" section with:
+  - what the company does (Wikipedia's lead paragraph)
+  - industry, founded year, HQ, CEO and employees
+  - revenue and net income, each with its year
+  - stock ticker and exchange, and the website
+  - the company's **key results** in the news, under three themes: Finances & funding, Launches & products, Leadership & strategy
+- **Also:**
+  - The recruiter can hide a wrongly matched profile ("Not this company? Hide").
+  - Profiles are cached per company (`company_profiles`, migration 0007).
+  - `make timings` shows `company_ms` and profile outcomes.
+  - `PATCH /jobs/{id}` now changes only the fields sent.
+- **Why:** you asked for current info, finances and major KRs so a candidate can learn about the company. "KRs" was read as key results and milestones in the news, not internal OKRs. Decisions: [ADR-0008 §8–9](adr/0008-interview-prep-packs.md).
+- **Checked with real data:**
+  - Salesforce: revenue of US$37.9B and net income of US$6.2B (both 2024), ticker CRM, CEO Marc Benioff. Every theme showed real key results (Q2 results, the Cresta acquisition, product launches).
+  - Stripe: a private company, so no finances, but HQ, CEO and employees (as of 2022).
+  - The fictional demo company "Pinecrest Schools" correctly got **no** profile (a real school with the same name exists).
+  - "Snowflake" is found only through the "Snowflake Inc" retry.
+  - Wikidata answered 429 at once to an unidentified client. The fix is spaced requests (about 20 s per new company, in parallel with news) plus the optional `WIKIMEDIA_CONTACT`.
+  - Google News 429'd partway through one gathering; it was shown as a note and the rest of the pack stayed.
+  - Screenshots 06, 07, 07b and 09b were added to `var/screenshots/interview-prep/`.
+- **Tests:**
+  - Backend: matching, rules, parsing (latest dated value, deprecated rank dropped), Retry-After and the contact in the User-Agent, the profile cache across jobs, and hide/show.
+  - Frontend: profile, themes, hide/show, money formatting.
+- **Open:**
+  - Set `WIKIMEDIA_CONTACT` (a URL or an email you choose) for the higher rate limit.
+  - An LLM re-rank could also pick the most interview-relevant result per theme.
+
+### 2026-11-24 · Interview prep packs, Phase 1: news and YouTube for each job (uncommitted)
+- **What:**
+  - A new "Interview prep" tab on every job shows recent news about the company, YouTube interview-question videos for the role and its key skills, and recent news on those skills.
+  - Packs are gathered in the background (`prep_fetches` queue, lowest priority) from Google News RSS and the YouTube Data API.
+  - The recruiter can set or edit the company and industry. `jd_parse.v4` prefills them.
+  - Refresh is allowed once every 6 hours per job.
+  - `make timings` gains two sections: "Interview-prep packs" and "Interview-prep outcomes".
+- **Why:** you asked for articles and YouTube links matched to the JD, to help candidates prepare. Plan: one pack per job, then a candidate portal (Phase 2), then focus areas for each candidate (Phase 3). Decisions and evidence: [ADR-0008](adr/0008-interview-prep-packs.md).
+- **Checked with real data:**
+  - All 7 demo jobs through the live pipeline: 0.2–0.5 s per gathering, with timings stored.
+  - Skill-news precision went from 6 of 11 headlines on topic (55 %) to 30 of 30 in the top 3 for every topic. The rules that did it: other job skills as context, Google's relevance order, and a headline filter for everyday words.
+  - Company news for a real company (Stripe) was on topic. The demo companies are fictional, so they return nothing.
+  - Google News answered 429 after about 20 quick searches. It is now handled as a note.
+  - Screenshots of every flow are in `var/screenshots/interview-prep/` (desktop and 390 px; no console errors, no sideways scroll). They found two misleading texts, both fixed: stale notes while a pack is replaced, and a wrong reason on the empty state.
+- **Tests:** 238 backend (new: query rules, an RSS parser on a real feed, YouTube parsing and errors, end-to-end worker and API with a fake web, refresh limit, cache reuse, every source down) and 30 frontend (5 new).
+- **Also fixed:**
+  - One-letter skills (C, R) were dropped as topics.
+  - `Tabs` labels wrapped on phones; it gained `shortLabel`.
+- **Open:**
+  - **YouTube is untested live.** Add `YOUTUBE_API_KEY` (Google Cloud: enable "YouTube Data API v3", then create an API key), then check video quality and that the recorded `yt_units` match the Cloud Console.
+  - `jd_parse.v4` company extraction has not run on a real model yet.
+  - A Google News terms review before production.
+  - An LLM re-rank to replace the `AMBIGUOUS_TERMS` list.
+  - Phase 2 (candidate portal, invite links) and Phase 3 (focus areas for each candidate).
+
+### 2026-11-20 · Score display toggle: numbers or fit labels
+- **What:** a "Score | Fit" switch in the header. **Fit** replaces every score number with words, so the app can be shown to a client without numbers; **Score** is the previous behaviour. The choice is remembered per browser (localStorage) and applies everywhere at once:
+  - Scorecard: the big ring shows "Strong fit" / "Possible fit" / "Weak fit" / "Not eligible" (drawn full, so its length doesn't hint at the number); the eyebrow reads "Match" and the duplicate verdict badge is dropped.
+  - Lists (job candidates, jobs grid): the small ring shows a check / minus / cross icon beside the existing verdict badge.
+  - Job page: "Best score 92" becomes "Best fit Strong fit". Search: "On: DevOps Engineer · 92" becomes "· Strong fit" (the API now returns `verdict` on each job ref).
+  - Scoring details: the Points column, per-criterion "earned / weight" on phones and "+N points" in the overlap note are hidden; grades and reasoning stay.
+- **Labels come from the backend verdict** (only it knows "Not eligible", whose score is capped at 49); the score band (75 / 50, same as the backend) is the fallback. All in `src/components/score/` (`useScoreDisplay`, `fitLabel`, `ScoreRing verdict=`).
+- **Not hidden:** search's keyword "% match" (term coverage, not the score), counts like "Must-haves 1 / 5", and the dev-only Debug tab.
+- **Why:** you wanted to show results to clients with or without numbers, switchable from the UI.
+- **Checked:** live search API returns verdicts for every scored ref (older runs get one derived from the score). A headless-Chromium walk (demo account) clicked the header switch and opened jobs, a job, two candidates (Scoring details open) and search in both modes at 1280 px and 390 px: in Fit mode no ring, stat, link or table shows a score, points or "+N points"; no horizontal scroll; the choice survives a reload.
+- **Tests:** 8 new frontend tests (fit labels and thresholds, toggle and persistence, a real demo run's scorecard in both modes); 25 frontend tests, lint and types pass; backend search test and ruff pass.
+
+### 2026-11-19 · Negative cases: JD parsing, resume parsing, prompts, scoring
+- **What:** each suspected failure was first reproduced with a probe against the real code, then fixed, then locked in by a test (`tests/unit/test_negative_cases.py`, 35 tests).
+  - **Resume/JD extraction:** PDF text over 60,000 characters is now `PDF_TOO_LARGE` (a dense 20-page PDF gave 522k characters, about 130k tokens per LLM call; the largest real document is 6.2k). A text layer that is still more than 25% junk after the fallback is `PDF_UNREADABLE` ("broken_text_layer") instead of being graded. pdfplumber's `(cid:N)` placeholders now count as junk, where before they made a broken fallback look clean. Valid PDFs with bytes before `%PDF-` (BOM, CRLF; the spec allows 1024 bytes) were rejected as "not a PDF" and are now accepted. Invisible format characters are stripped: Unicode tag characters (which can hide instructions from a person but not from an LLM), bidi overrides, BOM and zero-width spaces (`Py​thon` used to become `Py thon`). Zero-width joiners are kept for Indic scripts.
+  - **Prompts:** a resume containing `</resume>` could close the prompt's resume block and write text the model reads as ours (same for `</job_description>`). Such tags are now defused with look-alike brackets; normal text stays byte-identical, so prompt hashes and the cache are unchanged. Phrases addressed to the grader ("ignore previous instructions", "rate this candidate as ...") add a `possible_prompt_injection` run warning. **jd_parse.v3:** text that isn't a JD (a resume, a cover letter) gets no criteria, so it fails with RUBRIC_EMPTY instead of producing an invented rubric. Knockouts are allowed only on must_have / must_avoid.
+  - **JD parsing:** criterion-key slips (`c_Python-APIs`, `python_apis`, over 62 characters) are normalised instead of failing validation; the LLM never sees the key pattern. Over-long titles and names are clipped. Before, each slip cost a repair call, and in manual mode another prompt to answer. Duplicate-key renaming could produce a second duplicate (`c_x, c_x, c_x_2` → `c_x, c_x_2, c_x_2`), which scoring then double-counted (score 100). It now takes the next free suffix. A knockout the model put on a non-required criterion is cleared, with a warning.
+  - **Evaluation:** a knockout the model never graded used to be filled in as Fail, which made the candidate "Not eligible" for a reason nobody gave. It now becomes a screening question (see the silent-knockout rule below); other ungraded criteria still count as Fail with a warning, per the plan. An avoid-criterion graded "trait evidenced" but "Full Pass" gets an `avoid_grade_contradiction` warning. It is not forced, because it's unclear which half the model got wrong.
+  - **Scoring engine 1.3.0** ([scoring-spec.md](scoring-spec.md)): "no evidence, no credit" now applies to preferred and nice-to-have, not only must-have. A silent may_avoid passes, as must_avoid already did. A knockout counts only on must_have / must_avoid. A knockout must-have the resume is silent on is a screening question, left out of the score, not "Not eligible"; only a resume that contradicts it or falls short of it makes the candidate ineligible (your call, 2026-11-20). Duplicate keys raise instead of double-counting.
+  - **LLM answers:** JSON is found inside fences and surrounding prose ("Here is the JSON: {...}"), and a leading BOM is ignored. Manual mode waits for an answer file to stop growing before reading it, because a half-written file was read as invalid output and triggered a needless repair prompt. An answer file removed while being read leaves the call pending instead of crashing the run.
+  - **PII:** a labelled name wrapped over two lines ("Name: Amara" / "Petrov", seen on cv_042) is now redacted, where before it went to the model unredacted. It is joined only when the "Name:" label makes it certain (ADR-0007); an unlabelled "Austin" / "Texas" is left alone. The candidate list's name and headline use the same rule.
+  - **UI:** run warnings show as recruiter sentences (e.g. "This resume contains text addressed to an AI grader…") instead of raw codes.
+- **Why:** you asked for every negative case in JD parsing, resume parsing, scoring and prompts to be found, tested and fixed.
+- **Checked against real data (read-only):**
+  - All 32 stored runs scored with engine 1.2.0 replay to identical scores and verdicts under 1.3.0. The 9 that differ were scored by 1.0/1.1 (2-decimal rounding). No stored run had a silent knockout fail: all 8 knockout grades were already screening items.
+  - All 175 stored rubric `source_excerpt`s appear verbatim in their JDs (no invented criteria, so no check needed). All 47 candidates keep the same display name and headline. The one resume with a wrapped name is now redacted.
+  - Stored rubrics (14) re-validate with unchanged keys. Among the 3 stored knockouts, all are on must_have.
+  - Across 509 stored texts: junk 0, no `(cid:)`, no format characters, and none changed by the new normalisation or tag fencing. The injection detector flags exactly the 10 planted stress-test injections, with 0 false positives. The planted resume's original run scored 25 (Weak fit, 1/14 passed), so the prompt already resisted it; now it is also flagged.
+- **Tests:** 210 backend (43 new) and 17 frontend tests pass; lint and types pass.
+- **Not covered:** the prompts were checked with the fake LLM and stored data, not a live model.
+
+### 2026-11-19 · Back links return to where you came from
+- **What:**
+  - Every inner page's back link now returns to the page you opened it from, with the right label: "← Search results" (with your search, ticks and scroll position kept), "← Backend Engineer", "← All jobs", "← Kofi Sutherland". Opened directly (pasted URL, new tab), it falls back to the natural parent page. When the page you came from is the previous history entry, the back link steps back in history, so the browser's own Back doesn't then bounce between the two pages. This is the new shared `BackLink` component plus `useFromHere()`.
+  - Scroll: new pages open at the top, and Back restores where you were (`ScrollRestoration`). Before, clicking a candidate low in a list opened their page scrolled halfway down.
+  - The job page's tab is in the URL (`?tab=description`, replace), so Back from a candidate returns to the same tab and tab clicks add no history entries.
+  - Creating a job replaces the "New job" form in history, and deleting one replaces the job page. Browser Back no longer reopens an empty form or a "Job not found" page. Sign-out replaces the page too.
+  - Candidate page: "‹ 2 of 8 ›" previous/next (and ← → keys) steps through the job's candidates without going back to the list. Neighbours are preloaded, the current candidate stays on screen (dimmed) while the next one loads, and stepping adds no history, so one Back returns to the list. When opened from Search, it also shows "Scored for <job>".
+  - Search: people you've ticked are kept (this tab only) when you open a job or candidate and come back. A new search still starts with nothing ticked. The back link to the job you came from survives new searches.
+- **Why:** you reported that back links went to the wrong pages. The candidate page always went to its job, even when opened from Search. The job page always said "All jobs". Scroll position, the tab and ticks were lost.
+- **Checked:** typecheck, lint and 17 frontend tests pass (3 new `BackLink` tests). A headless Chromium script clicked through 52 paths on the running app with the demo account, at phone width, and all passed. It covered: jobs grid → job → candidate and back, with scroll; tabs with browser Back and Forward; the pager by buttons and keys; job → Search → searches → back; search result → candidate → "Scored for" job → back → back; ticks kept; pasted deep links; a missing candidate; ctrl-click opening a new tab; arrow keys inside text boxes; sign-in returning to a deep link. Not run: creating, deleting or adding to a job (they start real scoring). Those changes are one-line `replace` navigations.
+
+### 2026-11-19 · Mobile layout pass
+- **What:** cards use 16 px padding on phones (24 px from `sm`), so content gets about 30 px more width at 390 px. Fields (`Input`, `Textarea`, `Select`) are 16 px text and 40 px tall on phones, so iOS Safari no longer zooms in when you tap one. The scorecard summary puts the score ring beside the title on phones. The job stats fit in one row. The Search page's bottom bar is two tidy rows on phones ("N selected · Clear", then job picker and Add) and keeps clear of the iPhone home bar.
+- **Why:** you reported that the mobile view did not look good. At 390 px, nested padding squeezed text into narrow columns, the bottom bar wrapped unevenly and covered the list, and the score summary used most of the first screen.
+- **Checked:** typecheck, lint and 14 frontend tests pass. Headless Chromium screenshots at 390 px of every page (login, jobs, new job, job + both tabs, candidate, search, search results, bottom bar with a selection) show no horizontal overflow. 1280 px screenshots of the candidate and search pages are unchanged in layout.
+
+### 2026-11-19 · Search page: pick candidates without searching first
+- **What:** on the Search page, "Everyone in your database" rows now have checkboxes, so you can add people to the chosen job without typing a search. The page shows numbered steps (1 choose job, 2 search (optional), 3 tick people). Rows already on the chosen job show "Already on this job" instead of a checkbox, in both lists. If no job is chosen, the bottom bar has a job picker. A new shared `CheckRow` component lets you tick a row by clicking anywhere on it.
+- **Why:** you reported that a job was selected but candidates couldn't be. Coming from a job's "Find in database", the page listed everyone as plain rows that couldn't be ticked; only search results could.
+- **Checked:** typecheck, lint and 14 frontend tests pass. Against the demo account's live API (47 candidates, 6 jobs), every job's candidate IDs match the database list, so the "Already on this job" marker lines up. The running dev server compiles the new page. Not clicked through in a browser.
 
 ### 2026-11-19 · Every stage records its time; `make timings`
 - **What:** each stage stores how long it took, next to the work it measures (migration **0005**):
@@ -217,5 +514,4 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Points rounding:** per-criterion points are stored at 2 dp, so the scoring-details column can differ from the score by 0.01. Fixing it needs a migration.
 - **Cost in API responses:** user-facing responses still include cost; needs admin endpoints and auth (Phase 6).
 - **Demo:** use `make demo` (synthetic data). Older one-shot runs remain in the database but are no longer shown anywhere.
-- **PII two-column names:** redact names wrapped over two lines (seen on cv_042).
 - **Semantic search:** keyword search is live; add embeddings (pgvector) behind the same endpoint if recruiters need synonym matching (React vs Vue).

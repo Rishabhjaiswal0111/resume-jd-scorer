@@ -93,6 +93,17 @@
   --color-score-strong: var(--score-strong);
   --color-score-medium: var(--score-medium);
   --color-score-weak: var(--score-weak);
+
+  /* Work with no known end (ProgressBar without a value): a segment sliding across. */
+  --animate-progress: progress-slide 1.4s ease-in-out infinite;
+  @keyframes progress-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
 }
 
 @layer base {

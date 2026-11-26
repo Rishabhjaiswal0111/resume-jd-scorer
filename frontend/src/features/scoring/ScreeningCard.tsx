@@ -15,7 +15,7 @@ export function ScreeningCard({ items }: { items: RunDetail['screening'] }) {
           Questions for the screening call
         </CardTitle>
         <CardDescription>
-          The resume doesn&apos;t say, so these don&apos;t count for or against the score yet.
+          The resume doesn&apos;t say, so these don&apos;t count for or against the match yet.
         </CardDescription>
       </CardHeader>
       <CardContent>

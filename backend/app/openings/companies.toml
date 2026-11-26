@@ -1,0 +1,870 @@
+# Companies whose openings are gathered (docs/adr/0012-job-openings.md).
+#
+# Every source here is free and needs no key: each company's own careers site, read
+# through the same public JSON / RSS the site itself uses. Add a company by copying a
+# block; turn one off with `enabled = false`. Changes apply on the next sync.
+#
+# source = "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workday" | "oracle"
+#          | "amazon" | "successfactors"
+#   greenhouse:       board = "<board token>"        (boards-api.greenhouse.io/v1/boards/<board>/jobs)
+#   lever:            board = "<site>"               (api.lever.co/v0/postings/<site>)
+#   ashby:            board = "<job board name>"     (api.ashbyhq.com/posting-api/job-board/<board>)
+#   smartrecruiters:  board = "<company identifier>" (api.smartrecruiters.com/v1/companies/<board>/postings)
+#   workday:          tenant, pod ("wd1", "wd5", ...), site: from <tenant>.<pod>.myworkdayjobs.com/<site>
+#   oracle:           host, site (Oracle Recruiting Cloud "siteNumber", e.g. CX_1001)
+#   amazon:           nothing else (amazon.jobs)
+#   successfactors:   host (the careers site), keywords = [...] (its RSS feed shows the newest
+#                     20 per keyword, so give a few keywords for big employers);
+#                     assume_region = true when the feed never names the country
+#   workday:          max_pages (default 15 x 20 postings): its lists aren't always newest first
+#
+# Checked against the live sites on 2026-11-26: every enabled company returned openings in
+# India. `max_openings` overrides the per-company cap (OPENINGS_MAX_PER_COMPANY).
+
+[region]
+name = "India"
+iso2 = "IN"
+iso3 = "IND"
+# Cities openings are filed under. A location names one when it contains the city or an
+# alias ("hosur road bangalore" -> Bengaluru). The names are what people filter and see;
+# the site's own text is kept too. Add a city (or an alias) and run `make openings-rederive`.
+# A location also counts as in the region when it names the country or one of these.
+
+[[region.city]]
+name = "Bengaluru"
+state = "Karnataka"
+aliases = ["Bangalore", "Bangaluru", "Bengalooru", "BLR"]
+
+[[region.city]]
+name = "Mumbai"
+state = "Maharashtra"
+aliases = ["Bombay"]
+
+[[region.city]]
+name = "Navi Mumbai"
+state = "Maharashtra"
+
+[[region.city]]
+name = "Thane"
+state = "Maharashtra"
+
+[[region.city]]
+name = "Pune"
+state = "Maharashtra"
+
+[[region.city]]
+name = "Hyderabad"
+state = "Telangana"
+aliases = ["Secunderabad"]
+
+[[region.city]]
+name = "Chennai"
+state = "Tamil Nadu"
+aliases = ["Madras"]
+
+[[region.city]]
+name = "Gurugram"
+state = "Haryana"
+aliases = ["Gurgaon"]
+
+[[region.city]]
+name = "Delhi"
+state = "Delhi"
+aliases = ["New Delhi"]
+
+[[region.city]]
+name = "Noida"
+state = "Uttar Pradesh"
+aliases = ["Greater Noida"]
+
+[[region.city]]
+name = "Ghaziabad"
+state = "Uttar Pradesh"
+
+[[region.city]]
+name = "Faridabad"
+state = "Haryana"
+
+[[region.city]]
+name = "Kolkata"
+state = "West Bengal"
+aliases = ["Calcutta"]
+
+[[region.city]]
+name = "Ahmedabad"
+state = "Gujarat"
+
+[[region.city]]
+name = "Gandhinagar"
+state = "Gujarat"
+aliases = ["GIFT City"]
+
+[[region.city]]
+name = "Vadodara"
+state = "Gujarat"
+aliases = ["Baroda"]
+
+[[region.city]]
+name = "Surat"
+state = "Gujarat"
+
+[[region.city]]
+name = "Sanand"
+state = "Gujarat"
+
+[[region.city]]
+name = "Jaipur"
+state = "Rajasthan"
+
+[[region.city]]
+name = "Udaipur"
+state = "Rajasthan"
+
+[[region.city]]
+name = "Kochi"
+state = "Kerala"
+aliases = ["Cochin"]
+
+[[region.city]]
+name = "Thiruvananthapuram"
+state = "Kerala"
+aliases = ["Trivandrum"]
+
+[[region.city]]
+name = "Coimbatore"
+state = "Tamil Nadu"
+
+[[region.city]]
+name = "Hosur"
+state = "Tamil Nadu"
+
+[[region.city]]
+name = "Chandigarh"
+state = "Chandigarh"
+
+[[region.city]]
+name = "Mohali"
+state = "Punjab"
+
+[[region.city]]
+name = "Indore"
+state = "Madhya Pradesh"
+
+[[region.city]]
+name = "Bhopal"
+state = "Madhya Pradesh"
+
+[[region.city]]
+name = "Lucknow"
+state = "Uttar Pradesh"
+
+[[region.city]]
+name = "Bhubaneswar"
+state = "Odisha"
+aliases = ["Bhubaneshwar"]
+
+[[region.city]]
+name = "Mysuru"
+state = "Karnataka"
+aliases = ["Mysore"]
+
+[[region.city]]
+name = "Mangaluru"
+state = "Karnataka"
+aliases = ["Mangalore"]
+
+[[region.city]]
+name = "Visakhapatnam"
+state = "Andhra Pradesh"
+aliases = ["Vizag"]
+
+[[region.city]]
+name = "Nagpur"
+state = "Maharashtra"
+
+[[region.city]]
+name = "Nashik"
+state = "Maharashtra"
+aliases = ["Nasik"]
+
+[[region.city]]
+name = "Chhatrapati Sambhaji Nagar"
+state = "Maharashtra"
+aliases = ["Aurangabad"]
+
+[[region.city]]
+name = "Goa"
+state = "Goa"
+aliases = ["Verna", "Panaji"]
+
+[[region.city]]
+name = "Dehradun"
+state = "Uttarakhand"
+
+[[region.city]]
+name = "Haridwar"
+state = "Uttarakhand"
+
+[[region.city]]
+name = "Patna"
+state = "Bihar"
+
+[[region.city]]
+name = "Ranchi"
+state = "Jharkhand"
+
+[[region.city]]
+name = "Jamshedpur"
+state = "Jharkhand"
+
+[[region.city]]
+name = "Guwahati"
+state = "Assam"
+
+[[region.city]]
+name = "Raipur"
+state = "Chhattisgarh"
+
+[[region.city]]
+name = "Sri City"
+state = "Andhra Pradesh"
+aliases = ["Sricity"]
+
+[[region.city]]
+name = "Baddi"
+state = "Himachal Pradesh"
+
+# ------------------------------------------------------------ consulting & professional services
+
+[[company]]
+key = "accenture"
+name = "Accenture"
+sector = "Consulting & Professional Services"
+source = "workday"
+tenant = "accenture"
+pod = "wd103"
+site = "AccentureCareers"
+max_openings = 200
+max_pages = 30  # its list is not newest first: read more of it
+
+[[company]]
+key = "ey"
+name = "EY"
+sector = "Consulting & Professional Services"
+source = "successfactors"
+host = "careers.ey.com"
+keywords = ["India", "Consulting India", "Assurance India", "Tax India", "Strategy and Transactions India", "Analyst India"]
+
+[[company]]
+key = "deloitte"
+name = "Deloitte"
+sector = "Consulting & Professional Services"
+source = "successfactors"
+host = "southasiacareers.deloitte.com"
+keywords = ["", "Consulting", "Analyst", "Strategy", "Risk", "Tax"]
+
+[[company]]
+key = "pwc"
+name = "PwC"
+sector = "Consulting & Professional Services"
+source = "workday"
+tenant = "pwc"
+pod = "wd3"
+site = "Global_Experienced_Careers"
+
+[[company]]
+key = "capgemini"
+name = "Capgemini"
+sector = "Consulting & Professional Services"
+source = "successfactors"
+host = "careers.capgemini.com"
+keywords = ["India", "Consultant India", "Analyst India"]
+
+# ------------------------------------------------------------ banking & financial services
+
+[[company]]
+key = "jpmorgan"
+name = "JPMorgan Chase"
+sector = "Banking & Financial Services"
+source = "oracle"
+host = "jpmc.fa.oraclecloud.com"
+site = "CX_1001"
+
+[[company]]
+key = "citi"
+name = "Citi"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "citi"
+pod = "wd5"
+site = "2"
+max_openings = 200
+
+[[company]]
+key = "morgan-stanley"
+name = "Morgan Stanley"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "ms"
+pod = "wd5"
+site = "External"
+
+[[company]]
+key = "deutsche-bank"
+name = "Deutsche Bank"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "db"
+pod = "wd3"
+site = "DBWebSite"
+
+[[company]]
+key = "barclays"
+name = "Barclays"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "barclays"
+pod = "wd3"
+site = "External_Career_Site_Barclays"
+
+[[company]]
+key = "state-street"
+name = "State Street"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "statestreet"
+pod = "wd1"
+site = "Global"
+
+[[company]]
+key = "fidelity"
+name = "Fidelity Investments"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "fmr"
+pod = "wd1"
+site = "FidelityCareers"
+
+[[company]]
+key = "blackrock"
+name = "BlackRock"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "blackrock"
+pod = "wd1"
+site = "BlackRock_Professional"
+
+[[company]]
+key = "lseg"
+name = "LSEG"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "lseg"
+pod = "wd3"
+site = "Careers"
+
+[[company]]
+key = "sp-global"
+name = "S&P Global"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "spgi"
+pod = "wd5"
+site = "SPGI_Careers"
+
+[[company]]
+key = "ameriprise"
+name = "Ameriprise Financial"
+sector = "Banking & Financial Services"
+source = "workday"
+tenant = "ameriprise"
+pod = "wd5"
+site = "Ameriprise"
+enabled = false
+
+# ------------------------------------------------------------ payments & fintech
+
+[[company]]
+key = "visa"
+name = "Visa"
+sector = "Payments & Fintech"
+source = "workday"
+tenant = "visa"
+pod = "wd5"
+site = "Visa"
+
+[[company]]
+key = "mastercard"
+name = "Mastercard"
+sector = "Payments & Fintech"
+source = "workday"
+tenant = "mastercard"
+pod = "wd1"
+site = "CorporateCareers"
+
+[[company]]
+key = "paypal"
+name = "PayPal"
+sector = "Payments & Fintech"
+source = "workday"
+tenant = "paypal"
+pod = "wd1"
+site = "jobs"
+
+[[company]]
+key = "stripe"
+name = "Stripe"
+sector = "Payments & Fintech"
+source = "greenhouse"
+board = "stripe"
+
+[[company]]
+key = "razorpay"
+name = "Razorpay"
+sector = "Payments & Fintech"
+source = "greenhouse"
+board = "razorpaysoftwareprivatelimited"
+
+[[company]]
+key = "paytm"
+name = "Paytm"
+sector = "Payments & Fintech"
+source = "lever"
+board = "paytm"
+
+[[company]]
+key = "cred"
+name = "CRED"
+sector = "Payments & Fintech"
+source = "lever"
+board = "cred"
+
+[[company]]
+key = "groww"
+name = "Groww"
+sector = "Payments & Fintech"
+source = "greenhouse"
+board = "groww"
+
+[[company]]
+key = "zeta"
+name = "Zeta"
+sector = "Payments & Fintech"
+source = "lever"
+board = "zeta"
+
+[[company]]
+key = "wise"
+name = "Wise"
+sector = "Payments & Fintech"
+source = "smartrecruiters"
+board = "wise"
+
+[[company]]
+key = "coinbase"
+name = "Coinbase"
+sector = "Payments & Fintech"
+source = "greenhouse"
+board = "coinbase"
+
+[[company]]
+key = "tide"
+name = "Tide"
+sector = "Payments & Fintech"
+source = "greenhouse"
+board = "tide"
+enabled = false
+
+# ------------------------------------------------------------ FMCG & consumer goods
+
+[[company]]
+key = "pg"
+name = "Procter & Gamble"
+sector = "FMCG & Consumer Goods"
+source = "workday"
+tenant = "pg"
+pod = "wd5"
+site = "1000"
+
+[[company]]
+key = "unilever"
+name = "Unilever (HUL)"
+sector = "FMCG & Consumer Goods"
+source = "workday"
+tenant = "unilever"
+pod = "wd3"
+site = "Unilever_Experienced_Professionals"
+
+[[company]]
+key = "diageo"
+name = "Diageo"
+sector = "FMCG & Consumer Goods"
+source = "workday"
+tenant = "diageo"
+pod = "wd3"
+site = "Diageo_Careers"
+
+[[company]]
+key = "mondelez"
+name = "Mondelez"
+sector = "FMCG & Consumer Goods"
+source = "workday"
+tenant = "mdlz"
+pod = "wd3"
+site = "External"
+
+# ------------------------------------------------------------ retail, e-commerce & consumer internet
+
+[[company]]
+key = "amazon"
+name = "Amazon"
+sector = "Retail & Consumer Internet"
+source = "amazon"
+max_openings = 250
+
+[[company]]
+key = "target"
+name = "Target"
+sector = "Retail & Consumer Internet"
+source = "workday"
+tenant = "target"
+pod = "wd5"
+site = "targetcareers"
+
+[[company]]
+key = "swiggy"
+name = "Swiggy"
+sector = "Retail & Consumer Internet"
+source = "smartrecruiters"
+board = "swiggy"
+
+[[company]]
+key = "meesho"
+name = "Meesho"
+sector = "Retail & Consumer Internet"
+source = "lever"
+board = "meesho"
+
+[[company]]
+key = "inmobi"
+name = "InMobi"
+sector = "Retail & Consumer Internet"
+source = "greenhouse"
+board = "inmobi"
+
+# ------------------------------------------------------------ travel & hospitality
+
+[[company]]
+key = "air-india"
+name = "Air India"
+sector = "Travel & Hospitality"
+source = "successfactors"
+host = "careers.airindia.com"
+keywords = [""]
+assume_region = true  # its feed says "Gurugram, Northern", never the country
+
+[[company]]
+key = "expedia"
+name = "Expedia Group"
+sector = "Travel & Hospitality"
+source = "workday"
+tenant = "expedia"
+pod = "wd108"
+site = "search"
+
+[[company]]
+key = "agoda"
+name = "Agoda"
+sector = "Travel & Hospitality"
+source = "greenhouse"
+board = "agoda"
+
+[[company]]
+key = "airbnb"
+name = "Airbnb"
+sector = "Travel & Hospitality"
+source = "greenhouse"
+board = "airbnb"
+
+# ------------------------------------------------------------ healthcare & pharma
+
+[[company]]
+key = "abbott"
+name = "Abbott"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "abbott"
+pod = "wd5"
+site = "abbottcareers"
+
+[[company]]
+key = "novartis"
+name = "Novartis"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "novartis"
+pod = "wd3"
+site = "Novartis_Careers"
+
+[[company]]
+key = "gsk"
+name = "GSK"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "gsk"
+pod = "wd5"
+site = "GSKCareers"
+
+[[company]]
+key = "sanofi"
+name = "Sanofi"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "sanofi"
+pod = "wd3"
+site = "SanofiCareers"
+
+[[company]]
+key = "pfizer"
+name = "Pfizer"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "pfizer"
+pod = "wd1"
+site = "PfizerCareers"
+
+[[company]]
+key = "astrazeneca"
+name = "AstraZeneca"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "astrazeneca"
+pod = "wd3"
+site = "Careers"
+
+[[company]]
+key = "philips"
+name = "Philips"
+sector = "Healthcare & Pharma"
+source = "workday"
+tenant = "philips"
+pod = "wd3"
+site = "jobs-and-careers"
+
+# ------------------------------------------------------------ industrial & manufacturing
+
+[[company]]
+key = "bosch"
+name = "Bosch"
+sector = "Industrial & Manufacturing"
+source = "smartrecruiters"
+board = "BoschGroup"
+max_openings = 200
+
+[[company]]
+key = "caterpillar"
+name = "Caterpillar"
+sector = "Industrial & Manufacturing"
+source = "workday"
+tenant = "cat"
+pod = "wd5"
+site = "CaterpillarCareers"
+
+[[company]]
+key = "3m"
+name = "3M"
+sector = "Industrial & Manufacturing"
+source = "workday"
+tenant = "3m"
+pod = "wd1"
+site = "Search"
+
+# ------------------------------------------------------------ technology
+
+[[company]]
+key = "salesforce"
+name = "Salesforce"
+sector = "Technology"
+source = "workday"
+tenant = "salesforce"
+pod = "wd12"
+site = "External_Career_Site"
+
+[[company]]
+key = "adobe"
+name = "Adobe"
+sector = "Technology"
+source = "workday"
+tenant = "adobe"
+pod = "wd5"
+site = "external_experienced"
+
+[[company]]
+key = "nvidia"
+name = "NVIDIA"
+sector = "Technology"
+source = "workday"
+tenant = "nvidia"
+pod = "wd5"
+site = "NVIDIAExternalCareerSite"
+
+[[company]]
+key = "intel"
+name = "Intel"
+sector = "Technology"
+source = "workday"
+tenant = "intel"
+pod = "wd1"
+site = "External"
+
+[[company]]
+key = "hp"
+name = "HP"
+sector = "Technology"
+source = "workday"
+tenant = "hp"
+pod = "wd5"
+site = "ExternalCareerSite"
+
+[[company]]
+key = "workday"
+name = "Workday"
+sector = "Technology"
+source = "workday"
+tenant = "workday"
+pod = "wd5"
+site = "Workday"
+
+[[company]]
+key = "servicenow"
+name = "ServiceNow"
+sector = "Technology"
+source = "smartrecruiters"
+board = "servicenow"
+
+[[company]]
+key = "thomson-reuters"
+name = "Thomson Reuters"
+sector = "Technology"
+source = "workday"
+tenant = "thomsonreuters"
+pod = "wd5"
+site = "External_Career_Site"
+
+[[company]]
+key = "freshworks"
+name = "Freshworks"
+sector = "Technology"
+source = "smartrecruiters"
+board = "freshworks"
+
+[[company]]
+key = "okta"
+name = "Okta"
+sector = "Technology"
+source = "greenhouse"
+board = "okta"
+
+[[company]]
+key = "zscaler"
+name = "Zscaler"
+sector = "Technology"
+source = "greenhouse"
+board = "zscaler"
+
+[[company]]
+key = "mongodb"
+name = "MongoDB"
+sector = "Technology"
+source = "greenhouse"
+board = "mongodb"
+
+[[company]]
+key = "databricks"
+name = "Databricks"
+sector = "Technology"
+source = "greenhouse"
+board = "databricks"
+
+[[company]]
+key = "snowflake"
+name = "Snowflake"
+sector = "Technology"
+source = "ashby"
+board = "snowflake"
+
+[[company]]
+key = "rubrik"
+name = "Rubrik"
+sector = "Technology"
+source = "greenhouse"
+board = "rubrik"
+
+[[company]]
+key = "celonis"
+name = "Celonis"
+sector = "Technology"
+source = "greenhouse"
+board = "celonis"
+
+[[company]]
+key = "elastic"
+name = "Elastic"
+sector = "Technology"
+source = "greenhouse"
+board = "elastic"
+
+[[company]]
+key = "twilio"
+name = "Twilio"
+sector = "Technology"
+source = "greenhouse"
+board = "twilio"
+
+[[company]]
+key = "netapp"
+name = "NetApp"
+sector = "Technology"
+source = "successfactors"
+host = "jobs.netapp.com"
+keywords = ["India", "Bangalore"]
+
+[[company]]
+key = "bt"
+name = "BT Group"
+sector = "Technology"
+source = "successfactors"
+host = "jobs.bt.com"
+keywords = ["India", "Gurugram", "Bangalore"]
+
+[[company]]
+key = "grab"
+name = "Grab"
+sector = "Technology"
+source = "smartrecruiters"
+board = "grab"
+enabled = false
+
+[[company]]
+key = "mindtickle"
+name = "Mindtickle"
+sector = "Technology"
+source = "lever"
+board = "mindtickle"
+enabled = false
+
+[[company]]
+key = "druva"
+name = "Druva"
+sector = "Technology"
+source = "greenhouse"
+board = "druva"
+enabled = false
+
+[[company]]
+key = "hackerrank"
+name = "HackerRank"
+sector = "Technology"
+source = "greenhouse"
+board = "hackerrank"
+enabled = false

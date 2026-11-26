@@ -222,7 +222,16 @@ def test_llm_schema_is_strict_and_keeps_field_named_title() -> None:
     schema = llm_json_schema(RubricOutput)
     assert "$defs" not in schema
     assert schema["additionalProperties"] is False
-    assert schema["required"] == ["title", "role_summary", "core_requirement", "criteria"]
+    # Strict mode: every field is required, so the model always answers company / industry
+    # (an empty string when the JD doesn't say).
+    assert schema["required"] == [
+        "title",
+        "role_summary",
+        "core_requirement",
+        "criteria",
+        "company",
+        "industry",
+    ]
     assert "title" in schema["properties"]  # a field called "title" is not a keyword
     item = schema["properties"]["criteria"]["items"]
     assert item["additionalProperties"] is False

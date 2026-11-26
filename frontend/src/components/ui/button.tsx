@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import type { ComponentProps } from 'react'
+import { Loader2 } from 'lucide-react'
+import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -27,10 +28,51 @@ const buttonVariants = cva(
   },
 )
 
-export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants>
+export type ButtonProps = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * The action it started is running: the button is disabled, its icon becomes a
+     * spinner and it reads `pendingText` ("Saving…") when given. Every action button
+     * uses this, so busy looks the same everywhere.
+     */
+    pending?: boolean
+    pendingText?: ReactNode
+  }
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />
+export function Button({
+  className,
+  variant,
+  size,
+  pending = false,
+  pendingText,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      {...props}
+    >
+      {pending ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden />
+          {pendingText ?? withoutIcons(children)}
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  )
+}
+
+/** The button's words without its leading icon (the spinner takes the icon's place). */
+function withoutIcons(children: ReactNode): ReactNode {
+  return Children.toArray(children).filter(
+    (child) => !(isValidElement(child) && typeof child.type !== 'string'),
+  )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

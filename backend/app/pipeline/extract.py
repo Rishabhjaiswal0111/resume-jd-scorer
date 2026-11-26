@@ -7,6 +7,9 @@ Strategy (validated against tests/fixtures/pdfs, see test_extract.py):
 2. pdfplumber is used when pypdfium2 cannot open the file, or its text looks broken
    (high share of replacement / private-use characters) and pdfplumber's is cleaner.
 3. Too little text per page => scanned (no text layer). OCR arrives in Phase 5.
+4. Text still mostly junk after the fallback => unreadable (fonts without a character map):
+   grading garbage would give a confident, wrong score.
+5. More than MAX_TEXT_CHARS => too large: one dense PDF must not become a 100k-token prompt.
 """
 
 import io
@@ -25,10 +28,18 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 PDF_MAGIC = b"%PDF-"
+# The PDF spec lets the header start anywhere in the first 1024 bytes (BOMs, mail headers).
+PDF_HEADER_WINDOW = 1024
 # Average non-whitespace characters per page below which we treat the PDF as scanned.
 SCANNED_CHARS_PER_PAGE = 100
 # Share of junk characters above which we try the fallback extractor.
 JUNK_RATIO_FALLBACK = 0.05
+# Share of junk characters above which the text layer is unusable (all stored documents
+# measured 0.0, so this only rejects genuinely broken PDFs).
+JUNK_RATIO_UNREADABLE = 0.25
+# Characters of text per document (PDF or pasted): ~15k tokens. The largest real resume
+# or JD stored so far is ~6k characters.
+MAX_TEXT_CHARS = 60_000
 
 
 @dataclass(frozen=True)
@@ -47,12 +58,33 @@ class Extraction:
 # pdfium marks a hyphen it joined across a line break as U+0002; U+00AD is a soft hyphen.
 _SOFT_HYPHENS = re.compile("[\u0002­]")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_SPACES = re.compile(r"[ \t\u00a0\u2000-\u200b\u202f\u205f\u3000]+")
+_SPACES = re.compile(r"[ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]+")
+# Zero-width joiners shape Indic and emoji text; every other format character (zero-width
+# space, BOM, bidi overrides, Unicode "tag" characters that can hide instructions from a
+# human reader but not from an LLM) is invisible and dropped.
+_KEEP_FORMAT = frozenset("\u200c\u200d")
+# pdfplumber writes a glyph it cannot map to a character as "(cid:123)".
+_CID = re.compile(r"\(cid:\d+\)")
+
+
+# A zero-width space between a lower-case and an upper-case letter is a word break some
+# resume builders emit ("Jane\u200bDoe", "Senior\u200bEngineer"): it becomes a space, or
+# the words fuse ("JaneDoe": unsearchable, and a fused name is no longer redacted). Inside
+# a word ("Py\u200bthon", hiding a keyword) it is dropped like any invisible character.
+_ZERO_WIDTH_BREAK = re.compile("(?<=[^\\W\\d_])[\u200b\u2060]+(?=[A-Z\u00c0-\u00de])")
+
+
+def _strip_invisible(text: str) -> str:
+    text = _ZERO_WIDTH_BREAK.sub(" ", text)
+    return "".join(ch for ch in text if ch in _KEEP_FORMAT or unicodedata.category(ch) != "Cf")
+
+
 _BLANK_LINES = re.compile(r"\n{3,}")
 
 
 def normalize_text(text: str) -> str:
     text = _SOFT_HYPHENS.sub("", text)
+    text = _strip_invisible(text)
     text = unicodedata.normalize("NFKC", text)  # ligatures (ﬁ -> fi), full-width forms
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = _CONTROL.sub("", text)
@@ -65,7 +97,8 @@ def junk_ratio(text: str) -> float:
     """Share of characters that signal a broken text layer (missing ToUnicode maps etc.)."""
     if not text:
         return 0.0
-    junk = sum(1 for ch in text if ch == "�" or unicodedata.category(ch) in ("Co", "Cn", "Cs"))
+    junk = sum(len(m) for m in _CID.findall(text))
+    junk += sum(1 for ch in text if ch == "�" or unicodedata.category(ch) in ("Co", "Cn", "Cs"))
     return junk / len(text)
 
 
@@ -115,8 +148,10 @@ def _unreadable(error: Exception) -> PdfUnreadableError:
 def extract_pdf(data: bytes, *, max_pages: int, allow_scanned: bool = False) -> Extraction:
     """Extract and normalize text. Raises PDF_UNREADABLE / PDF_TOO_LARGE / PDF_SCANNED."""
     started = time.perf_counter()
-    if not data.startswith(PDF_MAGIC):
+    header = data.find(PDF_MAGIC, 0, PDF_HEADER_WINDOW)
+    if header == -1:
         raise PdfUnreadableError("File is not a PDF", details={"reason": "bad_magic"})
+    data = data[header:]
 
     extractor = "pypdfium2"
     try:
@@ -150,6 +185,19 @@ def extract_pdf(data: bytes, *, max_pages: int, allow_scanned: bool = False) -> 
                 text, extractor = alt, "pdfplumber"
 
     is_scanned = _meaningful_chars(text) / page_count < SCANNED_CHARS_PER_PAGE
+    ratio = junk_ratio(text)
+    if not is_scanned and ratio > JUNK_RATIO_UNREADABLE:
+        log.info("pdf_text_layer_broken", junk_ratio=round(ratio, 3), extractor=extractor)
+        raise PdfUnreadableError(
+            "This PDF's text can't be read (its fonts don't map to letters). "
+            "Re-export it from the original document, or upload another copy.",
+            details={"reason": "broken_text_layer", "junk_ratio": round(ratio, 3)},
+        )
+    if len(text) > MAX_TEXT_CHARS:
+        raise PdfTooLargeError(
+            f"PDF has {len(text):,} characters of text; the limit is {MAX_TEXT_CHARS:,}",
+            details={"char_count": len(text), "max_chars": MAX_TEXT_CHARS},
+        )
     duration_ms = round((time.perf_counter() - started) * 1000)
     log.info(
         "pdf_extracted",

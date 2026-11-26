@@ -8,8 +8,21 @@ export const queryKeys = {
   jobs: ['jobs'] as const,
   job: (jobId: string) => [...queryKeys.jobs, jobId] as const,
   jobCandidates: (jobId: string) => [...queryKeys.jobs, jobId, 'candidates'] as const,
+  jobPrep: (jobId: string) => [...queryKeys.jobs, jobId, 'prep'] as const,
+  jobEngagement: (jobId: string) => [...queryKeys.jobs, jobId, 'engagement'] as const,
+  candidateEngagement: (jobId: string, jobCandidateId: string) =>
+    [...queryKeys.jobs, jobId, 'candidates', jobCandidateId, 'engagement'] as const,
+  portal: (token: string) => ['portal', token] as const,
   jobCandidate: (jobId: string, jobCandidateId: string) =>
     [...queryKeys.jobs, jobId, 'candidates', jobCandidateId] as const,
   candidates: ['candidates'] as const,
+  openings: ['openings'] as const,
+  openingsList: (params: string) => [...queryKeys.openings, 'list', params] as const,
+  opening: (openingId: string) => [...queryKeys.openings, 'one', openingId] as const,
+  openingsSync: ['openings', 'sync'] as const,
+  openingCompanies: ['openings', 'companies'] as const,
+  openingCompany: (key: string) => ['openings', 'companies', key] as const,
+  board: (token: string) => ['board', token] as const,
+  boardOpening: (token: string, openingId: string) => ['board', token, openingId] as const,
   search: (q: string) => [...queryKeys.candidates, 'search', q] as const,
 }

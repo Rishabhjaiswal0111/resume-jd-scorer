@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, case, func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -27,6 +27,7 @@ from app.schemas.workspace import (
     JobRequirement,
     JobSummary,
 )
+from app.services import engagement_service, prep_service
 from app.services.candidate_service import brief
 from app.services.document_service import ingest_pdf, ingest_text, load_text
 from app.services.run_view import display_verdict, run_detail, whole_score
@@ -112,6 +113,8 @@ async def create_job(
             select(Job).where(Job.owner_id == owner.id, Job.jd_document_id == document.id)
         )
     ).scalar_one()
+    if ready and rubric is not None and await prep_service.latest_fetch(session, job.id) is None:
+        await prep_service.on_job_ready(session, settings, job.id, rubric)
     await session.commit()
     log.info("job_created", job_id=str(job.id), status=job.status)
     return job
@@ -134,6 +137,11 @@ def _counts_columns() -> list[Any]:
         func.count(jc.id).filter(jc.status == "failed").label("failed"),
         func.count(jc.id).filter(jc.status == "scored", verdict == "Strong fit").label("strong"),
         func.max(case((jc.status == "scored", ScoringRun.score))).label("best"),
+        # The best candidate's verdict: with numbers hidden, a capped "Not eligible" 45
+        # must not read as "Weak fit".
+        func.array_agg(aggregate_order_by(verdict, ScoringRun.score.desc().nulls_last()))
+        .filter(jc.status == "scored")
+        .label("verdicts"),
     ]
 
 
@@ -164,6 +172,7 @@ def _summary(row: Any) -> JobSummary:
             strong=row.strong,
         ),
         best_score=whole_score(row.best),
+        best_verdict=display_verdict(row.verdicts[0], row.best) if row.verdicts else None,
         created_at=job.created_at,
     )
 
@@ -187,6 +196,8 @@ async def job_detail(
         error_message=job.error_message,
         role_summary=rubric.role_summary if rubric else None,
         core_requirement=rubric.core_requirement if rubric else None,
+        company=job.company or None,
+        industry=job.industry,
         requirements=[
             JobRequirement(
                 key=c["key"],
@@ -280,7 +291,11 @@ async def list_job_candidates(
     rows = (
         await session.execute(_job_candidates_query().where(JobCandidate.job_id == job_id))
     ).all()
-    return sorted((_item(r) for r in rows), key=_rank)
+    items = [_item(r) for r in rows]
+    engagement = await engagement_service.briefs(session, [i.id for i in items])
+    for item in items:
+        item.engagement = engagement.get(item.id)
+    return sorted(items, key=_rank)
 
 
 async def _owned_job_candidate(

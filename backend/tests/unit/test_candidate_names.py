@@ -11,12 +11,21 @@ def test_name_and_headline_from_the_top_lines() -> None:
     assert headline(text) == "Senior Backend Engineer · 8 years"
 
 
-def test_two_column_wraps_are_rejoined() -> None:
+def test_two_column_wraps_are_rejoined_when_the_resume_confirms_the_surname() -> None:
     text = (
-        "Name: Amara\nPetrov\nTalent Acquisition Specialist with 4\nyears of experience\nCONTACT\n"
+        "Name: Amara\nPetrov\nTalent Acquisition Specialist with 4\nyears of experience\n"
+        "CONTACT\namara.petrov@example.com\n"
     )
     assert display_name(text, "cv.pdf") == "Amara Petrov"
     assert headline(text) == "Talent Acquisition Specialist with 4 years of experience"
+    # Without that confirmation it might be a city or a title: no name (certain or nothing).
+    unconfirmed = "Name: Ravi\nHyderabad\nBackend Engineer\n"
+    assert display_name(unconfirmed, "ravi_cv.pdf") == "ravi cv"
+
+
+def test_name_line_with_punctuation_is_not_the_headline() -> None:
+    text = "Resume\nJane Doe, MBA\nProduct lead, 9 years\n"
+    assert headline(text) == "Product lead, 9 years"
 
 
 def test_no_name_falls_back_to_the_file_name_and_no_headline() -> None:

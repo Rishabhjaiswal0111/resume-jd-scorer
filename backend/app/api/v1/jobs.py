@@ -11,6 +11,8 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ValidationFailedError
 from app.db.models import User
 from app.db.session import get_session
+from app.schemas.engagement import CandidateEngagement, InviteView, JobEngagement
+from app.schemas.prep import JobCompanyUpdate, PrepItemRef, PrepPack
 from app.schemas.workspace import (
     AddCandidatesResult,
     AddExistingRequest,
@@ -19,7 +21,7 @@ from app.schemas.workspace import (
     JobDetail,
     JobSummary,
 )
-from app.services import candidate_service, job_service
+from app.services import candidate_service, engagement_service, job_service, prep_service
 from app.services.scoring_service import PdfInput
 from app.services.worker import get_worker
 from app.storage import get_storage
@@ -63,6 +65,88 @@ async def get_job(
     job_id: UUID, user: User = Depends(current_user), session: AsyncSession = Depends(get_session)
 ) -> JobDetail:
     return await job_service.job_detail(session, get_storage(), user, job_id)
+
+
+@router.patch("/{job_id}", response_model=JobDetail)
+async def update_job(
+    job_id: UUID,
+    body: JobCompanyUpdate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> JobDetail:
+    """Set the hiring company / industry (used for interview-prep news); gathers a new pack."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.update_company(session, settings, job, body)
+    get_worker().wake()
+    return await job_service.job_detail(session, get_storage(), user, job_id)
+
+
+@router.get("/{job_id}/prep", response_model=PrepPack)
+async def get_prep(
+    job_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    """Interview-prep material for this job: company news, role and skill videos, news."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    return await prep_service.job_pack(session, settings, job)
+
+
+@router.post("/{job_id}/prep/refresh", response_model=PrepPack)
+async def refresh_prep(
+    job_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    """Gather fresh material. 409 PREP_REFRESH_TOO_SOON within prep_refresh_min_hours."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.refresh(session, settings, job)
+    get_worker().wake()
+    return await prep_service.job_pack(session, settings, job)
+
+
+@router.post("/{job_id}/prep/approve", response_model=PrepPack)
+async def approve_prep(
+    job_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    """Candidates see the material shown now (with review on, they see nothing until then,
+    and keep seeing this version until a newer one is approved)."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.approve(session, job)
+    return await prep_service.job_pack(session, settings, job)
+
+
+@router.post("/{job_id}/prep/hidden", response_model=PrepPack)
+async def hide_prep_item(
+    job_id: UUID,
+    body: PrepItemRef,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    """Remove a video / article for every candidate on this job (also after a refresh)."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.hide(session, user, job, body.url)
+    return await prep_service.job_pack(session, settings, job)
+
+
+@router.delete("/{job_id}/prep/hidden", response_model=PrepPack)
+async def unhide_prep_item(
+    job_id: UUID,
+    url: str,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.unhide(session, job, url)
+    return await prep_service.job_pack(session, settings, job)
 
 
 @router.delete("/{job_id}", status_code=204)
@@ -166,3 +250,51 @@ async def remove_job_candidate(
 ) -> None:
     """Take the candidate off this job; they stay in your database."""
     await job_service.remove_job_candidate(session, user, job_id, job_candidate_id)
+
+
+# ---------------------------------------------------------------- prep portal activity
+
+
+@router.get("/{job_id}/engagement", response_model=JobEngagement)
+async def job_engagement(
+    job_id: UUID, user: User = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> JobEngagement:
+    """How the job's candidates used their prep links: totals, top videos and articles."""
+    return await engagement_service.job_engagement(session, user, job_id)
+
+
+@router.get(
+    "/{job_id}/candidates/{job_candidate_id}/engagement", response_model=CandidateEngagement
+)
+async def candidate_engagement(
+    job_id: UUID,
+    job_candidate_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> CandidateEngagement:
+    """One application's prep activity: sections, videos, articles and every visit."""
+    return await engagement_service.candidate_engagement(session, user, job_id, job_candidate_id)
+
+
+@router.post("/{job_id}/candidates/{job_candidate_id}/invite", response_model=InviteView)
+async def create_invite(
+    job_id: UUID,
+    job_candidate_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> InviteView:
+    """A new prep link for the candidate. Its token is in this response only; an older
+    link stops working."""
+    return await engagement_service.create_invite(session, settings, user, job_id, job_candidate_id)
+
+
+@router.delete("/{job_id}/candidates/{job_candidate_id}/invite", status_code=204)
+async def revoke_invite(
+    job_id: UUID,
+    job_candidate_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Turn the link off; the activity recorded so far stays."""
+    await engagement_service.revoke_invite(session, user, job_id, job_candidate_id)

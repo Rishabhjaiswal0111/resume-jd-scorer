@@ -29,9 +29,11 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError, LLMResponsePendingError
 from app.core.logging import get_logger
 from app.core.timing import elapsed_ms
-from app.db.models import Candidate, Document, Job, JobCandidate
+from app.db.models import Candidate, Document, Job, JobCandidate, PrepFetch
 from app.db.session import get_sessionmaker
 from app.llm.client import LLMClient
+from app.services import prep_service
+from app.services.prep_service import PrepGatherer
 from app.services.rubric_service import get_or_create_rubric
 from app.services.scoring_service import ScoringService
 from app.storage import get_storage
@@ -49,12 +51,14 @@ class Worker:
         sessionmaker: async_sessionmaker[AsyncSession],
         storage: Storage,
         client: LLMClient,
+        prep: PrepGatherer | None = None,
     ) -> None:
         self._settings = settings
         self._sessionmaker = sessionmaker
         self._storage = storage
         self._client = client
         self._scoring = ScoringService(settings, sessionmaker, storage, client)
+        self._prep = prep or PrepGatherer(settings, sessionmaker)
         self._wake = asyncio.Event()
         self._tasks: list[asyncio.Task[None]] = []
 
@@ -74,6 +78,7 @@ class Worker:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks = []
+        await self._prep.aclose()
 
     @property
     def client(self) -> LLMClient:
@@ -101,7 +106,8 @@ class Worker:
     # ------------------------------------------------------------------ one unit of work
 
     async def run_once(self) -> bool:
-        """Claim and process one job parse or one candidate score. False if there was none."""
+        """Claim and process one unit: a job parse, then a candidate score, then a prep pack
+        (lowest priority: nobody is waiting on it to make a decision). False if none."""
         job_id = await self._claim_job()
         if job_id is not None:
             try:
@@ -118,9 +124,19 @@ class Worker:
                 await self._release(JobCandidate, job_candidate_id, "queued")
                 raise
             return True
+        fetch_id = await self._claim_prep()
+        if fetch_id is not None:
+            try:
+                await self._prep.gather(fetch_id)
+            except asyncio.CancelledError:
+                await self._release(PrepFetch, fetch_id, "queued")
+                raise
+            return True
         return False
 
-    async def _release(self, model: type[Job] | type[JobCandidate], row_id: UUID, to: str) -> None:
+    async def _release(
+        self, model: type[Job] | type[JobCandidate] | type[PrepFetch], row_id: UUID, to: str
+    ) -> None:
         """Shutdown (deploy, dev reload) mid-task: hand the row back at once instead of
         leaving it claimed until the stale timeout. Shielded so the cancel can't stop it."""
 
@@ -215,6 +231,33 @@ class Worker:
             await session.commit()
             return job_candidate_id
 
+    async def _claim_prep(self) -> UUID | None:
+        async with self._sessionmaker() as session:
+            pick = (
+                select(PrepFetch.id)
+                .where(
+                    (PrepFetch.status == "queued")
+                    | (
+                        (PrepFetch.status == "fetching")
+                        & (PrepFetch.claimed_at < self._stale_before())
+                    )
+                )
+                .order_by(PrepFetch.created_at)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+                .scalar_subquery()
+            )
+            fetch_id = (
+                await session.execute(
+                    update(PrepFetch)
+                    .where(PrepFetch.id == pick)
+                    .values(status="fetching", claimed_at=func.now(), started_at=func.now())
+                    .returning(PrepFetch.id)
+                )
+            ).scalar_one_or_none()
+            await session.commit()
+            return fetch_id
+
     async def _parse_job(self, job_id: UUID) -> None:
         async with self._sessionmaker() as session:
             job = await session.get(Job, job_id)
@@ -233,10 +276,19 @@ class Worker:
             except AppError as error:
                 await self._finish_job(session, job_id, error)
                 return
+            except Exception as error:  # a bug: fail the job, or it is re-claimed forever
+                log.exception("job_parse_crashed", job_id=str(job_id))
+                await self._finish_job(
+                    session,
+                    job_id,
+                    AppError(f"Internal error ({type(error).__name__})", code="INTERNAL_ERROR"),
+                )
+                return
             values: dict[str, object] = {"status": "ready", "rubric_id": result.rubric.id}
             values["title"] = result.rubric.title
             values["parse_finished_at"] = func.now()
             await session.execute(update(Job).where(Job.id == job_id).values(**values))
+            await prep_service.on_job_ready(session, self._settings, job_id, result.rubric)
             await session.commit()
             log.info("job_ready", job_id=str(job_id), criteria=len(result.rubric.criteria))
         self.wake()  # its queued candidates can be scored now
@@ -288,6 +340,17 @@ class Worker:
                     if isinstance(error, LLMResponsePendingError)
                     else error.message
                 )[:2000],
+            }
+        except Exception as error:  # a bug (e.g. a stored rubric the engine rejects)
+            # The run is already marked failed by the scoring service; without this the
+            # row would stay "scoring" and be re-claimed (and re-evaluated) forever.
+            log.exception("candidate_scoring_crashed", job_candidate_id=str(job_candidate_id))
+            values = {
+                "status": "failed",
+                "run_id": None,
+                "error_code": "INTERNAL_ERROR",
+                "error_message": f"Couldn't score this resume (internal error: "
+                f"{type(error).__name__}). Retry, or tell us if it keeps failing."[:2000],
             }
         async with self._sessionmaker() as session:
             # Only if still claimed by us (not removed from the job meanwhile).

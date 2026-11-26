@@ -140,7 +140,7 @@ async def test_job_with_candidates_is_parsed_and_scored_in_the_background(env: E
             "failed": 0,
             "strong": 1,
         }
-        assert job["best_score"] == "90"
+        assert job["best_score"] == "90" and job["best_verdict"] == "Strong fit"
         assert {r["operator"] for r in job["requirements"]} >= {"must_have"}
 
         [item] = await ok(await http.get(f"/api/v1/jobs/{job['id']}/candidates"))
@@ -454,3 +454,28 @@ async def test_manual_latency_is_prompt_to_answer_and_cancel_closes_the_run(
     assert "evaluate_ms" in run["timings"]
     c = await _row(env.db, "SELECT status, started_at, attempts FROM job_candidates")
     assert c["status"] == "queued" and c["started_at"] is None and c["attempts"] == 1
+
+
+async def test_a_crash_while_scoring_fails_the_candidate_instead_of_looping(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env.fake.add(claude_message(RUBRIC))
+
+    async def broken(*_: Any, **__: Any) -> Any:
+        raise ValueError("duplicate criterion keys: ['c_x_2']")  # e.g. an old stored rubric
+
+    monkeypatch.setattr(env.worker._scoring, "score_documents", broken)
+    async with signed_in(env.db) as http:
+        job = await ok(await http.post("/api/v1/jobs", files={"jd": pdf("jd_backend.pdf")}), 201)
+        await ok(
+            await http.post(
+                f"/api/v1/jobs/{job['id']}/candidates",
+                files=[("resumes", pdf("resume_single.pdf"))],
+            ),
+            201,
+        )
+        assert await env.worker.run_until_idle() == 2
+        [item] = await ok(await http.get(f"/api/v1/jobs/{job['id']}/candidates"))
+        assert item["status"] == "failed" and item["error_code"] == "INTERNAL_ERROR"
+        # Nothing left to claim: it is not picked up again.
+        assert await env.worker.run_until_idle() == 0

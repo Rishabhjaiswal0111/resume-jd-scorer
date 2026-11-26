@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ScoreRing } from '@/components/score/score-ring'
 import { Card } from '@/components/ui/card'
 import { formatDate } from '@/lib/format'
+import type { NavState } from '@/lib/navigation'
 
 import type { JobSummary } from './api'
 import { JobStatusBadge } from './StatusBadge'
@@ -18,14 +19,15 @@ function countsLine(job: JobSummary): string {
 }
 
 /** One job in the Jobs grid: title, state, how far its shortlist has got, best score. */
-export function JobCard({ job }: { job: JobSummary }) {
+export function JobCard({ job, linkState }: { job: JobSummary; linkState?: NavState }) {
   const SourceIcon = job.source === 'pdf' ? FileText : Type
   return (
     <Link
       to={`/jobs/${job.id}`}
+      state={linkState}
       className="group block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <Card className="flex h-full flex-col gap-4 p-5 transition-colors group-hover:border-primary/40">
+      <Card className="flex h-full flex-col gap-4 p-4 transition-colors group-hover:border-primary/40 sm:p-5">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <h2 className="line-clamp-2 leading-snug font-semibold">{job.title}</h2>
@@ -34,7 +36,9 @@ export function JobCard({ job }: { job: JobSummary }) {
               {job.source === 'pdf' ? 'PDF' : 'Pasted text'} · Added {formatDate(job.created_at)}
             </p>
           </div>
-          {job.best_score !== null && <ScoreRing score={job.best_score} size="sm" />}
+          {job.best_score !== null && (
+            <ScoreRing score={job.best_score} verdict={job.best_verdict} size="sm" />
+          )}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
           <JobStatusBadge status={job.status} />

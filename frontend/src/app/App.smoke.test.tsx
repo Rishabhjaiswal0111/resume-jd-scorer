@@ -64,6 +64,7 @@ describe('app shell', () => {
             filename: 'jd.pdf',
             counts: { total: 4, scored: 4, in_progress: 0, failed: 0, strong: 2 },
             best_score: '97',
+            best_verdict: 'Strong fit',
             created_at: '2026-11-19T08:00:00Z',
           },
         ],

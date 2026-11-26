@@ -67,6 +67,8 @@ log = get_logger(__name__)
 SUPPORTED_PROVIDERS = ("anthropic", "openrouter", "manual")
 _API_KEY_SETTING = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 _MAX_RETRY_AFTER_SECONDS = 30.0
+# Manual answers: polls (0.25 s apart) to wait for the file to stop growing.
+_MANUAL_SETTLE_POLLS = 20
 # JSON-schema keywords not reliably supported by strict structured-output providers.
 # Constraints are still enforced by Pydantic after the response arrives.
 _UNSUPPORTED_SCHEMA_KEYS = frozenset(
@@ -121,12 +123,15 @@ class _Attempt:
 
 
 def _strip_code_fence(text: str) -> str:
-    stripped = text.strip()
-    if stripped.startswith("```"):
-        stripped = stripped.split("\n", 1)[1] if "\n" in stripped else ""
-        if stripped.rstrip().endswith("```"):
-            stripped = stripped.rstrip()[:-3]
-    return stripped.strip()
+    """The JSON object in an answer: drops a BOM, ```json fences and prose around it
+    ("Here is the JSON: {...} Done."), which manual answers and some providers add. Every
+    output schema is an object, so the outermost {...} is the answer; anything else is
+    returned as is and fails validation (=> repair)."""
+    stripped = text.strip().lstrip("\ufeff").strip()
+    start, end = stripped.find("{"), stripped.rfind("}")
+    if start == -1 or end < start:
+        return stripped
+    return stripped[start : end + 1]
 
 
 def _usage_from(body: dict[str, Any]) -> Usage | None:
@@ -381,21 +386,23 @@ class LLMClient:
                 "```",
             ]
             stem.with_suffix(".request.md").write_text("\n".join(parts), encoding="utf-8")
+        pending = LLMResponsePendingError(
+            f"Waiting for an answer: write {answer_path}",
+            details={
+                "request": str(stem.with_suffix(".request.md")),
+                "answer": str(answer_path),
+                "purpose": ctx["purpose"],  # jd_parse | evaluate | repair: the UI names the step
+            },
+        )
         if not await self._wait_for(answer_path):
-            raise LLMResponsePendingError(
-                f"Waiting for an answer: write {answer_path}",
-                details={
-                    "request": str(stem.with_suffix(".request.md")),
-                    "answer": str(answer_path),
-                    "purpose": ctx[
-                        "purpose"
-                    ],  # jd_parse | evaluate | repair: the UI names the step
-                },
-            )
+            raise pending
 
         call_id = Ledger.new_id()
         request_key, response_key = f"llm/{call_id}/request.json", f"llm/{call_id}/response.json"
-        raw_text = answer_path.read_text(encoding="utf-8")
+        try:
+            raw_text = answer_path.read_text(encoding="utf-8")
+        except FileNotFoundError:  # removed after it appeared: still waiting for one
+            raise pending from None
         # The "model" here is a person / session: its latency is from the prompt being
         # written to the answer file appearing, even if an earlier request wrote the prompt.
         request_path = stem.with_suffix(".request.md")
@@ -435,13 +442,25 @@ class LLMClient:
         )
 
     async def _wait_for(self, path: Path) -> bool:
-        """Poll for a manual answer file for up to manual_llm_wait_seconds."""
+        """Poll for a manual answer file for up to manual_llm_wait_seconds, then until it
+        stops growing: the file appears as soon as a writer opens it, and reading it
+        mid-write gave truncated JSON => LLM_INVALID_OUTPUT => a needless repair prompt."""
         waited = 0.0
         while not await asyncio.to_thread(path.exists):
             if waited >= self._settings.manual_llm_wait_seconds:
                 return False
             await self._sleep(0.5)
             waited += 0.5
+        size = -1
+        for _ in range(_MANUAL_SETTLE_POLLS):
+            try:
+                current = (await asyncio.to_thread(path.stat)).st_size
+            except FileNotFoundError:  # removed or replaced meanwhile: still pending
+                return False
+            if current == size and current > 0:
+                break
+            size = current
+            await self._sleep(0.25)
         return True
 
     async def _try_cache[T: BaseModel](

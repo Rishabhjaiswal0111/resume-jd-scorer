@@ -94,6 +94,7 @@ async def seed(
         name="Demo Recruiter",
         password=settings.demo_password.get_secret_value(),
         is_demo=True,
+        role="admin",  # the demo shows every feature, including the admin-only company list
     )
 
     paths = {
