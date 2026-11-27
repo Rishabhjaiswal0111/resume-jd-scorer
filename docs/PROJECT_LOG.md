@@ -39,7 +39,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 
 ## Timeline (newest first)
 
-### 2026-11-27 · Resumes per job, candidate identity, actionable analytics, demo candidates, better videos (uncommitted)
+### 2026-11-27 · Resumes per job, candidate identity, actionable analytics, demo candidates, better videos (`447175f`)
 - **What:**
   - **Resumes:** each candidate keeps several resumes, one of them the default, and picks which resume to check each job with (or uploads one just for that job). Checking again re-scores the same application.
   - **Identity:** sign-up asks for the degree / programme. The team sees the account's name, email and programme everywhere a candidate appears.
@@ -70,7 +70,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Video language is inferred from text when YouTube doesn't state it.
   - The earlier `live-*@students.example.com` test accounts are still in the dev database.
 
-### 2026-11-26 · Three roles: admin, recruiter, candidate; prep controls before candidates see it (uncommitted)
+### 2026-11-26 · Three roles: admin, recruiter, candidate; prep controls before candidates see it (`447175f`)
 - **What:**
   - **Candidate accounts:** sign up at `/signup`, then see only published jobs (`/my/jobs`). They upload a resume, check their match against a job (score, strengths, gaps, each requirement in plain words), and open the job's interview prep. Every team page and API answers them 403; `/me/*` answers the team 403.
   - **Admin-only gathering:** starting an openings search (`POST /openings/sync`, the Refresh button) is admin-only. Recruiters see everything else and publish.
@@ -94,13 +94,13 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Recruiters can't add their own links to a pack; editing is hide, block and sections.
   - The recruiter's list names an applicant from their resume, not their account name.
 
-### 2026-11-26 · All 76 openings companies switched on (uncommitted)
+### 2026-11-26 · All 76 openings companies switched on (`447175f`)
 - **What:** Ameriprise, Tide, Grab, Mindtickle, Druva and HackerRank are now on, both in `companies.toml` and in the live `opening_companies` rows. All 76 companies are now on.
 - **Why:** they had been shipped `enabled = false` with no reason recorded, and they had never been fetched. When checked, every one of them answered and had India openings.
 - **Checked:** a full `make openings` run: 76 of 76 companies, 0 failed, 1,951 openings (172 new). Results for the six: Ameriprise 12 found, Grab 5, Tide 4, HackerRank 1, Mindtickle 1, Druva 0 (it has 10 India jobs, none posted in the last 7 days).
 - **Follow-up:** if a company is ever turned off, write the reason in its notes.
 
-### 2026-11-26 · Every outside call traceable; YouTube data re-checked within 30 days (uncommitted)
+### 2026-11-26 · Every outside call traceable; YouTube data re-checked within 30 days (`447175f`)
 - **What:**
   - **`api_calls`:** one row per request to an outside service: service, operation, outcome (e.g. `quotaExceeded`), duration, YouTube units. Each row also records who and why: trigger, user, job, prep gathering. Model calls (`llm_calls`) gain the same who and why. The API key is never stored.
   - **`make api-calls`:** the report, filterable by service, user, job and trigger. It includes YouTube quota today (Pacific day) and a "Not attributed" check.
