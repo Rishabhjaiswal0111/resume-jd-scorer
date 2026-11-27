@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from app.core.call_context import CallContext, calls_for, set_context
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
@@ -141,7 +142,8 @@ async def _prices_sync(args: argparse.Namespace) -> int:
     if provider == "anthropic":
         published = price_service.anthropic_price(provider_model)
     elif provider == "openrouter":
-        published = await price_service.fetch_openrouter_price(settings, provider_model)
+        with calls_for("price_lookup"):
+            published = await price_service.fetch_openrouter_price(settings, provider_model)
     else:
         print(f"No price source for provider {provider!r}")
         return 2
@@ -182,11 +184,65 @@ async def _demo(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _demo_candidates(args: argparse.Namespace) -> int:
+    from app.services import demo_candidates
+
+    settings = get_settings()
+    async with get_sessionmaker()() as session:
+        summary = await demo_candidates.seed(session, get_storage(), settings)
+    print(
+        f"{summary.accounts} demo candidate accounts (password "
+        f"{settings.demo_password.get_secret_value()}, emails @{demo_candidates.EMAIL_DOMAIN}), "
+        f"{summary.applications} matches checked, activity added to {summary.activity_added}."
+    )
+    for line in summary.waiting:
+        print(f"  waiting: {line}")
+    if summary.waiting:
+        print("  Run `make demo-candidates` again once the API has finished; it adds the rest.")
+    return 0
+
+
 async def _timings(args: argparse.Namespace) -> int:
     from app.services import timing_report
 
     async with get_sessionmaker()() as session:
         print(timing_report.render(await timing_report.build(session, args.days), args.days))
+    return 0
+
+
+async def _api_calls(args: argparse.Namespace) -> int:
+    from app.services import api_calls_report as report
+
+    filters = report.Filters(
+        days=args.days,
+        service=args.service or None,
+        user=args.user or None,
+        job=UUID(args.job) if args.job else None,
+        trigger=args.trigger or None,
+        latest=args.latest,
+    )
+    async with get_sessionmaker()() as session:
+        print(report.render(await report.build(session, get_settings(), filters), filters))
+    return 0
+
+
+async def _prep_recheck(_: argparse.Namespace) -> int:
+    """Run the 30-day YouTube re-check now (the API's worker also runs it hourly)."""
+    from app.services.prep_recheck import VideoRecheck
+    from app.services.prep_service import PrepGatherer
+
+    settings = get_settings()
+    gatherer = PrepGatherer(settings, get_sessionmaker())
+    try:
+        recheck = VideoRecheck(settings, get_sessionmaker(), gatherer.http, gatherer.youtube_key)
+        done = await recheck.housekeeping()
+        print("expired / scrubbed:", ", ".join(f"{k} {v}" for k, v in done.items()))
+        rechecked = 0
+        while await recheck.run_due():
+            rechecked += 1
+        print(f"gatherings re-checked with YouTube: {rechecked}")
+    finally:
+        await gatherer.aclose()
     return 0
 
 
@@ -337,10 +393,29 @@ def build_parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="create or refresh the demo account and its data")
     demo.add_argument("--reset", action="store_true", help="delete the demo data first")
     demo.set_defaults(handler=_demo)
+    demo_cands = sub.add_parser(
+        "demo-candidates", help="12 demo candidate accounts on 3 jobs, with prep activity"
+    )
+    demo_cands.set_defaults(handler=_demo_candidates)
 
     timings = sub.add_parser("timings", help="how long each stage takes (from stored data)")
     timings.add_argument("--days", type=int, default=30)
     timings.set_defaults(handler=_timings)
+
+    calls = sub.add_parser(
+        "api-calls", help="outside calls (YouTube, news, careers sites, LLM): who and why"
+    )
+    calls.add_argument("--days", type=int, default=7)
+    calls.add_argument("--service", default=None, help="youtube, google_news, wikimedia, ...")
+    calls.add_argument("--user", default=None, help="a user's email")
+    calls.add_argument("--job", default=None, help="a job id")
+    calls.add_argument("--trigger", default=None, help="refresh, recheck, jd_ready, ...")
+    calls.add_argument("--latest", type=int, default=25, help="how many recent requests")
+    calls.set_defaults(handler=_api_calls)
+
+    sub.add_parser(
+        "prep-recheck", help="re-check stored YouTube videos now (30-day rule, ADR-0011)"
+    ).set_defaults(handler=_prep_recheck)
 
     openings = sub.add_parser("openings", help="job openings from careers sites")
     openings_sub = openings.add_subparsers(dest="openings_command", required=True)
@@ -380,6 +455,9 @@ def build_parser() -> argparse.ArgumentParser:
 async def _main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
     settings = get_settings()
+    # Outside calls a command makes are recorded as this command's (ADR-0011).
+    words = [a for a in argv if not a.startswith("-")][:2]
+    set_context(CallContext(trigger="cli", origin="cli:" + " ".join(words)))
     configure_logging(settings.log_level, settings.log_json)
     try:
         code: int = await args.handler(args)

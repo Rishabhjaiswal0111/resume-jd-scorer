@@ -45,7 +45,7 @@ async def test_unsafe_off_topic_and_unverifiable_videos_never_show(env: Env) -> 
         FakeWeb.bad_videos = False
     shown = {i["url"][-10:] for i in all_items(pack)}
     assert not shown & set(FakeWeb.BAD)  # ranked first by YouTube, still none shown
-    assert len(pack["role_videos"]) == 3 and all(len(t["videos"]) == 3 for t in pack["topics"])
+    assert len(pack["role_videos"]) == 6 and all(len(t["videos"]) == 3 for t in pack["topics"])
     # Every drop is recorded with its reason (audit trail).
     async with env.db.sessionmaker() as session:
         rows = (
@@ -58,13 +58,14 @@ async def test_unsafe_off_topic_and_unverifiable_videos_never_show(env: Env) -> 
             )
         ).all()
     reasons = dict(rows)
+    # Once per YouTube search (role, 3 skills, HR round, company interview).
     assert reasons == {
-        "age_restricted": 4,
-        "category_10": 4,
-        "blocked_word:sexy": 4,
-        "few_views": 4,
-        "off_topic": 4,
-        "too_short": 4,  # the fake's Short
+        "age_restricted": 6,
+        "category_10": 6,
+        "blocked_word:sexy": 6,
+        "few_views": 6,
+        "off_topic": 6,
+        "too_short": 6,  # the fake's Short
     }
     # News headlines are checked too: "Fans react ..." never shows (relevance rule).
     assert all("Fans react" not in i["title"] for i in all_items(pack))

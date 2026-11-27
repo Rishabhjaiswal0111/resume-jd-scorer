@@ -149,6 +149,21 @@ async def unhide_prep_item(
     return await prep_service.job_pack(session, settings, job)
 
 
+@router.post("/{job_id}/prep/blocked", response_model=PrepPack)
+async def block_prep_item(
+    job_id: UUID,
+    body: PrepItemRef,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PrepPack:
+    """Block a video / article for good: never shown in any job's pack again, for any
+    account, also when a later gathering finds it. Lifted from /prep/blocked."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await prep_service.block(session, user, job, body.url)
+    return await prep_service.job_pack(session, settings, job)
+
+
 @router.delete("/{job_id}", status_code=204)
 async def delete_job(
     job_id: UUID, user: User = Depends(current_user), session: AsyncSession = Depends(get_session)

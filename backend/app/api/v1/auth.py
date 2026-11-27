@@ -9,7 +9,8 @@ from app.core.errors import NotFoundError
 from app.db.models import User
 from app.db.session import get_session
 from app.schemas.auth import DemoInfo, LoginRequest, UserView
-from app.services import auth_service
+from app.schemas.me import SignupRequest
+from app.services import applicant_service, auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -38,6 +39,21 @@ async def login(
         path="/",
     )
     return _view(new.user)
+
+
+@router.post("/signup", response_model=UserView, status_code=201)
+async def signup(
+    body: SignupRequest,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> UserView:
+    """A candidate account, signed in at once. Team accounts are never made here.
+    409 EMAIL_TAKEN when the email has an account."""
+    await applicant_service.signup(session, body)
+    return await login(
+        LoginRequest(email=body.email, password=body.password), response, session, settings
+    )
 
 
 @router.post("/logout", status_code=204)

@@ -11,6 +11,8 @@ export type CompanyProfile = components['schemas']['CompanyProfileView']
 export type CompanyFigure = components['schemas']['CompanyFigure']
 export type ItemReport = components['schemas']['ItemReport']
 export type PrepReview = components['schemas']['PrepReview']
+export type BlockedItem = components['schemas']['BlockedItem']
+export type PrepSection = PrepPack['hidden_sections'][number]
 type JobDetail = components['schemas']['JobDetail']
 /** What the material views need: the recruiter's PrepPack and the candidate portal's
  *  pack both have it (the portal's has no recruiter-only fields). */
@@ -58,6 +60,8 @@ export function useUpdateCompany(jobId: string) {
       company?: string
       company_profile_hidden?: boolean
       prep_review_required?: boolean
+      prep_shown?: boolean
+      prep_hidden_sections?: PrepSection[]
     }) =>
       apiFetch<JobDetail>(`/jobs/${jobId}`, {
         method: 'PATCH',
@@ -104,4 +108,44 @@ export function useUnhideItem(jobId: string) {
       method: 'DELETE',
     }),
   )
+}
+
+const BLOCKED_KEY = ['prep', 'blocked'] as const
+
+/** Block a video / article for good: no job's pack shows it again, for any account. */
+export function useBlockItem(jobId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (url: string) =>
+      apiFetch<PrepPack>(`/jobs/${jobId}/prep/blocked`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      }),
+    onSuccess: (pack) => {
+      queryClient.setQueryData(queryKeys.jobPrep(jobId), pack)
+      void queryClient.invalidateQueries({ queryKey: BLOCKED_KEY })
+    },
+  })
+}
+
+/** Every blocked link (shared by the whole team). */
+export function useBlocked(enabled = true) {
+  return useQuery({
+    queryKey: BLOCKED_KEY,
+    queryFn: () => apiFetch<BlockedItem[]>('/prep/blocked'),
+    enabled,
+  })
+}
+
+export function useUnblock() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (url: string) =>
+      apiFetch<null>(`/prep/blocked?${new URLSearchParams({ url })}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: BLOCKED_KEY })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
+    },
+  })
 }

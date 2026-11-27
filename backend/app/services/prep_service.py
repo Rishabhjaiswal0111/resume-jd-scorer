@@ -18,6 +18,11 @@ Rules (docs/adr/0008):
   it; only a changed JD (new searches) or the recruiter's Refresh asks again. A Refresh
   whose search fails (quota, 429) keeps the stored result rather than losing it.
 - Every gathering stores its timings (news_ms, yt_search_ms, yt_videos_ms, total_ms).
+- Every outside request is an `api_calls` row with who and why (ADR-0011): a gathering
+  records its trigger (jd_ready, refresh, company_changed) and the user it ran for.
+- Stored YouTube data is kept at most VIDEO_KEEP_DAYS unless refreshed (YouTube's policy,
+  ADR-0011): app/services/prep_recheck.py renews it with videos.list (no search); older
+  rows are never shown, reused or kept.
 """
 
 import asyncio
@@ -33,13 +38,18 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.call_context import calls_for, current
 from app.core.config import Settings
 from app.core.errors import NotFoundError, PrepRefreshTooSoonError, ValidationFailedError
+from app.core.http_trace import traced_client
 from app.core.logging import get_logger
 from app.core.timing import Timings, elapsed_ms
 from app.db.models import (
+    PREP_CONTROL_SECTIONS,
+    ApiCall,
     CompanyProfile,
     Job,
+    PrepBlockedItem,
     PrepFetch,
     PrepHiddenItem,
     PrepReport,
@@ -48,10 +58,11 @@ from app.db.models import (
     User,
 )
 from app.prep.company import CompanyFacts, Wikimedia, company_key
-from app.prep.content import RULES_VERSION, unsafe_reason, video_reason
+from app.prep.content import RULES_VERSION, quality, unsafe_reason, video_reason
 from app.prep.providers import Found, GoogleNews, ProviderError, YouTube
 from app.prep.queries import PrepQuery, build_queries
 from app.schemas.prep import (
+    BlockedItem,
     CompanyFigure,
     CompanyProfileView,
     ItemReport,
@@ -72,6 +83,9 @@ MAX_DROPPED_LOGGED = 25  # per search, in prep_fetches.searches[].dropped
 MAX_NEWS = 12
 YOUTUBE_CONCURRENCY = 3
 ACTIVE = ("queued", "fetching")
+# YouTube API data may be stored at most 30 days unless refreshed (Developer Policies
+# III.E.4, read 2026-11-26). Older video rows are not shown, not reused, and deleted.
+VIDEO_KEEP_DAYS = 30
 # A YouTube error after which further searches in the same fetch are pointless.
 _YOUTUBE_STOP = {"not_configured", "quota_exceeded", "bad_key"}
 
@@ -89,6 +103,8 @@ NOTE_TEXT = {
     "wikimedia:rate_limited": "Wikipedia / Wikidata asked us to slow down; the company "
     "profile will be added on the next refresh.",
     "youtube:budget": "Today's YouTube search allowance is used up; refresh tomorrow for videos.",
+    "youtube:details_quota_exceeded": "YouTube found videos but refused to let us check them "
+    "(its 'Queries per day' quota), so none are shown. Refresh once the quota allows.",
     "youtube:kept_previous": "YouTube couldn't be searched just now (e.g. the daily quota "
     "is used up), so the videos found before are shown.",
     "google_news:kept_previous": "Google News couldn't be searched just now, so the news "
@@ -116,6 +132,8 @@ async def queue_fetch(
     *,
     inputs_changed: bool = False,
     fresh: bool = False,
+    trigger: str,
+    requested_by: UUID | None = None,
 ) -> bool:
     """Queue a gathering for the job unless one is already waiting (or running). The caller
     commits. False when prep packs are switched off or one is already queued.
@@ -124,7 +142,9 @@ async def queue_fetch(
     searches. Everything else reuses them, so it spends no new credits on known searches.
 
     `inputs_changed` (a new company): a gathering that is already running read the old
-    company, so a new one is queued behind it; the newest one is what the page shows."""
+    company, so a new one is queued behind it; the newest one is what the page shows.
+
+    `trigger` / `requested_by`: why and for whom, recorded on every call it makes."""
     if not settings.prep_enabled:
         return False
     latest = await latest_fetch(session, job_id)
@@ -133,8 +153,18 @@ async def queue_fetch(
     ):
         if fresh and latest.status == "queued":
             latest.fresh = True
+            latest.trigger, latest.requested_by = trigger, requested_by
         return False
-    session.add(PrepFetch(job_id=job_id, status="queued", notes=[], fresh=fresh))
+    session.add(
+        PrepFetch(
+            job_id=job_id,
+            status="queued",
+            notes=[],
+            fresh=fresh,
+            trigger=trigger,
+            requested_by=requested_by,
+        )
+    )
     await session.flush()
     return True
 
@@ -152,7 +182,8 @@ async def on_job_ready(
             industry=func.coalesce(Job.industry, rubric.industry),
         )
     )
-    await queue_fetch(session, settings, job_id)
+    owner = (await session.execute(select(Job.owner_id).where(Job.id == job_id))).scalar()
+    await queue_fetch(session, settings, job_id, trigger="jd_ready", requested_by=owner)
 
 
 async def refresh(session: AsyncSession, settings: Settings, job: Job) -> None:
@@ -169,7 +200,14 @@ async def refresh(session: AsyncSession, settings: Settings, job: Job) -> None:
                 details={"next_refresh_at": ready_at.isoformat()},
             )
     _require_ready(job)
-    await queue_fetch(session, settings, job.id, fresh=True)
+    await queue_fetch(
+        session,
+        settings,
+        job.id,
+        fresh=True,
+        trigger="refresh",
+        requested_by=current().user_id or job.owner_id,
+    )
     await session.commit()
 
 
@@ -199,11 +237,22 @@ async def update_company(
         if changed:
             job.company_profile_hidden = False  # a new company: show its profile
             if job.status == "ready":
-                await queue_fetch(session, settings, job.id, inputs_changed=True)
+                await queue_fetch(
+                    session,
+                    settings,
+                    job.id,
+                    inputs_changed=True,
+                    trigger="company_changed",
+                    requested_by=current().user_id or job.owner_id,
+                )
     if "company_profile_hidden" in sent and body.company_profile_hidden is not None:
         job.company_profile_hidden = body.company_profile_hidden  # explicit wins
     if "prep_review_required" in sent and body.prep_review_required is not None:
         job.prep_review_required = body.prep_review_required
+    if "prep_shown" in sent and body.prep_shown is not None:
+        job.prep_shown = body.prep_shown
+    if "prep_hidden_sections" in sent and body.prep_hidden_sections is not None:
+        job.prep_hidden_sections = sorted(set(body.prep_hidden_sections))
     await session.commit()
 
 
@@ -218,13 +267,16 @@ def _require_ready(job: Job) -> None:
 def visible(rows: list[PrepResource]) -> list[PrepResource]:
     """What a pack shows, from every search's stored results (in rank order): a URL found
     by two searches appears once (the first, more specific section wins) and news stops
-    at MAX_NEWS items."""
+    at MAX_NEWS items. A video YouTube hasn't confirmed for VIDEO_KEEP_DAYS is left out."""
     seen: set[str] = set()
     news = 0
     out: list[PrepResource] = []
+    expired = datetime.now(UTC) - timedelta(days=VIDEO_KEEP_DAYS)
     for row in sorted(rows, key=lambda r: r.rank):
         if row.url in seen:
             continue
+        if row.provider == "youtube" and row.checked_at is not None and row.checked_at < expired:
+            continue  # not re-checked in time (ADR-0011): never shown
         if row.kind == "news":
             if news >= MAX_NEWS:
                 continue
@@ -326,6 +378,7 @@ class PackContent:
     role_videos: list[PrepItem]
     topics: list[PrepTopic]
     hidden: list[PrepItem]
+    blocked: list[PrepItem] = field(default_factory=list)
 
 
 async def _latest_ready(session: AsyncSession, job_id: UUID) -> PrepFetch | None:
@@ -348,8 +401,17 @@ async def hidden_urls(session: AsyncSession, job_id: UUID) -> set[str]:
     return set((await session.execute(stmt)).scalars())
 
 
+async def blocked_urls(session: AsyncSession) -> set[str]:
+    """Blocked for every job (PrepBlockedItem). Small: a team blocks a handful of links."""
+    return set((await session.execute(select(PrepBlockedItem.url))).scalars())
+
+
 async def _content(
-    session: AsyncSession, job: Job, fetch: PrepFetch | None, hidden: set[str]
+    session: AsyncSession,
+    job: Job,
+    fetch: PrepFetch | None,
+    hidden: set[str],
+    blocked: set[str] | None = None,
 ) -> PackContent:
     rows: list[PrepResource] = []
     if fetch is not None:
@@ -362,8 +424,14 @@ async def _content(
                 )
             ).scalars()
         )
-    shown = visible([r for r in rows if r.url not in hidden])
-    removed = visible([r for r in rows if r.url in hidden])
+    blocked = blocked or set()
+    # Blocked items are dropped before `visible`, so the next result of the same search
+    # takes their place (news is capped at MAX_NEWS) and a later gathering can't bring
+    # them back.
+    allowed = [r for r in rows if r.url not in blocked]
+    shown = visible([r for r in allowed if r.url not in hidden])
+    removed = visible([r for r in allowed if r.url in hidden])
+    banned = visible([r for r in rows if r.url in blocked])
     company_updates: dict[str, PrepTopic] = {}
     by_topic: dict[str, PrepTopic] = {}
     for row in shown:
@@ -385,6 +453,19 @@ async def _content(
         role_videos=[_item(r) for r in shown if r.section == "role"],
         topics=list(by_topic.values()),
         hidden=[_item(r) for r in removed],
+        blocked=[_item(r) for r in banned],
+    )
+
+
+def _only_sections(content: PackContent, hidden_sections: list[str]) -> PackContent:
+    """Drop the sections the recruiter switched off for candidates."""
+    off = set(hidden_sections)
+    return replace(
+        content,
+        company_profile=None if "company" in off else content.company_profile,
+        company_updates=[] if "updates" in off else content.company_updates,
+        role_videos=[] if "role" in off else content.role_videos,
+        topics=[] if "skill" in off else content.topics,
     )
 
 
@@ -392,9 +473,19 @@ async def candidate_content(
     session: AsyncSession, job: Job, also_hide: set[str] | None = None
 ) -> PackContent:
     """What candidates may see: the approved gathering when review is on (nothing until
-    one is approved), else the newest; never what the recruiter hid, nor `also_hide`
-    (what this candidate reported)."""
+    one is approved), else the newest; never what the recruiter hid or blocked, a section
+    they switched off, nor `also_hide` (what this candidate reported). Nothing at all when
+    the recruiter turned prep off for the job."""
     fetch: PrepFetch | None
+    if not job.prep_shown:
+        return PackContent(
+            fetch=None,
+            company_profile=None,
+            company_updates=[],
+            role_videos=[],
+            topics=[],
+            hidden=[],
+        )
     if job.prep_review_required:
         fetch = (
             await session.get(PrepFetch, job.prep_approved_fetch_id)
@@ -406,7 +497,8 @@ async def candidate_content(
     else:
         fetch = await _latest_ready(session, job.id)
     hidden = await hidden_urls(session, job.id) | (also_hide or set())
-    return await _content(session, job, fetch, hidden)
+    content = await _content(session, job, fetch, hidden, await blocked_urls(session))
+    return _only_sections(content, job.prep_hidden_sections or [])
 
 
 def _review(job: Job, shown: PrepFetch | None) -> PrepReview:
@@ -463,7 +555,8 @@ async def job_pack(session: AsyncSession, settings: Settings, job: Job) -> PrepP
     if latest is not None and latest.status != "ready":
         shown = await _latest_ready(session, job.id)
     hidden = await hidden_urls(session, job.id)
-    content = await _content(session, job, shown, hidden)
+    blocked = await blocked_urls(session)
+    content = await _content(session, job, shown, hidden, blocked)
     next_refresh = refresh_after(latest, settings) if latest is not None else None
     notes_source = shown if shown is not None else latest
     return PrepPack(
@@ -481,7 +574,10 @@ async def job_pack(session: AsyncSession, settings: Settings, job: Job) -> PrepP
         error_message=latest.error_message if latest is not None else None,
         review=_review(job, shown),
         hidden=content.hidden,
-        reports=await _reports(session, job.id, hidden),
+        blocked=content.blocked,
+        reports=await _reports(session, job.id, hidden | blocked),
+        shown=job.prep_shown,
+        hidden_sections=[s for s in PREP_CONTROL_SECTIONS if s in (job.prep_hidden_sections or [])],
     )
 
 
@@ -528,6 +624,47 @@ async def unhide(session: AsyncSession, job: Job, url: str) -> None:
     await session.commit()
 
 
+async def block(session: AsyncSession, user: User, job: Job, url: str) -> None:
+    """Never show this video / article again, in any job's pack (blacklist)."""
+    item = await _resource(session, job.id, url)
+    await session.execute(
+        pg_insert(PrepBlockedItem)
+        .values(url=item.url, title=item.title, kind=item.kind, blocked_by=user.id, job_id=job.id)
+        .on_conflict_do_nothing(constraint="uq_prep_blocked_items_url")
+    )
+    await session.commit()
+    log.info("prep_item_blocked", job_id=str(job.id), kind=item.kind)
+
+
+async def unblock(session: AsyncSession, url: str) -> None:
+    result = await session.execute(delete(PrepBlockedItem).where(PrepBlockedItem.url == url))
+    await session.commit()
+    if not getattr(result, "rowcount", 0):
+        raise NotFoundError("That link isn't blocked")
+
+
+async def list_blocked(session: AsyncSession) -> list[BlockedItem]:
+    rows = (
+        await session.execute(
+            select(PrepBlockedItem, User.name, Job.title)
+            .outerjoin(User, User.id == PrepBlockedItem.blocked_by)
+            .outerjoin(Job, Job.id == PrepBlockedItem.job_id)
+            .order_by(PrepBlockedItem.created_at.desc())
+        )
+    ).all()
+    return [
+        BlockedItem(
+            url=b.url,
+            title=b.title,
+            kind=b.kind,
+            blocked_at=b.created_at,
+            blocked_by=name,
+            job_title=title,
+        )
+        for b, name, title in rows
+    ]
+
+
 # ---------------------------------------------------------------------- gathering
 
 
@@ -555,13 +692,17 @@ class PrepGatherer:
         self,
         settings: Settings,
         sessionmaker: async_sessionmaker[AsyncSession],
-        http: httpx.AsyncClient | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
         wikimedia_gap_seconds: float | None = None,
     ) -> None:
         self._settings = settings
         self._sessionmaker = sessionmaker
-        self._http = http or httpx.AsyncClient(
-            timeout=settings.prep_http_timeout_seconds, follow_redirects=False
+        # Every request is recorded with who and why (api_calls); tests pass a fake transport.
+        self._http = traced_client(
+            transport=transport,
+            sessionmaker=sessionmaker,
+            timeout=settings.prep_http_timeout_seconds,
+            follow_redirects=False,
         )
         key = settings.youtube_api_key.get_secret_value() if settings.youtube_api_key else None
         self._news = GoogleNews(self._http)
@@ -572,6 +713,14 @@ class PrepGatherer:
 
     async def aclose(self) -> None:
         await self._http.aclose()
+
+    @property
+    def http(self) -> httpx.AsyncClient:
+        return self._http
+
+    @property
+    def youtube_key(self) -> str | None:
+        return self._youtube_key
 
     async def _context(self, fetch_id: UUID) -> tuple[PrepFetch, Job, Rubric] | None:
         async with self._sessionmaker() as session:
@@ -616,6 +765,14 @@ class PrepGatherer:
                              AND s->'error' = 'null'::jsonb
                              AND s->>'rules' = :rules
                              AND (s->>'searched_at')::timestamptz > :since
+                             -- complete: no row deleted since (expired, failed a re-check)
+                             AND (s->>'count')::int = (
+                               SELECT count(*) FROM prep_resources r
+                               WHERE r.fetch_id = f.id AND r.query = :query)
+                             AND NOT EXISTS (
+                               SELECT 1 FROM prep_resources r
+                               WHERE r.fetch_id = f.id AND r.provider = 'youtube'
+                                 AND r.query = :query AND r.checked_at < :expired)
                            ORDER BY (s->>'searched_at')::timestamptz DESC LIMIT 1"""
                     ),
                     {
@@ -624,6 +781,7 @@ class PrepGatherer:
                         "query": query.query,
                         "since": since,
                         "rules": str(RULES_VERSION),
+                        "expired": datetime.now(UTC) - timedelta(days=VIDEO_KEEP_DAYS),
                     },
                 )
             ).one_or_none()
@@ -654,6 +812,7 @@ class PrepGatherer:
                 thumbnail_url=r.thumbnail_url,
                 duration_seconds=r.duration_seconds,
                 view_count=r.view_count,
+                checked_at=r.checked_at,  # reuse never makes the data look fresher
             )
             for r in rows
         ]
@@ -764,7 +923,10 @@ class PrepGatherer:
         if searched:
             try:
                 with timings.step("yt_videos_ms"):
-                    detailed = {f.url: f for f in await youtube.details(searched)}
+                    checked = await youtube.details(searched)
+                    # Channel size (one more unit): unknown when YouTube refuses it.
+                    checked = await youtube.channels(checked)
+                    detailed = {f.url: f for f in checked}
             except ProviderError as error:
                 # Without YouTube's facts (age rating, category, ...) a video can't be
                 # checked, so none is shown: certain or nothing.
@@ -806,7 +968,12 @@ class PrepGatherer:
                         _drop(outcome, video.title, video.url, reason)
                     else:
                         kept.append(video)
-                outcome.found = kept[:PER_QUERY]
+                # Best first (reach, channel, length, age), YouTube's order as tiebreak.
+                ranked = sorted(
+                    enumerate(kept),
+                    key=lambda iv: -quality(iv[1].facts, iv[1].published_at, iv[0]),
+                )
+                outcome.found = [v for _, v in ranked][:PER_QUERY]
         return outcomes
 
     async def _searches_left_today(self) -> int:
@@ -818,11 +985,14 @@ class PrepGatherer:
             .astimezone(UTC)
         )
         async with self._sessionmaker() as session:
+            # Every search.list request, whatever made it (api_calls: ADR-0011).
             used = (
                 await session.execute(
-                    select(
-                        func.coalesce(func.sum(PrepFetch.timings["yt_searches"].as_integer()), 0)
-                    ).where(PrepFetch.created_at >= day_start)
+                    select(func.count()).where(
+                        ApiCall.service == "youtube",
+                        ApiCall.operation == "search.list",
+                        ApiCall.created_at >= day_start,
+                    )
                 )
             ).scalar_one()
             await session.commit()
@@ -881,11 +1051,23 @@ class PrepGatherer:
         return row.id if row.status == "found" else None
 
     async def gather(self, fetch_id: UUID) -> None:
-        timings = Timings()
         context = await self._context(fetch_id)
         if context is None:
             return
         fetch, job, rubric = context
+        # Every request below is recorded as this gathering's, for whoever asked for it.
+        with calls_for(
+            fetch.trigger or "unknown",
+            user_id=fetch.requested_by,
+            job_id=job.id,
+            prep_fetch_id=fetch_id,
+            origin="worker",
+        ):
+            await self._gather(fetch, job, rubric)
+
+    async def _gather(self, fetch: PrepFetch, job: Job, rubric: Rubric) -> None:
+        timings = Timings()
+        fetch_id = fetch.id
         fresh = fetch.fresh
         timings.note("fresh", fresh)
         queries = build_queries(
@@ -1003,6 +1185,7 @@ class PrepGatherer:
                         duration_seconds=item.duration_seconds,
                         view_count=item.view_count,
                         rank=len(rows),  # position in the whole pack: topic order kept
+                        **({"checked_at": item.checked_at} if item.checked_at else {}),
                     )
                 )
         return rows

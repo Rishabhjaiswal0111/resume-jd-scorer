@@ -1,24 +1,34 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.deps import staff_user
 from app.api.v1 import (
+    analytics,
     auth,
     candidates,
     health,
     jobs,
+    me,
     opening_companies,
     openings,
     portal,
+    prep,
     runs,
 )
 
 router = APIRouter(prefix="/api/v1")
+# Team-only routers: a candidate's account is refused before any handler runs, so a new
+# endpoint here can't leak to candidates by forgetting a check.
+STAFF = [Depends(staff_user)]
 router.include_router(health.router)
 router.include_router(auth.router)
-router.include_router(jobs.router)
-router.include_router(candidates.router)
-router.include_router(runs.router)
+router.include_router(jobs.router, dependencies=STAFF)
+router.include_router(candidates.router, dependencies=STAFF)
+router.include_router(runs.router, dependencies=STAFF)
+router.include_router(prep.router, dependencies=STAFF)
+router.include_router(analytics.router, dependencies=STAFF)
 router.include_router(portal.router)
+router.include_router(me.router)
 # Before openings.router: /openings/companies must not be read as /openings/{opening_id}.
-router.include_router(opening_companies.router)
-router.include_router(openings.router)
+router.include_router(opening_companies.router, dependencies=STAFF)
+router.include_router(openings.router, dependencies=STAFF)
 router.include_router(openings.board_router)

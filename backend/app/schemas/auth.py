@@ -15,7 +15,7 @@ class UserView(BaseModel):
     email: str
     name: str
     is_demo: bool
-    role: str  # admin | recruiter
+    role: str  # admin | recruiter | candidate
 
 
 class DemoInfo(BaseModel):

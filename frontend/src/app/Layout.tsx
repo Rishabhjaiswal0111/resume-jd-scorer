@@ -11,11 +11,17 @@ import { cn } from '@/lib/utils'
 
 import { ErrorBoundary } from './ErrorBoundary'
 
-const NAV: { to: string; label: string }[] = [
-  { to: '/jobs', label: 'Jobs' },
-  { to: '/openings', label: 'Openings' },
-  { to: '/search', label: 'Search' },
-]
+const NAV: Record<'staff' | 'candidate', { to: string; label: string }[]> = {
+  staff: [
+    { to: '/jobs', label: 'Jobs' },
+    { to: '/openings', label: 'Openings' },
+    { to: '/search', label: 'Search' },
+    { to: '/analytics', label: 'Analytics' },
+  ],
+  candidate: [{ to: '/my/jobs', label: 'Jobs' }],
+}
+
+const ROLE_LABEL: Record<string, string> = { admin: 'Admin', candidate: 'Candidate' }
 
 function UserMenu() {
   const me = useMe()
@@ -30,6 +36,11 @@ function UserMenu() {
       {me.data.is_demo && (
         <Badge tone="accent" className="hidden sm:inline-flex">
           Demo
+        </Badge>
+      )}
+      {ROLE_LABEL[me.data.role] && (
+        <Badge tone="outline" className="hidden sm:inline-flex">
+          {ROLE_LABEL[me.data.role]}
         </Badge>
       )}
       <Button
@@ -48,14 +59,15 @@ function UserMenu() {
   )
 }
 
-export function Layout() {
+export function Layout({ area }: { area: 'staff' | 'candidate' }) {
+  const home = area === 'staff' ? '/jobs' : '/my/jobs'
   return (
     <div className="flex min-h-screen flex-col">
       {/* New pages open at the top; Back returns to where you were on the page. */}
       <ScrollRestoration />
       <header className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-6">
-          <NavLink to="/jobs" aria-label="Home" className="shrink-0">
+          <NavLink to={home} aria-label="Home" className="shrink-0">
             <span className="hidden sm:inline">
               <Logo />
             </span>
@@ -63,8 +75,8 @@ export function Layout() {
               <Logo showName={false} />
             </span>
           </NavLink>
-          <nav className="flex gap-0.5 text-sm sm:gap-1">
-            {NAV.map((item) => (
+          <nav className="flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto text-sm whitespace-nowrap sm:gap-1">
+            {NAV[area].map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -82,7 +94,7 @@ export function Layout() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <HealthBadge />
-            <ScoreDisplayToggle />
+            {area === 'staff' && <ScoreDisplayToggle />}
             <UserMenu />
           </div>
         </div>

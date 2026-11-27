@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/candidates/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Candidate */
+        get: operations["candidate_api_v1_analytics_candidates__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/demo": {
         parameters: {
             query?: never;
@@ -66,6 +100,27 @@ export interface paths {
         get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signup
+         * @description A candidate account, signed in at once. Team accounts are never made here.
+         *     409 EMAIL_TAKEN when the email has an account.
+         */
+        post: operations["signup_api_v1_auth_signup_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -441,6 +496,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/prep/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block Prep Item
+         * @description Block a video / article for good: never shown in any job's pack again, for any
+         *     account, also when a later gathering finds it. Lifted from /prep/blocked.
+         */
+        post: operations["block_prep_item_api_v1_jobs__job_id__prep_blocked_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}/prep/hidden": {
         parameters: {
             query?: never;
@@ -493,6 +569,182 @@ export interface paths {
         put?: never;
         /** Retry Job */
         post: operations["retry_job_api_v1_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Jobs
+         * @description The jobs the hiring team published, with your match where you checked it.
+         */
+        get: operations["my_jobs_api_v1_me_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Job */
+        get: operations["my_job_api_v1_me_jobs__opening_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Match
+         * @description Check one of your resumes (default unless `resume_id`) against this job, scored in
+         *     the background (poll the job).
+         *     422 RESUME_MISSING without a resume, 409 OPENING_CLOSED for a closed job.
+         */
+        post: operations["check_match_api_v1_me_jobs__opening_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prep
+         * @description The job's interview prep, as the hiring team approved it.
+         */
+        get: operations["prep_api_v1_me_jobs__opening_id__prep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/prep/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prep Events */
+        post: operations["prep_events_api_v1_me_jobs__opening_id__prep_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/prep/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prep Report */
+        post: operations["prep_report_api_v1_me_jobs__opening_id__prep_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Profile */
+        get: operations["my_profile_api_v1_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Profile
+         * @description Name and degree / programme (the hiring team sees both).
+         */
+        patch: operations["update_profile_api_v1_me_profile_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Resumes
+         * @description My resumes, the default first.
+         */
+        get: operations["my_resumes_api_v1_me_resumes_get"];
+        put?: never;
+        /**
+         * Add Resume
+         * @description Add a resume (PDF). The first one is the default; `make_default` makes this one it.
+         *     Jobs already checked keep the resume they were checked with.
+         */
+        post: operations["add_resume_api_v1_me_resumes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/resumes/{resume_id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Default Resume */
+        post: operations["set_default_resume_api_v1_me_resumes__resume_id__default_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -671,7 +923,8 @@ export interface paths {
         put?: never;
         /**
          * Start Sync
-         * @description Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,
+         * @description Gather openings again now (admins only: it reads every company's site).
+         *     409 OPENINGS_SYNC_RUNNING while one runs,
          *     409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last.
          */
         post: operations["start_sync_api_v1_openings_sync_post"];
@@ -851,6 +1104,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prep/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blocked
+         * @description Every blocked link, newest first.
+         */
+        get: operations["blocked_api_v1_prep_blocked_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Unblock
+         * @description Allow a blocked link again (jobs whose searches found it show it again).
+         */
+        delete: operations["unblock_api_v1_prep_blocked_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/readyz": {
         parameters: {
             query?: never;
@@ -893,6 +1170,39 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActionItem
+         * @description One thing to do, with who it's about. `mine`: the viewer owns the job and can act
+         *     on it there; otherwise `owner` says who can.
+         */
+        ActionItem: {
+            /** Count */
+            count: number;
+            /** Detail */
+            detail: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Job Title */
+            job_title: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "approve_prep" | "review_reports" | "nudge_prep" | "retry_checks" | "prep_off" | "no_resume";
+            /** Mine */
+            mine: boolean;
+            /** Owner */
+            owner: string | null;
+            /** People */
+            people: string[];
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "urgent" | "attention" | "info";
+        };
+        /**
          * AddCandidatesResult
          * @description Per-file outcome of an upload: a bad PDF doesn't fail the whole batch.
          */
@@ -924,6 +1234,27 @@ export interface components {
             title: string;
             /** Topic */
             topic: string | null;
+            /** Url */
+            url: string;
+        };
+        /**
+         * BlockedItem
+         * @description A video / article blocked for every job.
+         */
+        BlockedItem: {
+            /**
+             * Blocked At
+             * Format: date-time
+             */
+            blocked_at: string;
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Job Title */
+            job_title: string | null;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
             /** Url */
             url: string;
         };
@@ -1020,6 +1351,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Body_add_resume_api_v1_me_resumes_post */
+        Body_add_resume_api_v1_me_resumes_post: {
+            /**
+             * Make Default
+             * @default false
+             */
+            make_default: boolean;
+            /** Resume */
+            resume: string;
+        };
         /** Body_create_job_api_v1_jobs_post */
         Body_create_job_api_v1_jobs_post: {
             /**
@@ -1049,6 +1390,48 @@ export interface components {
              */
             resumes: string[];
         };
+        /** CandidateApplication */
+        CandidateApplication: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Company */
+            company: string | null;
+            engagement: components["schemas"]["EngagementBrief"];
+            /**
+             * Job Candidate Id
+             * Format: uuid
+             */
+            job_candidate_id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Title */
+            job_title: string;
+            /** Mine */
+            mine: boolean;
+            /** Owner */
+            owner: string;
+            /**
+             * Prep State
+             * @enum {string}
+             */
+            prep_state: "shared" | "needs_approval" | "off" | "not_ready";
+            /** Resume Filename */
+            resume_filename: string;
+            /** Score */
+            score: string | null;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Verdict */
+            verdict: string | null;
+        };
         /** CandidateBrief */
         CandidateBrief: {
             /**
@@ -1056,6 +1439,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Email */
+            email?: string | null;
             /** Filename */
             filename: string;
             /** Headline */
@@ -1067,6 +1452,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Program */
+            program?: string | null;
         };
         /** CandidateEngagement */
         CandidateEngagement: {
@@ -1083,6 +1470,8 @@ export interface components {
         };
         /** CandidateEngagementRow */
         CandidateEngagementRow: {
+            /** Email */
+            email?: string | null;
             engagement: components["schemas"]["EngagementBrief"];
             /**
              * Job Candidate Id
@@ -1091,6 +1480,8 @@ export interface components {
             job_candidate_id: string;
             /** Name */
             name: string;
+            /** Program */
+            program?: string | null;
         };
         /** CandidateJobRef */
         CandidateJobRef: {
@@ -1112,6 +1503,80 @@ export interface components {
             status: string;
             /** Verdict */
             verdict: string | null;
+        };
+        /** CandidateProfile */
+        CandidateProfile: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Applications */
+            applications: components["schemas"]["CandidateApplication"][];
+            /** Articles */
+            articles: number;
+            /** Email */
+            email: string;
+            /** Last Active At */
+            last_active_at: string | null;
+            /** Name */
+            name: string;
+            /** Program */
+            program: string | null;
+            /** Resumes */
+            resumes: components["schemas"]["ProfileResume"][];
+            /**
+             * Signed Up At
+             * Format: date-time
+             */
+            signed_up_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Videos */
+            videos: number;
+            /** Visits */
+            visits: number;
+        };
+        /** CandidateRow */
+        CandidateRow: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Applications */
+            applications: number;
+            /** Articles */
+            articles: number;
+            /** Best Job */
+            best_job: string | null;
+            /** Best Score */
+            best_score: string | null;
+            /** Best Verdict */
+            best_verdict: string | null;
+            /** Email */
+            email: string;
+            /** Last Active At */
+            last_active_at: string | null;
+            /** Name */
+            name: string;
+            /** Program */
+            program: string | null;
+            /** Resumes */
+            resumes: number;
+            /** Scored */
+            scored: number;
+            /**
+             * Signed Up At
+             * Format: date-time
+             */
+            signed_up_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Videos */
+            videos: number;
+            /** Visits */
+            visits: number;
         };
         /** CandidateUploadResult */
         CandidateUploadResult: {
@@ -1668,8 +2133,12 @@ export interface components {
             company?: string | null;
             /** Company Profile Hidden */
             company_profile_hidden?: boolean | null;
+            /** Prep Hidden Sections */
+            prep_hidden_sections?: ("company" | "updates" | "role" | "skill")[] | null;
             /** Prep Review Required */
             prep_review_required?: boolean | null;
+            /** Prep Shown */
+            prep_shown?: boolean | null;
         };
         /** JobCounts */
         JobCounts: {
@@ -1766,6 +2235,45 @@ export interface components {
             /** Verify In Screening */
             verify_in_screening: boolean;
         };
+        /** JobRow */
+        JobRow: {
+            /** Applied */
+            applied: number;
+            /** Avg Score */
+            avg_score: string | null;
+            /** Best Score */
+            best_score: string | null;
+            /** Candidates */
+            candidates: number;
+            /** Company */
+            company: string | null;
+            /** Engaged */
+            engaged: number;
+            /** Good Fits */
+            good_fits: number;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Mine */
+            mine: boolean;
+            /** Open Reports */
+            open_reports: number;
+            /** Opened */
+            opened: number;
+            /** Owner */
+            owner: string;
+            /**
+             * Prep State
+             * @enum {string}
+             */
+            prep_state: "shared" | "needs_approval" | "off" | "not_ready";
+            /** Scored */
+            scored: number;
+            /** Title */
+            title: string;
+        };
         /** JobSummary */
         JobSummary: {
             /** Best Score */
@@ -1798,6 +2306,193 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MatchBrief */
+        MatchBrief: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Score */
+            score: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "scoring" | "scored" | "failed";
+            /** Verdict */
+            verdict: string | null;
+        };
+        /**
+         * MatchRequest
+         * @description Which of my resumes to check this job with (None: my default).
+         */
+        MatchRequest: {
+            /** Resume Id */
+            resume_id?: string | null;
+        };
+        /** MatchRequirement */
+        MatchRequirement: {
+            /** Found */
+            found: string;
+            /** Importance */
+            importance: string;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "met" | "partly" | "missing" | "unclear";
+        };
+        /**
+         * MatchView
+         * @description The candidate's own result: what they meet and miss, in plain words.
+         */
+        MatchView: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Gaps */
+            gaps: string[];
+            /** Message */
+            message: string | null;
+            /** Requirements */
+            requirements: components["schemas"]["MatchRequirement"][];
+            /** Resume Filename */
+            resume_filename: string;
+            /** Resume Id */
+            resume_id: string | null;
+            /** Score */
+            score: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "scoring" | "scored" | "failed";
+            /** Strengths */
+            strengths: string[];
+            /** Summary */
+            summary: string | null;
+            /** Verdict */
+            verdict: string | null;
+        };
+        /** MyJob */
+        MyJob: {
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            match: components["schemas"]["MatchBrief"] | null;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** MyJobDetail */
+        MyJobDetail: {
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            match: components["schemas"]["MatchBrief"] | null;
+            match_detail: components["schemas"]["MatchView"] | null;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Prep Available */
+            prep_available: boolean;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** MyJobs */
+        MyJobs: {
+            /** Has Resume */
+            has_resume: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["MyJob"][];
+        };
+        /** MyProfile */
+        MyProfile: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Program */
+            program: string | null;
+        };
+        /** MyResume */
+        MyResume: {
+            /** Filename */
+            filename: string;
+            /** Headline */
+            headline: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Jobs */
+            jobs: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
         };
         /** OpeningCreate */
         OpeningCreate: {
@@ -2104,6 +2799,11 @@ export interface components {
             first_name: string | null;
             /** Job Title */
             job_title: string;
+            /**
+             * Off
+             * @default false
+             */
+            off: boolean;
             pack: components["schemas"]["PortalPack"];
         };
         /** PrepItem */
@@ -2140,6 +2840,8 @@ export interface components {
         };
         /** PrepPack */
         PrepPack: {
+            /** Blocked */
+            blocked: components["schemas"]["PrepItem"][];
             /** Company */
             company: string | null;
             company_profile: components["schemas"]["CompanyProfileView"] | null;
@@ -2153,6 +2855,8 @@ export interface components {
             fetched_at: string | null;
             /** Hidden */
             hidden: components["schemas"]["PrepItem"][];
+            /** Hidden Sections */
+            hidden_sections: ("company" | "updates" | "role" | "skill")[];
             /** Next Refresh At */
             next_refresh_at: string | null;
             /** Notes */
@@ -2162,6 +2866,8 @@ export interface components {
             review: components["schemas"]["PrepReview"];
             /** Role Videos */
             role_videos: components["schemas"]["PrepItem"][];
+            /** Shown */
+            shown: boolean;
             /**
              * Status
              * @enum {string}
@@ -2195,6 +2901,25 @@ export interface components {
             topic: string;
             /** Videos */
             videos: components["schemas"]["PrepItem"][];
+        };
+        /** ProfileResume */
+        ProfileResume: {
+            /** Filename */
+            filename: string;
+            /** Is Default */
+            is_default: boolean;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Program */
+            program?: string | null;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -2305,6 +3030,17 @@ export interface components {
             /** Topic */
             topic: string | null;
         };
+        /** SignupRequest */
+        SignupRequest: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+            /** Program */
+            program?: string | null;
+        };
         /** SyncCompany */
         SyncCompany: {
             /** Added */
@@ -2405,6 +3141,41 @@ export interface components {
             status: string;
             /** Trigger */
             trigger: string;
+        };
+        /** TeamAnalytics */
+        TeamAnalytics: {
+            /** Actions */
+            actions: components["schemas"]["ActionItem"][];
+            /** Candidates */
+            candidates: components["schemas"]["CandidateRow"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobRow"][];
+            /** Programs */
+            programs: string[];
+            totals: components["schemas"]["TeamTotals"];
+        };
+        /** TeamTotals */
+        TeamTotals: {
+            /** Active 7D */
+            active_7d: number;
+            /** Applications */
+            applications: number;
+            /** Avg Score */
+            avg_score: string | null;
+            /** Candidate Accounts */
+            candidate_accounts: number;
+            /** Engaged */
+            engaged: number;
+            /** Good Fits */
+            good_fits: number;
+            /** Prep Opened */
+            prep_opened: number;
+            /** Scored */
+            scored: number;
+            /** Strong Fits */
+            strong_fits: number;
+            /** With Resume */
+            with_resume: number;
         };
         /** TestResult */
         TestResult: {
@@ -2559,6 +3330,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    overview_api_v1_analytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamAnalytics"];
+                };
+            };
+        };
+    };
+    candidate_api_v1_analytics_candidates__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     demo_api_v1_auth_demo_get: {
         parameters: {
             query?: never;
@@ -2646,6 +3468,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    signup_api_v1_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3416,6 +4271,41 @@ export interface operations {
             };
         };
     };
+    block_prep_item_api_v1_jobs__job_id__prep_blocked_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepItemRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepPack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     hide_prep_item_api_v1_jobs__job_id__prep_hidden_post: {
         parameters: {
             query?: never;
@@ -3533,6 +4423,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_jobs_api_v1_me_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyJobs"];
+                };
+            };
+        };
+    };
+    my_job_api_v1_me_jobs__opening_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_match_api_v1_me_jobs__opening_id__match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prep_api_v1_me_jobs__opening_id__prep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prep_events_api_v1_me_jobs__opening_id__prep_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prep_report_api_v1_me_jobs__opening_id__prep_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemFlag"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_profile_api_v1_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+        };
+    };
+    update_profile_api_v1_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_resumes_api_v1_me_resumes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyResume"][];
+                };
+            };
+        };
+    };
+    add_resume_api_v1_me_resumes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_resume_api_v1_me_resumes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyResume"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_default_resume_api_v1_me_resumes__resume_id__default_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyResume"][];
                 };
             };
             /** @description Validation Error */
@@ -4204,6 +5414,55 @@ export interface operations {
                 "application/json": components["schemas"]["ItemFlag"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blocked_api_v1_prep_blocked_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedItem"][];
+                };
+            };
+        };
+    };
+    unblock_api_v1_prep_blocked_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

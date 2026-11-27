@@ -12,6 +12,11 @@ from app.schemas.rubric import COMPANY_MAX
 PrepStatus = Literal["none", "queued", "fetching", "ready", "failed"]
 
 
+# The parts of a pack a recruiter can switch off for candidates (PREP_CONTROL_SECTIONS):
+# company profile, company news, role videos, skill topics.
+PrepSection = Literal["company", "updates", "role", "skill"]
+
+
 class PrepItem(BaseModel):
     id: UUID  # the prep_resources row: what the candidate portal reports activity against
     kind: str  # video | news
@@ -98,7 +103,11 @@ class PrepPack(BaseModel):
     error_message: str | None
     review: PrepReview
     hidden: list[PrepItem]  # removed by the recruiter: shown to no candidate
+    blocked: list[PrepItem]  # blocked for every job: shown to no one, ever
     reports: list[ItemReport]  # flagged by candidates, most flagged first
+    # What candidates may see: nothing (shown false), or all but these sections.
+    shown: bool
+    hidden_sections: list[PrepSection]
 
 
 class JobCompanyUpdate(BaseModel):
@@ -107,6 +116,19 @@ class JobCompanyUpdate(BaseModel):
     company: str | None = Field(default=None, max_length=COMPANY_MAX)
     company_profile_hidden: bool | None = None
     prep_review_required: bool | None = None
+    prep_shown: bool | None = None  # false: candidates see no prep at all
+    prep_hidden_sections: list[PrepSection] | None = Field(default=None, max_length=4)
+
+
+class BlockedItem(BaseModel):
+    """A video / article blocked for every job."""
+
+    url: str
+    title: str
+    kind: str
+    blocked_at: datetime
+    blocked_by: str | None  # the team member's name
+    job_title: str | None  # the job it was blocked from
 
 
 class PrepItemRef(BaseModel):

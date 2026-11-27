@@ -7,6 +7,14 @@ import type { components } from '@/lib/api/schema'
 export type User = components['schemas']['UserView']
 export type DemoInfo = components['schemas']['DemoInfo']
 
+/** The hiring team (admin or recruiter), as opposed to a candidate's own account. */
+export const isStaff = (user: Pick<User, 'role'>) =>
+  user.role === 'admin' || user.role === 'recruiter'
+export const isAdmin = (user: Pick<User, 'role'> | null | undefined) => user?.role === 'admin'
+
+/** Where an account starts. */
+export const homeFor = (user: Pick<User, 'role'>) => (isStaff(user) ? '/jobs' : '/my/jobs')
+
 /** The signed-in user; `null` when signed out (401), so callers can redirect. */
 export function useMe() {
   return useQuery({

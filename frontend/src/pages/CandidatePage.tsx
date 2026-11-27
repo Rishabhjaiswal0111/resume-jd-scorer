@@ -141,6 +141,12 @@ export function CandidatePage() {
         <div className="min-w-0 space-y-1">
           <h1 className="text-2xl font-semibold sm:text-3xl">{c.candidate.name}</h1>
           {c.candidate.headline && <p className="text-muted-foreground">{c.candidate.headline}</p>}
+          {(c.candidate.email || c.candidate.program) && (
+            <p className="text-sm text-muted-foreground">
+              Applied from their account:{' '}
+              {[c.candidate.email, c.candidate.program].filter(Boolean).join(' · ')}
+            </p>
+          )}
           {cameFromElsewhere && (
             <p className="text-sm text-muted-foreground">
               Scored for{' '}

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,13 +73,16 @@ def headline(text: str) -> str | None:
     return line
 
 
-def brief(candidate: Candidate, document: Document) -> CandidateBrief:
+def brief(candidate: Candidate, document: Document, account: User | None = None) -> CandidateBrief:
+    """`account`: the candidate's own account, when they applied from it."""
     return CandidateBrief(
         id=candidate.id,
         name=candidate.name,
         headline=candidate.headline,
         filename=document.original_filename,
         created_at=candidate.created_at,
+        email=account.email if account else None,
+        program=account.program if account else None,
     )
 
 
@@ -92,8 +95,15 @@ async def upsert_candidate(
     stmt = (
         insert(Candidate)
         .values(owner_id=owner.id, resume_document_id=document.id, search_text=text, **derived)
-        # Re-uploading refreshes what is derived from the text (e.g. after a parsing fix).
-        .on_conflict_do_update(constraint="uq_candidates_owner_id_resume_document_id", set_=derived)
+        # Re-uploading refreshes what is derived from the text (e.g. after a parsing fix),
+        # except the name of a candidate's own account (docs/adr/0015).
+        .on_conflict_do_update(
+            constraint="uq_candidates_owner_id_resume_document_id",
+            set_={
+                "headline": derived["headline"],
+                "name": case((Candidate.user_id.is_(None), derived["name"]), else_=Candidate.name),
+            },
+        )
     )
     await session.execute(stmt)
     candidate = (

@@ -2,7 +2,8 @@
 
 Every LLM attempt (success, failure, cache hit) becomes one llm_calls row, written in its
 OWN short transaction so the row survives even if the surrounding business transaction
-rolls back. Money spent is money spent.
+rolls back. Money spent is money spent. The row carries the call context (trigger, user,
+job: ADR-0011), like the api_calls rows of every other outside call.
 """
 
 from dataclasses import asdict, dataclass
@@ -11,6 +12,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.call_context import current
 from app.db.models import LLMCall
 from app.llm.pricing import PriceSnapshot, Usage
 from app.repositories import llm_calls as calls_repo
@@ -55,6 +57,8 @@ class Ledger:
         usage = fields.pop("usage")
         price = fields.pop("price")
         call = LLMCall(**{k: v for k, v in fields.items() if k != "id"}, id=entry.id or uuid4())
+        ctx = current()  # who and why (ADR-0011)
+        call.trigger, call.user_id, call.job_id = ctx.trigger, ctx.user_id, ctx.job_id
         if usage is not None:
             call.input_tokens = usage["input_tokens"]
             call.cached_input_tokens = usage["cached_input_tokens"]

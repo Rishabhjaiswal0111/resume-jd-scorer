@@ -70,6 +70,11 @@ function Row({
           </span>
           <VerdictBadge verdict={item.verdict} />
           <CandidateStatusBadge status={item.status} />
+          {item.source === 'applied' && (
+            <Badge tone="accent" title="The candidate checked their match from their own account">
+              Applied
+            </Badge>
+          )}
           {item.source === 'search' && (
             <Badge tone="outline">
               <Search className="size-3" aria-hidden />
@@ -77,6 +82,11 @@ function Row({
             </Badge>
           )}
         </div>
+        {(item.candidate.email || item.candidate.program) && (
+          <p className="truncate text-sm text-muted-foreground">
+            {[item.candidate.email, item.candidate.program].filter(Boolean).join(' · ')}
+          </p>
+        )}
         {item.candidate.headline && (
           <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">
             {item.candidate.headline}

@@ -1,16 +1,17 @@
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { Logo } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useDemoInfo, useLogin, useMe } from '@/features/auth/api'
+import { homeFor, useDemoInfo, useLogin, useMe } from '@/features/auth/api'
 
-/** Only same-site paths, so ?next= can't send someone to another site after sign-in. */
-function safeNext(value: string | null): string {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/jobs'
+/** Only same-site paths, so ?next= can't send someone to another site after sign-in.
+ *  Without one, each account goes to its own start page. */
+function safeNext(value: string | null): string | null {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : null
 }
 
 export function LoginPage() {
@@ -23,10 +24,12 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  if (me.data) return <Navigate to={next} replace />
+  if (me.data) return <Navigate to={next ?? homeFor(me.data)} replace />
 
   function signIn(credentials: { email: string; password: string }) {
-    login.mutate(credentials, { onSuccess: () => navigate(next, { replace: true }) })
+    login.mutate(credentials, {
+      onSuccess: (user) => navigate(next ?? homeFor(user), { replace: true }),
+    })
   }
 
   function submit(event: FormEvent) {
@@ -42,7 +45,7 @@ export function LoginPage() {
           <div className="space-y-1">
             <h1 className="text-xl font-semibold">Sign in</h1>
             <p className="text-sm text-muted-foreground">
-              Your jobs, candidates and scores, in one place.
+              Hiring team or candidate: one sign-in for both.
             </p>
           </div>
           <form onSubmit={submit} className="space-y-4">
@@ -81,6 +84,12 @@ export function LoginPage() {
               <ArrowRight aria-hidden />
             </Button>
           </form>
+          <p className="text-center text-sm text-muted-foreground">
+            Looking for a job?{' '}
+            <Link to="/signup" className="font-medium text-primary hover:underline">
+              Create a candidate account
+            </Link>
+          </p>
           {demo.data && (
             <div className="space-y-3 border-t pt-5">
               <Button

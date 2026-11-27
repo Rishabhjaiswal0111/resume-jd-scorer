@@ -115,6 +115,11 @@ export function JobEngagementCard({ jobId, linkState }: { jobId: string; linkSta
                           <span className="block font-medium group-hover:text-primary">
                             {row.name}
                           </span>
+                          {(row.email || row.program) && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[row.email, row.program].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
                           <span className="block text-xs text-muted-foreground">
                             {e.visits === 0
                               ? e.invited

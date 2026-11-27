@@ -52,7 +52,9 @@ describe('app shell', () => {
 
   it('shows a signed-in user their jobs as cards', async () => {
     stubApi({
-      '/auth/me': { body: { id: 'u1', email: 'd@x.io', name: 'Demo Recruiter', is_demo: true } },
+      '/auth/me': {
+        body: { id: 'u1', email: 'd@x.io', name: 'Demo Recruiter', is_demo: true, role: 'admin' },
+      },
       '/health': { body: { status: 'ok', version: '0.1.0', env: 'dev' } },
       '/jobs': {
         body: [

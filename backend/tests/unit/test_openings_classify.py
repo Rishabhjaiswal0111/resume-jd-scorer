@@ -85,7 +85,7 @@ def test_mba_mention_needs_a_description() -> None:
 
 def test_shipped_config_is_valid() -> None:
     cfg = config.load()
-    assert 50 <= len(cfg.companies.enabled) <= 70
+    assert 50 <= len(cfg.companies.enabled) <= 80
     assert len({c.key for c in cfg.companies.company}) == len(cfg.companies.company)
 
 

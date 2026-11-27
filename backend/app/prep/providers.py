@@ -28,6 +28,7 @@ from app.prep.queries import PrepQuery, title_matches
 GOOGLE_NEWS_URL = "https://news.google.com/rss/search"
 YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+YOUTUBE_CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 # Quota (developers.google.com/youtube/v3/determine_quota_cost, read 2026-11-26): search.list
 # costs 1 unit from its own "Search Queries" bucket (default 100 calls a day); videos.list 1
 # unit per call. Searches are counted separately so either limit can be checked.
@@ -58,6 +59,7 @@ class Found:
     view_count: int | None = None
     video_id: str | None = None
     facts: VideoFacts | None = None  # videos only, from videos.list (content rules)
+    checked_at: datetime | None = None  # a stored result: when the source last confirmed it
 
 
 def _http_url(value: str | None) -> str | None:
@@ -217,8 +219,36 @@ def apply_video_details(found: list[Found], data: dict[str, Any]) -> list[Found]
             live=snippet.get("liveBroadcastContent"),
             region_allowed=allowed,
             region_blocked=blocked,
+            title=_text(snippet.get("title")) or None,
+            audio_language=_lang(snippet.get("defaultAudioLanguage")),
+            default_language=_lang(snippet.get("defaultLanguage")),
+            description=_text(snippet.get("description"), 1000) or None,
+            channel_id=snippet.get("channelId")
+            if isinstance(snippet.get("channelId"), str)
+            else None,
         )
         out.append(replace(video, duration_seconds=seconds, view_count=views, facts=facts))
+    return out
+
+
+def _lang(value: Any) -> str | None:
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def apply_channel_stats(found: list[Found], data: dict[str, Any]) -> list[Found]:
+    """Add each video's channel subscriber count (None when hidden or not returned)."""
+    subs: dict[str, int] = {}
+    for item in data.get("items") or []:
+        stats = item.get("statistics") or {}
+        raw = stats.get("subscriberCount")
+        if not stats.get("hiddenSubscriberCount") and isinstance(raw, str) and raw.isdigit():
+            subs[str(item.get("id"))] = int(raw)
+    out: list[Found] = []
+    for video in found:
+        facts = video.facts
+        if facts is not None and facts.channel_id in subs:
+            facts = replace(facts, channel_subscribers=subs[facts.channel_id])
+        out.append(replace(video, facts=facts))
     return out
 
 
@@ -307,3 +337,26 @@ class YouTube:
             )
             items.extend(data.get("items") or [])
         return apply_video_details(found, {"items": items})
+
+    async def channels(self, found: list[Found]) -> list[Found]:
+        """Subscriber counts for the videos' channels: one channels.list call (1 unit) per
+        50 channels. On any error the counts stay unknown (the rule then doesn't apply)."""
+        ids = list(
+            dict.fromkeys(f.facts.channel_id for f in found if f.facts and f.facts.channel_id)
+        )
+        items: list[Any] = []
+        try:
+            for start in range(0, len(ids), YOUTUBE_IDS_PER_CALL):
+                data = await self._get(
+                    YOUTUBE_CHANNELS_URL,
+                    {
+                        "part": "statistics",
+                        "id": ",".join(ids[start : start + YOUTUBE_IDS_PER_CALL]),
+                        "maxResults": YOUTUBE_IDS_PER_CALL,
+                    },
+                    YOUTUBE_VIDEOS_UNITS,
+                )
+                items.extend(data.get("items") or [])
+        except ProviderError:
+            return found
+        return apply_channel_stats(found, {"items": items})

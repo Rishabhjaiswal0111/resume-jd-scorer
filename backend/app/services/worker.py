@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.call_context import calls_for
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, LLMResponsePendingError
 from app.core.logging import get_logger
@@ -33,6 +34,7 @@ from app.db.models import Candidate, Document, Job, JobCandidate, PrepFetch
 from app.db.session import get_sessionmaker
 from app.llm.client import LLMClient
 from app.services import prep_service
+from app.services.prep_recheck import VideoRecheck
 from app.services.prep_service import PrepGatherer
 from app.services.rubric_service import get_or_create_rubric
 from app.services.scoring_service import ScoringService
@@ -59,6 +61,12 @@ class Worker:
         self._client = client
         self._scoring = ScoringService(settings, sessionmaker, storage, client)
         self._prep = prep or PrepGatherer(settings, sessionmaker)
+        # Stored YouTube videos: renewed before 30 days, deleted after (ADR-0011).
+        self._recheck = VideoRecheck(
+            settings, sessionmaker, self._prep.http, self._prep.youtube_key
+        )
+        self._next_upkeep = 0.0  # monotonic time of the next look for due re-checks
+        self._rechecking = False
         self._wake = asyncio.Event()
         self._tasks: list[asyncio.Task[None]] = []
 
@@ -132,6 +140,21 @@ class Worker:
                 await self._release(PrepFetch, fetch_id, "queued")
                 raise
             return True
+        return await self._upkeep()
+
+    async def _upkeep(self) -> bool:
+        """Lowest priority, at most every `prep_recheck_poll_minutes`: expire old YouTube
+        data, then re-check due videos one gathering per call (so new work goes first)."""
+        now = time.monotonic()
+        if not self._rechecking and now >= self._next_upkeep:
+            self._next_upkeep = now + self._settings.prep_recheck_poll_minutes * 60
+            self._rechecking = True
+            await self._recheck.housekeeping()
+        if not self._rechecking:
+            return False
+        if await self._recheck.run_due():
+            return True
+        self._rechecking = False
         return False
 
     async def _release(
@@ -266,13 +289,14 @@ class Worker:
                 return
             log.info("job_parse_started", job_id=str(job_id))
             try:
-                result = await get_or_create_rubric(
-                    session,
-                    self._storage,
-                    self._client,
-                    document,
-                    model=self._settings.llm_default_model,
-                )
+                with calls_for("jd_parse", user_id=job.owner_id, job_id=job_id, origin="worker"):
+                    result = await get_or_create_rubric(
+                        session,
+                        self._storage,
+                        self._client,
+                        document,
+                        model=self._settings.llm_default_model,
+                    )
             except AppError as error:
                 await self._finish_job(session, job_id, error)
                 return
@@ -313,7 +337,7 @@ class Worker:
         async with self._sessionmaker() as session:
             row = (
                 await session.execute(
-                    select(JobCandidate, Job.rubric_id, Candidate.resume_document_id)
+                    select(JobCandidate, Job.rubric_id, Job.owner_id, Candidate.resume_document_id)
                     .join(Job, Job.id == JobCandidate.job_id)
                     .join(Candidate, Candidate.id == JobCandidate.candidate_id)
                     .where(JobCandidate.id == job_candidate_id)
@@ -326,7 +350,14 @@ class Worker:
         started = time.perf_counter()
         values: dict[str, object]
         try:
-            run = await self._scoring.score_documents(row.rubric_id, row.resume_document_id)
+            with calls_for(
+                "scoring",
+                user_id=row.owner_id,
+                job_id=row[0].job_id,
+                origin="worker",
+                extra={"job_candidate_id": job_candidate_id},
+            ):
+                run = await self._scoring.score_documents(row.rubric_id, row.resume_document_id)
             values = {"status": "scored", "run_id": run.id, "error_code": None}
             values["error_message"] = None
         except AppError as error:

@@ -12,13 +12,16 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **Jobs and scoring:** sign in (or use the demo account), add jobs (PDF or pasted text, previewed first), drop many resumes on a job and watch them get scored in the background and ranked, and open a candidate for the scorecard next to the resume.
   - **Search:** search the whole resume database by keywords or pasted text and add results to a job.
   - **Interview prep:** a prep pack per job (company profile, news, videos), approved by the team, then a private prep link per candidate with engagement tracking ([ADR-0008](adr/0008-interview-prep-packs.md) to [ADR-0010](adr/0010-prep-content-safety.md)).
-  - **Openings:** about 2,000 recent India openings from 70 companies' careers sites, plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
+  - **Openings:** about 2,000 recent India openings from 76 companies' careers sites, plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list and start gatherings; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
+- **Roles:** admin, recruiter and candidate. Candidates sign up at `/signup` and see published jobs, their match and approved prep ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md)).
+- **Demo candidates:** `make demo-candidates` adds 12 candidate accounts with analytics (run again once scoring and prep finish).
 - **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
 - **Branch:** `feat/phase-1-core-pipeline`; no pull request yet, so CI has not run on it.
 - **LLM:** default Claude Haiku 5.5; the local `.env` stays on `manual/claude-session` (this Claude Code session answers prompts).
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
+- **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 436 backend + 54 frontend, plus browser walk-throughs (desktop and a 390 px phone).
+- **Tests:** 472 backend + 67 frontend, plus browser walk-throughs (desktop and a 390 px phone).
 
 ## Standing rules (how we work)
 
@@ -35,6 +38,100 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 ---
 
 ## Timeline (newest first)
+
+### 2026-11-27 · Resumes per job, candidate identity, actionable analytics, demo candidates, better videos (uncommitted)
+- **What:**
+  - **Resumes:** each candidate keeps several resumes, one of them the default, and picks which resume to check each job with (or uploads one just for that job). Checking again re-scores the same application.
+  - **Identity:** sign-up asks for the degree / programme. The team sees the account's name, email and programme everywhere a candidate appears.
+  - **Analytics** (new nav item, team-wide):
+    - "Needs attention" actions with buttons that open the right tab: approve prep, review reports, remind good matches, retry checks, no resume.
+    - Combined numbers, then candidate and job lists you can search, filter and sort.
+    - A profile for each candidate covering all their applications.
+  - **Demo:** `make demo-candidates` adds 12 candidates on 3 jobs, scored through the real pipeline, with prep activity.
+  - **Videos (rules v4):** English and professional only, ranked by quality. MBA roles get topics from their experience areas. Every job gets a shared HR-round search and a company-interview search ([ADR-0010 amendment](adr/0010-prep-content-safety.md)).
+  - **Migration:** 0019. Decisions: [ADR-0015 amendment](adr/0015-candidate-accounts-and-prep-controls.md).
+- **Why:** you asked for different resumes per job with a default, real names, emails and programmes in analytics, combined and individual analytics that lead to action, 10–15 demo candidates, and a check that YouTube suggestions add value in English.
+- **Checked:**
+  - **Backend:** 472 tests. New tests cover:
+    - a per-job resume with the default unchanged, and another account's resume refused
+    - every action type, the `mine` / owner rules, totals and the profile
+    - the v4 rules, using real titles
+  - **Frontend:** 67 tests, including the resume picker sending `resume_id`, dashboard actions linking to `?tab=prep`, the programme filter, and candidates being kept out of analytics.
+  - **Live YouTube:** v2 had shown emoji and salary-bait titles, tiny channels and Hindi audio. v4 kept 6 clean videos for the Sales MT job, and the company searches keep only accounts whose English audio is stated (Asian Paints 2, AstraZeneca 2).
+  - **Demo, end to end:** this session answered the 3 JD parses and 14 evaluations in manual mode. Analytics then showed 5 real actions (approve Consulting prep; a reported video; Noah and Tomas, strong fits who haven't opened prep; 2 candidates without a resume).
+  - **Browser:** 7 screens at desktop and 390 px. A horizontal scroll on phones (four nav items; the candidate resume cards) was found and fixed.
+  - **Found and fixed:**
+    - the per-job resume never reached the server, because a formatter had re-wrapped the line the edit targeted
+    - the candidate result repeated every requirement as a "strength"
+    - in the pre-commit review: a byte-identical PDF from a second account attached to the first account's application. It is now refused with 409 `RESUME_IN_USE`.
+    - in the pre-commit review: a re-upload of the same file overwrote the account's name with the name read from the PDF. Account-linked names are now kept (test added; 473 backend tests).
+- **Open:**
+  - BA and DevOps prep weren't re-gathered under v4: the refresh limit stopped it, and changing it in the database was declined. They re-gather on the next refresh after the limit passes.
+  - Video language is inferred from text when YouTube doesn't state it.
+  - The earlier `live-*@students.example.com` test accounts are still in the dev database.
+
+### 2026-11-26 · Three roles: admin, recruiter, candidate; prep controls before candidates see it (uncommitted)
+- **What:**
+  - **Candidate accounts:** sign up at `/signup`, then see only published jobs (`/my/jobs`). They upload a resume, check their match against a job (score, strengths, gaps, each requirement in plain words), and open the job's interview prep. Every team page and API answers them 403; `/me/*` answers the team 403.
+  - **Admin-only gathering:** starting an openings search (`POST /openings/sync`, the Refresh button) is admin-only. Recruiters see everything else and publish.
+  - **Prep controls:** "Share prep / Show nothing", per-section switches (company, company news, role videos, key skills), Hide (this job), and **Block** (every job and account, also future gatherings), with a team-wide blocked list and "Allow again". Approval works as before.
+  - **Analytics:** candidates' in-account prep activity feeds the same job analytics and per-candidate drill-down; their applications show as "Applied".
+  - **Migration:** 0018. Decisions: [ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md).
+- **Why:** you asked for the three roles to be implemented correctly and tested with several candidates.
+- **Checked:**
+  - **Backend:** 447 tests. A new test file covers 2 team accounts and 3 candidates, end to end. Removing the staff guard, the block filter or the admin check each makes the tests fail.
+  - **Frontend:** 64 tests (10 new: role routing, sign-up, admin-only Refresh, candidate jobs and match, section switches, show nothing, block and unblock).
+  - **Live app, real database:** 3 candidate accounts signed up, using the synthetic test resumes.
+    - **Matches:** two were scored against the demo "Management Trainee - Sales" job (prompts answered in manual mode): 15, Not eligible, which is right because neither resume is from the MBA 2027 batch, a knock-out. The third was refused with RESUME_MISSING.
+    - **Prep controls:** a section switched off, a blocked article and show-nothing all took effect for candidates.
+    - **Analytics:** 2 invited, 2 opened, 1 engaged, with a per-candidate drill-down.
+    - **Restored:** the demo job's settings were put back and the test article unblocked afterwards.
+  - **Browser:** desktop and 390 px, no page errors, no horizontal scroll.
+  - **Found and fixed:** the summary sentence was repeated as a "gap" on the candidate's result.
+  - **Unrelated fix:** a stale config test (≤ 70 enabled companies) failed after the earlier "all 76 on" change, so its limit is now 80.
+- **Open:**
+  - The 3 `live-*@students.example.com` test accounts and their 2 applications on the demo job are still in the dev database.
+  - Recruiters can't add their own links to a pack; editing is hide, block and sections.
+  - The recruiter's list names an applicant from their resume, not their account name.
+
+### 2026-11-26 · All 76 openings companies switched on (uncommitted)
+- **What:** Ameriprise, Tide, Grab, Mindtickle, Druva and HackerRank are now on, both in `companies.toml` and in the live `opening_companies` rows. All 76 companies are now on.
+- **Why:** they had been shipped `enabled = false` with no reason recorded, and they had never been fetched. When checked, every one of them answered and had India openings.
+- **Checked:** a full `make openings` run: 76 of 76 companies, 0 failed, 1,951 openings (172 new). Results for the six: Ameriprise 12 found, Grab 5, Tide 4, HackerRank 1, Mindtickle 1, Druva 0 (it has 10 India jobs, none posted in the last 7 days).
+- **Follow-up:** if a company is ever turned off, write the reason in its notes.
+
+### 2026-11-26 · Every outside call traceable; YouTube data re-checked within 30 days (uncommitted)
+- **What:**
+  - **`api_calls`:** one row per request to an outside service: service, operation, outcome (e.g. `quotaExceeded`), duration, YouTube units. Each row also records who and why: trigger, user, job, prep gathering. Model calls (`llm_calls`) gain the same who and why. The API key is never stored.
+  - **`make api-calls`:** the report, filterable by service, user, job and trigger. It includes YouTube quota today (Pacific day) and a "Not attributed" check.
+  - **YouTube's 30-day rule:** stored videos still in use are re-checked from day 25 with one details call per job. There are no new searches. They get a fresh title and views, and the content rules run again. Anything not renewed by day 30 is deleted, and copied titles are replaced. `make prep-recheck` runs it now; the API worker runs it hourly.
+  - **Daily search budget:** now counted from `api_calls`.
+  - **New note** when YouTube finds videos but refuses the details check.
+  - **Migration:** 0017.
+- **Why:** you asked that every API call be traceable: where it goes, and from whom. YouTube's Developer Policies (III.E.4) allow API data to be kept for 30 days unless refreshed. Your goal of keeping the links for good is met by refreshing them, which costs no search.
+- **Found on the real key:**
+  - Google's quota page shows "Queries per day" = 0, while "Search Queries per day" = 100.
+  - So searches work and the video-details check is refused. No video can pass the checks until Google approves more quota, via an API compliance audit (form linked from Developer Policies III.D.3).
+- **Checked:**
+  - 444 backend tests pass (8 new), and lint and typecheck pass.
+  - A deliberately broken re-check makes the tests fail.
+  - 54 frontend tests pass.
+  - **Real app, every kind of call:**
+    - **Refresh** on the demo DevOps job: 8 rows, all `refresh` / demo@jdscorer.app. 5 searches OK, 2 news OK, 1 `videos.list` `quotaExceeded`.
+    - **A temporary account** (deleted afterwards) recorded these triggers: `jd_ready`, `company_changed`, and `jd_parse` (LLM).
+    - **The admin** recorded these: `company_test`, `openings_sync` ("Check now" on one company), and `opening_detail` (an opening page read).
+    - **The CLI price lookup** recorded `price_lookup`.
+    - **The re-check on real YouTube:** refused, so retried in 6.0 h. After 30 days the video was deleted.
+    - **Attribution:** no call was unattributed, and the key was in none of the rows.
+  - **Browser:** the new YouTube note on the prep tab shows on desktop and on a 390 px phone, with no page errors (`var/screenshots/api-calls/`).
+  - **Data:** the walk-through's `api_calls` rows were kept, because they're real quota use that today's search budget counts.
+  - **New YouTube key (same day):** the old key's project had "Queries per day" at 0. A key from another project answers `videos.list` with 200; it's stored in `.env` only.
+    - **Real gathering** on the demo DevOps job: 5 searches and 3 `videos.list`, all OK, 8 units, 1.7 s.
+    - **Result:** 15 videos stored, 3 for each of the role, AWS, GitHub Actions, Kubernetes and Terraform.
+    - **First real run of the content rules (ADR-0010):** 54 results dropped: 14 `too_short`, 13 `few_views`, 9 `too_old`, 7 `off_topic`, 7 `not_interview`, 2 `category_24`, 2 `clickbait_punctuation`.
+- **Open:**
+  - The re-check hasn't run on a 25-day-old real video yet. The details call it uses now works.
+  - The report is CLI only; there's no admin page.
 
 ### 2026-11-26 · Openings: full site data, one format, manual openings, state rules, progress everywhere (`960388d`)
 - **What:**

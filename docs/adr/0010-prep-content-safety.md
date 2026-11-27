@@ -48,6 +48,8 @@ Rules are checked in order; the first that fails names the reason the item was d
   - searches made (`timings.yt_searches`)
   - units (`yt_units`)
 - **Budget:** `YOUTUBE_DAILY_SEARCHES` (default 100) stops searching before Google refuses. Refused calls still cost quota. The day is counted the way YouTube counts it, midnight to midnight Pacific. Searches skipped this way get the note "Today's YouTube search allowance is used up".
+  - **Since 2026-11-26** the budget counts `search.list` rows in `api_calls` ([ADR-0011](0011-api-call-tracing-and-youtube-retention.md)), which covers every search whatever made it.
+  - **The first key's project had "Queries per day" (used by `videos.list`) at 0,** so every details check was refused. A key from another project replaced it the same day and works (see Checked).
 
 ## Checked
 - **Unit tests:** 47 cases. They cover every rule with deliberately bad titles and videos, and ordinary titles that must pass, such as "Essex" or short capitals like "SQL".
@@ -64,7 +66,41 @@ Rules are checked in order; the first that fails names the reason the item was d
   - the recruiter saw "1 candidate: misleading"
   - no horizontal scroll at 390 px
 
+- **First real run (2026-11-26, new key, demo DevOps job):** 15 videos shown, 3 per topic, and 54 results dropped: 14 `too_short`, 13 `few_views`, 9 `too_old`, 7 `off_topic`, 7 `not_interview`, 2 `category_24`, 2 `clickbait_punctuation`.
+
 ## Not verified / open
-- **Real YouTube results:** the rules haven't run on real results yet, because the key is still refused ("quota exceeded"). Once it works, check `make timings` → "dropped (youtube)" to see whether a rule drops too many good videos. Watch especially `off_topic` for skills with other names (PostgreSQL vs "Postgres") and `category_*`.
+- **Real YouTube results:** one real run so far (above). As more jobs run, check `make timings` → "dropped (youtube)" to see whether a rule drops too many good videos. Watch especially `off_topic` for skills with other names (PostgreSQL vs "Postgres") and `category_*`.
 - **Word lists** are English only and deliberately short. Hiding and reports catch what they miss.
 - **AI check:** an AI review of titles (one Haiku call per JD) is still a later option.
+
+## Amendment (2026-11-27): rules v4 — English, professional, ranked; searches for MBA roles
+
+**Why.** The 23 videos stored for 3 real jobs under v2 included:
+- emoji and salary-bait titles ("🚀 …", "Crack a 31 LPA Package 🚀")
+- typo-ridden uploads from tiny channels
+- course-seller SEO titles
+- Hindi-audio videos with English titles (`relevanceLanguage=en` is only a hint)
+
+The "Management Trainee - Sales (MBA 2027)" job got no skill videos at all, because its rubric lists no hard skills.
+
+**Rules (app/prep/content.py, `RULES_VERSION = 4`):**
+- **English:** YouTube's `defaultAudioLanguage` / `defaultLanguage` win when set. Otherwise the video is dropped for a non-Latin title script, a title naming another language ("in Hindi", "Hinglish"), or a description stating one.
+- **Professional:** no emoji, hashtags, salary bait ("31 LPA", "CTC") or fake-bold Unicode in the title.
+- **Reach:** 4–90 minutes, at least 5,000 views, and a channel with at least 10,000 subscribers (`channels.list`, 1 unit per 50 channels; unknown or hidden counts don't drop a video).
+- **Ranked:** what is kept is ordered by reach, channel size, a 5–30-minute length and recency, with YouTube's order as a tiebreak.
+
+**Searches (app/prep/queries.py):**
+- **Experience areas as topics:** when a rubric has fewer than 2 hard skills, its experience areas ("retail sales", "dealer management") become topics.
+- **HR round:** every job adds one shared "HR interview questions and answers" search, cached once for all jobs.
+- **Company interviews:** "<company> interview experience" for jobs with a company. These are past candidates' own accounts of the GD, PI and RM rounds, so they come from small channels. They get lower reach limits (1,000 views, 1,000 subscribers) and count placement words (selection, campus, round, GD, PI) as interview words. Because small channels rarely state their language, English audio must be stated for these.
+
+**Checked on live YouTube (2026-11-27):**
+- **Sales MT job:** 6 videos kept. Drops included 13 Shorts, Hindi-audio uploads, emoji titles and tiny channels.
+- **Kept videos:** Simplilearn, upGrad and CareerGuide HR and role videos.
+- **Company searches:**
+  - "Asian Paints interview experience": 14 candidates' accounts were all dropped under the general limits. Under the company rules 2 are kept; 6 were dropped as `language_unknown`.
+  - "AstraZeneca interview experience": 2 kept.
+
+**Open:**
+- Language can't be checked when YouTube says nothing; it's inferred from text.
+- Experience topics such as "channel sales" may still find nothing English and professional (live: 0 kept). That's acceptable: nothing beats something poor.

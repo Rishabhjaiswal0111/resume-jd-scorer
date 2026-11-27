@@ -27,6 +27,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
+from app.core.call_context import TRIGGERS as CALL_TRIGGERS
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 MONEY = Numeric(12, 8)
@@ -202,6 +203,50 @@ class LLMCall(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     request_key: Mapped[str | None] = mapped_column(Text)
     response_key: Mapped[str | None] = mapped_column(Text)
+    # Who and why (ADR-0011): from the call context; NULL on rows older than migration 0017.
+    trigger: Mapped[str | None] = mapped_column(String(32))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), index=True
+    )
+
+
+class ApiCall(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One request to an outside service (not the LLM: see llm_calls), with who and why
+    (ADR-0011). Written in its own short transaction after the response. Secrets (the API
+    key) are never stored: only the path and a few named parameters."""
+
+    __tablename__ = "api_calls"
+    __table_args__ = (
+        CheckConstraint(_in("trigger", CALL_TRIGGERS), name="trigger"),
+        Index("ix_api_calls_created_at", "created_at"),
+        Index("ix_api_calls_service_created_at", "service", "created_at"),
+    )
+
+    service: Mapped[str] = mapped_column(String(64))  # youtube, google_news, wikimedia, host
+    operation: Mapped[str] = mapped_column(String(120))  # search.list, videos.list, rss_search
+    method: Mapped[str] = mapped_column(String(8))
+    host: Mapped[str] = mapped_column(String(255))
+    path: Mapped[str] = mapped_column(Text)
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    status_code: Mapped[int | None] = mapped_column(Integer)  # NULL: no answer (timeout, ...)
+    outcome: Mapped[str] = mapped_column(String(64))  # ok, http_404, quotaExceeded, timeout
+    units: Mapped[int | None] = mapped_column(Integer)  # YouTube quota units (NULL: none)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    trigger: Mapped[str] = mapped_column(String(32))
+    origin: Mapped[str | None] = mapped_column(Text)  # route, "worker", "cli:<command>"
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), index=True
+    )
+    prep_fetch_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("prep_fetches.id", ondelete="SET NULL"), index=True
+    )
+    context: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
 class ModelPrice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -234,7 +279,8 @@ class ModelPrice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 JOB_STATUSES = ("pending", "parsing", "ready", "failed")
 JOB_CANDIDATE_STATUSES = ("queued", "scoring", "scored", "failed")
-JOB_CANDIDATE_SOURCES = ("upload", "search")
+# applied: the candidate checked their own match from their account.
+JOB_CANDIDATE_SOURCES = ("upload", "search", "applied")
 PREP_FETCH_STATUSES = ("queued", "fetching", "ready", "failed")
 PREP_KINDS = ("video", "news")
 # Candidate-portal activity (docs/adr/0009). Durations are sent by the page, in seconds.
@@ -254,14 +300,21 @@ PREP_EVENT_TYPES = (
 PREP_TRACK_SECTIONS = ("intro", "company", "updates", "role", "skill")
 PREP_REPORT_REASONS = ("not_relevant", "inappropriate", "misleading", "broken", "other")
 PREP_SECTIONS = ("company", "skill", "role")
+# What a recruiter can switch off for candidates: company profile, company news, role
+# videos, skill topics (the portal's section names).
+PREP_CONTROL_SECTIONS = ("company", "updates", "role", "skill")
 COMPANY_PROFILE_STATUSES = ("found", "not_found", "failed")
 
 
-USER_ROLES = ("admin", "recruiter")
+# admin: everything a recruiter can do, and changes what every account shares (the openings
+# company list, starting a gathering). recruiter: the team's workspace. candidate: signs up
+# themself; sees only published jobs, their own match and the prep the team approved.
+USER_ROLES = ("admin", "recruiter", "candidate")
+STAFF_ROLES = ("admin", "recruiter")
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """A recruiter (or admin) account. Candidates never sign in: they only open links."""
+    """A team account (admin / recruiter) or a candidate's own account (docs/adr/0015)."""
 
     __tablename__ = "users"
     __table_args__ = (
@@ -275,6 +328,26 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     # admin: may change what every account shares (the openings company list).
     role: Mapped[str] = mapped_column(String(16), default="recruiter", server_default="recruiter")
+    # candidate: their default resume (what "Check my match" uses unless they pick another
+    # from candidate_resumes for a job).
+    resume_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documents.id"))
+    # candidate: degree / programme, e.g. "MBA 2027 · Marketing" (shown to the team).
+    program: Mapped[str | None] = mapped_column(Text)
+
+
+class CandidateResume(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A resume in a candidate account's library. One is the default (users.
+    resume_document_id); a job can be checked with any of them."""
+
+    __tablename__ = "candidate_resumes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "document_id", name="uq_candidate_resumes_user_id_document_id"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id"))
 
 
 class UserSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -328,6 +401,12 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("prep_fetches.id", ondelete="SET NULL", use_alter=True)
     )
     prep_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # What candidates may see of the pack: nothing at all (prep_shown false), or every
+    # section except these (PREP_CONTROL_SECTIONS). The recruiter always sees it all.
+    prep_shown: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    prep_hidden_sections: Mapped[list[str]] = mapped_column(
+        ARRAY(String(16)), default=list, server_default="{}"
+    )
     # Made from a gathered job opening (docs/adr/0012); kept if the opening goes.
     opening_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("openings.id", ondelete="SET NULL", use_alter=True), index=True
@@ -351,6 +430,10 @@ class Candidate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(Text)
     headline: Mapped[str | None] = mapped_column(Text)  # e.g. "Senior Backend Engineer · 8 years"
     search_text: Mapped[str] = mapped_column(Text)
+    # Set when the candidate added themself from their account (source "applied").
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR, Computed("to_tsvector('english', search_text)", persisted=True)
     )
@@ -442,6 +525,14 @@ class PrepFetch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # The recruiter asked for the latest (Refresh): ask every source again instead of
     # reusing stored searches; a search that fails then keeps its stored result.
     fresh: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Why it was gathered and for whom (ADR-0011); NULL on rows older than migration 0017.
+    trigger: Mapped[str | None] = mapped_column(String(32))
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    # The 30-day video re-check (ADR-0011): not before this time (a claim, or a back-off
+    # after YouTube refused). NULL = whenever its videos are due.
+    recheck_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Problems that did not fail the fetch (e.g. "youtube: not_configured").
     notes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     error_code: Mapped[str | None] = mapped_column(String(64))
@@ -500,6 +591,7 @@ class PrepResource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(_in("kind", PREP_KINDS), name="kind"),
         CheckConstraint(_in("section", PREP_SECTIONS), name="section"),
         Index("ix_prep_resources_provider_query_created_at", "provider", "query", "created_at"),
+        Index("ix_prep_resources_provider_checked_at", "provider", "checked_at"),
     )
 
     fetch_id: Mapped[uuid.UUID] = mapped_column(
@@ -518,6 +610,9 @@ class PrepResource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
     view_count: Mapped[int | None] = mapped_column(BigInteger)
     rank: Mapped[int] = mapped_column(Integer)
+    # When the source last confirmed this item (a reused search keeps the original time).
+    # YouTube data may be kept 30 days unless refreshed (ADR-0011): the re-check renews it.
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class PrepInvite(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -608,6 +703,23 @@ class PrepHiddenItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     title: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(String(16))
     hidden_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class PrepBlockedItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A video or article blocked for good: never shown in any job's pack, for any account,
+    also when a later gathering finds it again. Admins and recruiters can lift it."""
+
+    __tablename__ = "prep_blocked_items"
+    __table_args__ = (UniqueConstraint("url", name="uq_prep_blocked_items_url"),)
+
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))
+    blocked_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    # The job it was blocked from (for context in the list), kept if the job goes.
+    job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
 
 
 class PrepReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -807,8 +919,10 @@ class OpeningShare(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 __all__ = [
+    "ApiCall",
     "Base",
     "Candidate",
+    "CandidateResume",
     "CompanyProfile",
     "CriterionEvaluation",
     "Document",
@@ -822,6 +936,7 @@ __all__ = [
     "OpeningFetch",
     "OpeningShare",
     "OpeningSync",
+    "PrepBlockedItem",
     "PrepEvent",
     "PrepFetch",
     "PrepHiddenItem",

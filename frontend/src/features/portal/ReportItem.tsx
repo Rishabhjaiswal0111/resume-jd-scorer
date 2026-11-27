@@ -14,16 +14,17 @@ const REASONS: { value: ReportReason; label: string }[] = [
 
 /** "Report" next to a video / article on the candidate's page. */
 export function ReportItem({
-  token,
+  base,
   item,
   onReported,
 }: {
-  token: string
+  /** The portal's API path (linkPortal / accountPortal). */
+  base: string
   item: { id: string; title: string }
   onReported: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  const report = useReportItem(token)
+  const report = useReportItem(base)
   if (!open)
     return (
       <Button

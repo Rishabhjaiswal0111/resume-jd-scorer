@@ -1,6 +1,103 @@
 {
   "components": {
     "schemas": {
+      "ActionItem": {
+        "description": "One thing to do, with who it's about. `mine`: the viewer owns the job and can act\non it there; otherwise `owner` says who can.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "kind": {
+            "enum": [
+              "approve_prep",
+              "review_reports",
+              "nudge_prep",
+              "retry_checks",
+              "prep_off",
+              "no_resume"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "urgent",
+              "attention",
+              "info"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "tone",
+          "title",
+          "detail",
+          "count",
+          "job_id",
+          "job_title",
+          "mine",
+          "owner",
+          "people"
+        ],
+        "title": "ActionItem",
+        "type": "object"
+      },
       "AddCandidatesResult": {
         "description": "Per-file outcome of an upload: a bad PDF doesn't fail the whole batch.",
         "properties": {
@@ -101,6 +198,60 @@
           "last_at"
         ],
         "title": "ArticleActivity",
+        "type": "object"
+      },
+      "BlockedItem": {
+        "description": "A video / article blocked for every job.",
+        "properties": {
+          "blocked_at": {
+            "format": "date-time",
+            "title": "Blocked At",
+            "type": "string"
+          },
+          "blocked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked By"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "kind",
+          "blocked_at",
+          "blocked_by",
+          "job_title"
+        ],
+        "title": "BlockedItem",
         "type": "object"
       },
       "BoardInfo": {
@@ -368,6 +519,25 @@
         "title": "BoardView",
         "type": "object"
       },
+      "Body_add_resume_api_v1_me_resumes_post": {
+        "properties": {
+          "make_default": {
+            "default": false,
+            "title": "Make Default",
+            "type": "boolean"
+          },
+          "resume": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Resume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume"
+        ],
+        "title": "Body_add_resume_api_v1_me_resumes_post",
+        "type": "object"
+      },
       "Body_create_job_api_v1_jobs_post": {
         "properties": {
           "jd": {
@@ -435,12 +605,137 @@
         "title": "Body_upload_job_candidates_api_v1_jobs__job_id__candidates_post",
         "type": "object"
       },
+      "CandidateApplication": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "engagement": {
+            "$ref": "#/components/schemas/EngagementBrief"
+          },
+          "job_candidate_id": {
+            "format": "uuid",
+            "title": "Job Candidate Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "prep_state": {
+            "enum": [
+              "shared",
+              "needs_approval",
+              "off",
+              "not_ready"
+            ],
+            "title": "Prep State",
+            "type": "string"
+          },
+          "resume_filename": {
+            "title": "Resume Filename",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "job_candidate_id",
+          "job_id",
+          "job_title",
+          "company",
+          "owner",
+          "mine",
+          "status",
+          "score",
+          "verdict",
+          "summary",
+          "resume_filename",
+          "checked_at",
+          "prep_state",
+          "engagement"
+        ],
+        "title": "CandidateApplication",
+        "type": "object"
+      },
       "CandidateBrief": {
         "properties": {
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "filename": {
             "title": "Filename",
@@ -465,6 +760,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
           }
         },
         "required": [
@@ -534,6 +840,17 @@
       },
       "CandidateEngagementRow": {
         "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "engagement": {
             "$ref": "#/components/schemas/EngagementBrief"
           },
@@ -545,6 +862,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
           }
         },
         "required": [
@@ -607,6 +935,223 @@
           "verdict"
         ],
         "title": "CandidateJobRef",
+        "type": "object"
+      },
+      "CandidateProfile": {
+        "properties": {
+          "active_seconds": {
+            "title": "Active Seconds",
+            "type": "integer"
+          },
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateApplication"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "articles": {
+            "title": "Articles",
+            "type": "integer"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "resumes": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileResume"
+            },
+            "title": "Resumes",
+            "type": "array"
+          },
+          "signed_up_at": {
+            "format": "date-time",
+            "title": "Signed Up At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "videos": {
+            "title": "Videos",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "program",
+          "signed_up_at",
+          "resumes",
+          "applications",
+          "visits",
+          "active_seconds",
+          "videos",
+          "articles",
+          "last_active_at"
+        ],
+        "title": "CandidateProfile",
+        "type": "object"
+      },
+      "CandidateRow": {
+        "properties": {
+          "active_seconds": {
+            "title": "Active Seconds",
+            "type": "integer"
+          },
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "articles": {
+            "title": "Articles",
+            "type": "integer"
+          },
+          "best_job": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Job"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "best_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Verdict"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "resumes": {
+            "title": "Resumes",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "signed_up_at": {
+            "format": "date-time",
+            "title": "Signed Up At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "videos": {
+            "title": "Videos",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "program",
+          "signed_up_at",
+          "resumes",
+          "applications",
+          "scored",
+          "best_score",
+          "best_verdict",
+          "best_job",
+          "visits",
+          "active_seconds",
+          "videos",
+          "articles",
+          "last_active_at"
+        ],
+        "title": "CandidateRow",
         "type": "object"
       },
       "CandidateUploadResult": {
@@ -2415,6 +2960,27 @@
             ],
             "title": "Company Profile Hidden"
           },
+          "prep_hidden_sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "company",
+                    "updates",
+                    "role",
+                    "skill"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep Hidden Sections"
+          },
           "prep_review_required": {
             "anyOf": [
               {
@@ -2425,6 +2991,17 @@
               }
             ],
             "title": "Prep Review Required"
+          },
+          "prep_shown": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep Shown"
           }
         },
         "title": "JobCompanyUpdate",
@@ -2732,6 +3309,117 @@
         "title": "JobRequirement",
         "type": "object"
       },
+      "JobRow": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "avg_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Score"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "good_fits": {
+            "title": "Good Fits",
+            "type": "integer"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "prep_state": {
+            "enum": [
+              "shared",
+              "needs_approval",
+              "off",
+              "not_ready"
+            ],
+            "title": "Prep State",
+            "type": "string"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company",
+          "owner",
+          "mine",
+          "candidates",
+          "applied",
+          "scored",
+          "avg_score",
+          "best_score",
+          "good_fits",
+          "prep_state",
+          "opened",
+          "engaged",
+          "open_reports"
+        ],
+        "title": "JobRow",
+        "type": "object"
+      },
       "JobSummary": {
         "properties": {
           "best_score": {
@@ -2820,6 +3508,566 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "MatchBrief": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "scoring",
+              "scored",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "status",
+          "score",
+          "verdict",
+          "checked_at"
+        ],
+        "title": "MatchBrief",
+        "type": "object"
+      },
+      "MatchRequest": {
+        "description": "Which of my resumes to check this job with (None: my default).",
+        "properties": {
+          "resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          }
+        },
+        "title": "MatchRequest",
+        "type": "object"
+      },
+      "MatchRequirement": {
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "string"
+          },
+          "importance": {
+            "title": "Importance",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "met",
+              "partly",
+              "missing",
+              "unclear"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "importance",
+          "outcome",
+          "found"
+        ],
+        "title": "MatchRequirement",
+        "type": "object"
+      },
+      "MatchView": {
+        "description": "The candidate's own result: what they meet and miss, in plain words.",
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/MatchRequirement"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "resume_filename": {
+            "title": "Resume Filename",
+            "type": "string"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "scoring",
+              "scored",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "status",
+          "score",
+          "verdict",
+          "checked_at",
+          "summary",
+          "strengths",
+          "gaps",
+          "requirements",
+          "resume_id",
+          "resume_filename",
+          "message"
+        ],
+        "title": "MatchView",
+        "type": "object"
+      },
+      "MyJob": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "sector",
+          "location",
+          "posted_at",
+          "url",
+          "role_family_label",
+          "seniority_label",
+          "mentions_mba",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "match"
+        ],
+        "title": "MyJob",
+        "type": "object"
+      },
+      "MyJobDetail": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "prep_available": {
+            "title": "Prep Available",
+            "type": "boolean"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "sector",
+          "location",
+          "posted_at",
+          "url",
+          "role_family_label",
+          "seniority_label",
+          "mentions_mba",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "match",
+          "description",
+          "match_detail",
+          "prep_available"
+        ],
+        "title": "MyJobDetail",
+        "type": "object"
+      },
+      "MyJobs": {
+        "properties": {
+          "has_resume": {
+            "title": "Has Resume",
+            "type": "boolean"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/MyJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "jobs",
+          "has_resume"
+        ],
+        "title": "MyJobs",
+        "type": "object"
+      },
+      "MyProfile": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "program"
+        ],
+        "title": "MyProfile",
+        "type": "object"
+      },
+      "MyResume": {
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "uploaded_at",
+          "headline",
+          "is_default",
+          "jobs"
+        ],
+        "title": "MyResume",
         "type": "object"
       },
       "OpeningCreate": {
@@ -3787,6 +5035,11 @@
             "title": "Job Title",
             "type": "string"
           },
+          "off": {
+            "default": false,
+            "title": "Off",
+            "type": "boolean"
+          },
           "pack": {
             "$ref": "#/components/schemas/PortalPack"
           }
@@ -3908,6 +5161,13 @@
       },
       "PrepPack": {
         "properties": {
+          "blocked": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
           "company": {
             "anyOf": [
               {
@@ -3970,6 +5230,19 @@
             "title": "Hidden",
             "type": "array"
           },
+          "hidden_sections": {
+            "items": {
+              "enum": [
+                "company",
+                "updates",
+                "role",
+                "skill"
+              ],
+              "type": "string"
+            },
+            "title": "Hidden Sections",
+            "type": "array"
+          },
           "next_refresh_at": {
             "anyOf": [
               {
@@ -4005,6 +5278,10 @@
             },
             "title": "Role Videos",
             "type": "array"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -4044,7 +5321,10 @@
           "error_message",
           "review",
           "hidden",
-          "reports"
+          "blocked",
+          "reports",
+          "shown",
+          "hidden_sections"
         ],
         "title": "PrepPack",
         "type": "object"
@@ -4114,6 +5394,61 @@
           "news"
         ],
         "title": "PrepTopic",
+        "type": "object"
+      },
+      "ProfileResume": {
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "uploaded_at",
+          "is_default"
+        ],
+        "title": "ProfileResume",
+        "type": "object"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          }
+        },
+        "title": "ProfileUpdate",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -4476,6 +5811,47 @@
         "title": "SectionTime",
         "type": "object"
       },
+      "SignupRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "SignupRequest",
+        "type": "object"
+      },
       "SyncCompany": {
         "properties": {
           "added": {
@@ -4755,6 +6131,115 @@
           "next_allowed_at"
         ],
         "title": "SyncStatus",
+        "type": "object"
+      },
+      "TeamAnalytics": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionItem"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRow"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRow"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Programs",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TeamTotals"
+          }
+        },
+        "required": [
+          "totals",
+          "actions",
+          "jobs",
+          "candidates",
+          "programs"
+        ],
+        "title": "TeamAnalytics",
+        "type": "object"
+      },
+      "TeamTotals": {
+        "properties": {
+          "active_7d": {
+            "title": "Active 7D",
+            "type": "integer"
+          },
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "avg_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Score"
+          },
+          "candidate_accounts": {
+            "title": "Candidate Accounts",
+            "type": "integer"
+          },
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "good_fits": {
+            "title": "Good Fits",
+            "type": "integer"
+          },
+          "prep_opened": {
+            "title": "Prep Opened",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "strong_fits": {
+            "title": "Strong Fits",
+            "type": "integer"
+          },
+          "with_resume": {
+            "title": "With Resume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "candidate_accounts",
+          "with_resume",
+          "applications",
+          "scored",
+          "good_fits",
+          "strong_fits",
+          "avg_score",
+          "prep_opened",
+          "engaged",
+          "active_7d"
+        ],
+        "title": "TeamTotals",
         "type": "object"
       },
       "TestResult": {
@@ -5191,6 +6676,70 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytics": {
+      "get": {
+        "operationId": "overview_api_v1_analytics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamAnalytics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/candidates/{user_id}": {
+      "get": {
+        "operationId": "candidate_api_v1_analytics_candidates__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Candidate",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/auth/demo": {
       "get": {
         "operationId": "demo_api_v1_auth_demo_get",
@@ -5283,6 +6832,48 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup": {
+      "post": {
+        "description": "A candidate account, signed in at once. Team accounts are never made here.\n409 EMAIL_TAKEN when the email has an account.",
+        "operationId": "signup_api_v1_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signup",
         "tags": [
           "auth"
         ]
@@ -6416,6 +8007,60 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/prep/blocked": {
+      "post": {
+        "description": "Block a video / article for good: never shown in any job's pack again, for any\naccount, also when a later gathering finds it. Lifted from /prep/blocked.",
+        "operationId": "block_prep_item_api_v1_jobs__job_id__prep_blocked_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepItemRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepPack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Block Prep Item",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/prep/hidden": {
       "delete": {
         "operationId": "unhide_prep_item_api_v1_jobs__job_id__prep_hidden_delete",
@@ -6604,6 +8249,442 @@
         "summary": "Retry Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/me/jobs": {
+      "get": {
+        "description": "The jobs the hiring team published, with your match where you checked it.",
+        "operationId": "my_jobs_api_v1_me_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Jobs",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}": {
+      "get": {
+        "operationId": "my_job_api_v1_me_jobs__opening_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Job",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}/match": {
+      "post": {
+        "description": "Check one of your resumes (default unless `resume_id`) against this job, scored in\nthe background (poll the job).\n422 RESUME_MISSING without a resume, 409 OPENING_CLOSED for a closed job.",
+        "operationId": "check_match_api_v1_me_jobs__opening_id__match_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MatchRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Match",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}/prep": {
+      "get": {
+        "description": "The job's interview prep, as the hiring team approved it.",
+        "operationId": "prep_api_v1_me_jobs__opening_id__prep_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prep",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}/prep/events": {
+      "post": {
+        "operationId": "prep_events_api_v1_me_jobs__opening_id__prep_events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prep Events",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}/prep/report": {
+      "post": {
+        "operationId": "prep_report_api_v1_me_jobs__opening_id__prep_report_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prep Report",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "my_profile_api_v1_me_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Profile",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Name and degree / programme (the hiring team sees both).",
+        "operationId": "update_profile_api_v1_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Profile",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/resumes": {
+      "get": {
+        "description": "My resumes, the default first.",
+        "operationId": "my_resumes_api_v1_me_resumes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyResume"
+                  },
+                  "title": "Response My Resumes Api V1 Me Resumes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Resumes",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "description": "Add a resume (PDF). The first one is the default; `make_default` makes this one it.\nJobs already checked keep the resume they were checked with.",
+        "operationId": "add_resume_api_v1_me_resumes_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_resume_api_v1_me_resumes_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyResume"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Resume",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/resumes/{resume_id}/default": {
+      "post": {
+        "operationId": "set_default_resume_api_v1_me_resumes__resume_id__default_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyResume"
+                  },
+                  "title": "Response Set Default Resume Api V1 Me Resumes  Resume Id  Default Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Default Resume",
+        "tags": [
+          "me"
         ]
       }
     },
@@ -7184,7 +9265,7 @@
         ]
       },
       "post": {
-        "description": "Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,\n409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last.",
+        "description": "Gather openings again now (admins only: it reads every company's site).\n409 OPENINGS_SYNC_RUNNING while one runs,\n409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last.",
         "operationId": "start_sync_api_v1_openings_sync_post",
         "responses": {
           "202": {
@@ -7635,6 +9716,68 @@
         "summary": "Portal Report",
         "tags": [
           "portal"
+        ]
+      }
+    },
+    "/api/v1/prep/blocked": {
+      "delete": {
+        "description": "Allow a blocked link again (jobs whose searches found it show it again).",
+        "operationId": "unblock_api_v1_prep_blocked_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 8,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unblock",
+        "tags": [
+          "prep"
+        ]
+      },
+      "get": {
+        "description": "Every blocked link, newest first.",
+        "operationId": "blocked_api_v1_prep_blocked_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedItem"
+                  },
+                  "title": "Response Blocked Api V1 Prep Blocked Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Blocked",
+        "tags": [
+          "prep"
         ]
       }
     },

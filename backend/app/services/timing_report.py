@@ -353,7 +353,17 @@ def _cell(value: Any) -> str:
 
 
 def render(sections: list[Section], days: int) -> str:
-    out = [f"Timings for the last {days} days (all times in milliseconds)"]
+    return "\n".join(
+        [
+            f"Timings for the last {days} days (all times in milliseconds)",
+            *format_sections(sections),
+        ]
+    )
+
+
+def format_sections(sections: list[Section]) -> list[str]:
+    """Each section as an aligned text table (also used by `make api-calls`)."""
+    out: list[str] = []
     for section in sections:
         out += ["", f"== {section.title}", f"   {section.note}"]
         cells = [section.columns] + [[_cell(v) for v in row] for row in section.rows]
@@ -369,4 +379,4 @@ def render(sections: list[Section], days: int) -> str:
             out.append("   " + line.rstrip())
             if i == 0:
                 out.append("   " + "  ".join("-" * w for w in widths))
-    return "\n".join(out)
+    return out

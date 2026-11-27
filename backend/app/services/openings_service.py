@@ -38,6 +38,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.call_context import calls_for
 from app.core.config import Settings
 from app.core.errors import (
     ForbiddenError,
@@ -47,6 +48,7 @@ from app.core.errors import (
     OpeningsSyncTooSoonError,
     ValidationFailedError,
 )
+from app.core.http_trace import traced_client
 from app.core.logging import get_logger
 from app.core.timing import elapsed_ms
 from app.db.models import (
@@ -95,8 +97,9 @@ def load_config(settings: Settings) -> OpeningsConfig:
 
 
 def make_http(settings: Settings) -> httpx.AsyncClient:
-    """The client syncs and description fetches use (tests replace this)."""
-    return httpx.AsyncClient(timeout=settings.openings_timeout_seconds, follow_redirects=True)
+    """The client syncs and description fetches use (tests replace this). Every request is
+    recorded with who and why (api_calls, ADR-0011)."""
+    return traced_client(timeout=settings.openings_timeout_seconds, follow_redirects=True)
 
 
 # ====================================================================== sync
@@ -184,6 +187,20 @@ class OpeningsSyncer:
         self._http = http
 
     async def run(self, sync_id: UUID) -> None:
+        async with self._sessionmaker() as session:
+            sync = await session.get(OpeningSync, sync_id)
+            started_by, how = (sync.started_by, sync.trigger) if sync else (None, "unknown")
+            await session.commit()
+        # Every careers-site request is recorded as this sync's, for whoever started it.
+        with calls_for(
+            "openings_sync",
+            user_id=started_by,
+            origin=f"openings:{how}",
+            extra={"opening_sync_id": sync_id},
+        ):
+            await self._run(sync_id)
+
+    async def _run(self, sync_id: UUID) -> None:
         started = time.perf_counter()
         try:
             # Read fresh: an edit to the rules file or the company list applies at once.
@@ -873,10 +890,11 @@ async def ensure_description(
     await session.commit()
     started = time.perf_counter()
     try:
-        async with (http_factory or make_http)(settings) as client:
-            detail = await sources.fetch_detail(
-                company, sources.PoliteClient(client, gap=0, retries=1), ref
-            )
+        with calls_for("opening_detail", extra={"opening_id": opening_id}):
+            async with (http_factory or make_http)(settings) as client:
+                detail = await sources.fetch_detail(
+                    company, sources.PoliteClient(client, gap=0, retries=1), ref
+                )
     except sources.SourceError as error:
         log.warning("opening_detail_failed", opening_id=str(opening_id), code=error.code)
         return error.code

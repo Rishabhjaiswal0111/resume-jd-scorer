@@ -36,6 +36,11 @@ Provider = Literal["youtube", "google_news"]
 Section = Literal["company", "skill", "role"]
 
 MAX_TOPICS = 4
+MIN_SKILL_TOPICS = 2  # fewer hard skills than this: experience areas fill in
+# Experience values that are durations or levels, not something to search for.
+_NOT_A_TOPIC = re.compile(r"\d|\byears?\b|\bexperience\b", re.I)
+# One search every job shares (cached once for all): the HR / behavioural round.
+HR_TOPIC = "HR interview"
 NEWS_TOPICS = 2  # skill news only for the top topics: the rest is mostly noise
 TOPIC_MAX_CHARS = 40
 COMPANY_NEWS_DAYS = 180
@@ -113,19 +118,30 @@ def _clean_term(value: Any) -> str:
 
 
 def pick_topics(criteria: Iterable[Mapping[str, Any]], limit: int = MAX_TOPICS) -> list[str]:
-    """The job's key hard skills, most important first, as short search terms."""
-    candidates = [
-        c
-        for c in criteria
-        if c.get("attribute") == "hard_skills" and c.get("operator") in _OPERATOR_ORDER
-    ]
+    """The job's key hard skills, most important first, as short search terms. Jobs that
+    list few hard skills (sales, marketing, management trainee roles) also get their key
+    experience areas ("channel sales", "trade marketing"): without them an MBA role got no
+    skill videos at all (live check, 2026-11-27)."""
+    criteria = list(criteria)
+    usable = [c for c in criteria if c.get("operator") in _OPERATOR_ORDER]
+    candidates = [c for c in usable if c.get("attribute") == "hard_skills"]
+    if len(candidates) < MIN_SKILL_TOPICS:
+        candidates += [c for c in usable if c.get("attribute") == "experience"]
     # Stable sort: JD order is kept within the same importance and operator.
-    candidates.sort(key=lambda c: (c.get("importance") != "high", _OPERATOR_ORDER[c["operator"]]))
+    candidates.sort(
+        key=lambda c: (
+            c.get("attribute") != "hard_skills",
+            c.get("importance") != "high",
+            _OPERATOR_ORDER[c["operator"]],
+        )
+    )
     topics: list[str] = []
     seen: set[str] = set()
     for criterion in candidates:
-        values = criterion.get("values") or []
-        term = _clean_term(values[0] if values else "") or _clean_term(criterion.get("name"))
+        values = [v for v in criterion.get("values") or [] if not _NOT_A_TOPIC.search(str(v))]
+        term = _clean_term(values[0] if values else "") or (
+            "" if criterion.get("attribute") == "experience" else _clean_term(criterion.get("name"))
+        )
         if term and term.casefold() not in seen:
             seen.add(term.casefold())
             topics.append(term)
@@ -180,8 +196,15 @@ def build_queries(
         queries.append(PrepQuery("youtube", "role", role, f"{role} interview questions"))
     for topic in topics:
         queries.append(PrepQuery("youtube", "skill", topic, f"{topic} interview questions"))
+    queries.append(PrepQuery("youtube", "skill", HR_TOPIC, "HR interview questions and answers"))
 
     company = _clean_term(company or "")
+    if company:
+        # How this company interviews: the most asked-for prep in campus placements. Shown
+        # with the role videos; the title must name the company and be about interviews.
+        queries.append(
+            PrepQuery("youtube", "role", f"{company} interview", f"{company} interview experience")
+        )
     if company:
         for theme, theme_words in COMPANY_THEMES:
             queries.append(

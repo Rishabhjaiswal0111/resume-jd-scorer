@@ -67,6 +67,8 @@ def test_queries_for_a_job_with_a_company() -> None:
         "Apache Spark interview questions",
         "Apache Airflow interview questions",
         "Snowflake interview questions",
+        "HR interview questions and answers",  # shared by every job (cached once)
+        "Stripe interview experience",  # how this company interviews
     ]
     company = [q for q in queries if q.section == "company"]
     # Key results by theme; theme words also pin an ambiguous name to the company.
@@ -100,7 +102,8 @@ def test_queries_for_a_job_with_a_company() -> None:
 def test_no_company_means_no_company_news_and_no_skills_means_role_videos_only() -> None:
     queries = build_queries(title="Teacher", criteria=[], company=None)
     assert [(q.provider, q.section, q.query) for q in queries] == [
-        ("youtube", "role", "Teacher interview questions")
+        ("youtube", "role", "Teacher interview questions"),
+        ("youtube", "skill", "HR interview questions and answers"),
     ]
 
 
@@ -139,3 +142,59 @@ def test_a_role_titled_like_a_skill_is_searched_once() -> None:
     queries = build_queries(title="Salesforce", criteria=[crit(["Salesforce"])], company=None)
     texts = [(q.provider, q.query) for q in queries]
     assert texts.count(("youtube", "Salesforce interview questions")) == 1
+
+
+# The live "Management Trainee - Sales (MBA 2027)" rubric (2026-11-26): no hard skills, so
+# v2 searched no skill videos at all.
+def _criterion(attribute: str, operator: str, importance: str, name: str, *values: str) -> dict:
+    return {
+        "attribute": attribute,
+        "operator": operator,
+        "importance": importance,
+        "name": name,
+        "values": list(values),
+    }
+
+
+SALES_MT = [
+    _criterion("education", "must_have", "high", "MBA / PGDM degree", "MBA", "PGDM"),
+    _criterion(
+        "experience",
+        "preferred",
+        "normal",
+        "Retail sales / trade marketing exposure",
+        "retail sales",
+        "trade marketing",
+    ),
+    _criterion(
+        "experience",
+        "preferred",
+        "normal",
+        "Dealer / territory and target management",
+        "dealer management",
+        "channel sales",
+    ),
+    _criterion(
+        "experience", "must_have", "high", "3+ years in sales", "3+ years", "sales experience"
+    ),
+    _criterion("soft_skills", "preferred", "normal", "Leading a team", "team leadership"),
+]
+
+
+def test_roles_without_hard_skills_search_their_experience_areas() -> None:
+    assert pick_topics(SALES_MT) == ["retail sales", "dealer management"]
+    queries = build_queries(
+        title="Management Trainee - Sales", criteria=SALES_MT, company="Asian Paints"
+    )
+    videos = [(q.section, q.topic, q.query) for q in queries if q.provider == "youtube"]
+    assert videos == [
+        ("role", "Management Trainee", "Management Trainee interview questions"),
+        ("skill", "retail sales", "retail sales interview questions"),
+        ("skill", "dealer management", "dealer management interview questions"),
+        ("skill", "HR interview", "HR interview questions and answers"),
+        ("role", "Asian Paints interview", "Asian Paints interview experience"),
+    ]
+
+
+def test_hard_skills_come_first_and_experience_only_fills_in() -> None:
+    assert pick_topics(DATA_ENG) == ["Python", "Apache Spark", "Apache Airflow", "Snowflake"]

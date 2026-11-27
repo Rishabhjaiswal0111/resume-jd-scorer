@@ -57,6 +57,9 @@ class CandidateBrief(BaseModel):
     headline: str | None
     filename: str
     created_at: datetime
+    # Set when the candidate applied from their own account (who they really are).
+    email: str | None = None
+    program: str | None = None
 
 
 class JobCandidateItem(BaseModel):

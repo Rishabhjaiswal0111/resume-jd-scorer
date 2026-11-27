@@ -39,8 +39,9 @@ async def admin_email(db: DbContext) -> str:
 async def test_recruiters_see_the_list_read_only_and_candidates_see_nothing(
     db: DbContext, sites: FakeSites, admin_email: str
 ) -> None:
+    async with signed_in(db, admin_email) as admin:
+        await sync(admin)
     async with signed_in(db) as recruiter:  # alice: a recruiter
-        await sync(recruiter)
         listing = ok(await recruiter.get(BASE))
         assert listing["can_edit"] is False
         assert [c["key"] for c in listing["companies"]] == ["acme", "down", "globex"]
@@ -65,6 +66,7 @@ async def test_recruiters_see_the_list_read_only_and_candidates_see_nothing(
             ("POST", f"{BASE}/detect", {"url": "https://jobs.lever.co/x"}),
             ("POST", f"{BASE}/test", GLOBEX_FIELDS),
             ("POST", f"{BASE}/globex/check", None),
+            ("POST", "/api/v1/openings/sync", None),  # starting a gathering, too
         ]
         for method, path, body in writes:
             res = await recruiter.request(method, path, json=body)

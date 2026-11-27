@@ -66,6 +66,7 @@
 - **A Refresh whose search fails** (YouTube quota used up, Google News 429) keeps the stored result for that search, with a note. It no longer replaces a pack that had videos with one that has none.
 - **Opening a pack never calls a source:** the candidate portal and the recruiter's tab read the database only. A test counts outbound calls across five visits plus the recruiter views, and finds 0.
 - **Content safety and quota accounting:** see [ADR-0010](0010-prep-content-safety.md). Google's quota page now lists a search as 1 unit from a separate 100-a-day bucket, so the "100 units" figure above is out of date.
+- **YouTube's 30-day storage rule (2026-11-26):** stored *videos* are still reused for good, but their data is re-checked before 30 days with a details call (no search), and deleted if a re-check doesn't succeed in time. A stored search with a deleted or expired video is no longer reused. See [ADR-0011](0011-api-call-tracing-and-youtube-retention.md).
 - **Test settings** set an empty `YOUTUBE_API_KEY`, which overrides `.env`, so tests can never spend real quota.
 - "Python interview questions" is common to many jobs. In the test, changing only the company reused 6 of 7 searches and spent 0 YouTube units.
 

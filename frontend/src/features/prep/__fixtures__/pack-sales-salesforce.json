@@ -204,5 +204,8 @@
     "candidates_see": "nothing"
   },
   "hidden": [],
-  "reports": []
+  "reports": [],
+  "blocked": [],
+  "shown": true,
+  "hidden_sections": []
 }

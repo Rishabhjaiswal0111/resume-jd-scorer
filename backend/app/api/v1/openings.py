@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_user
+from app.api.deps import current_user, require_admin
 from app.core.config import Settings, get_settings
 from app.db.models import User
 from app.db.session import get_session
@@ -93,11 +93,12 @@ async def get_sync(
 
 @router.post("/sync", response_model=SyncStatus, status_code=202)
 async def start_sync(
-    user: User = Depends(current_user),
+    user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> SyncStatus:
-    """Gather openings again now. 409 OPENINGS_SYNC_RUNNING while one runs,
+    """Gather openings again now (admins only: it reads every company's site).
+    409 OPENINGS_SYNC_RUNNING while one runs,
     409 OPENINGS_SYNC_TOO_SOON within openings_min_sync_minutes of the last."""
     sync = await openings_service.start_sync(session, settings, trigger="api", user=user)
     openings_service.launch(settings, sync.id)

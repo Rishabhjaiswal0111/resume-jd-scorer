@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError, NotFoundError
+from app.core.http_trace import traced_client
 from app.core.logging import get_logger
 from app.repositories import prices as prices_repo
 
@@ -85,7 +86,7 @@ def parse_openrouter_models(payload: dict[str, Any], model: str) -> PublishedPri
 async def fetch_openrouter_price(
     settings: Settings, model: str, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> PublishedPrice:
-    async with httpx.AsyncClient(
+    async with traced_client(
         base_url=settings.openrouter_base_url, timeout=30, transport=transport
     ) as http:
         response = await http.get("/models")

@@ -247,12 +247,14 @@ async def delete_job(session: AsyncSession, owner: User, job_id: UUID) -> None:
 # ---------------------------------------------------------------- job candidates
 
 
-def _job_candidates_query() -> Select[JobCandidate, Candidate, Document, ScoringRun]:
+def _job_candidates_query() -> Select[JobCandidate, Candidate, Document, ScoringRun, User]:
     return (
-        select(JobCandidate, Candidate, Document, ScoringRun)
+        select(JobCandidate, Candidate, Document, ScoringRun, User)
         .join(Candidate, Candidate.id == JobCandidate.candidate_id)
         .join(Document, Document.id == Candidate.resume_document_id)
         .outerjoin(ScoringRun, ScoringRun.id == JobCandidate.run_id)
+        # The candidate's own account, when they applied from it.
+        .outerjoin(User, User.id == Candidate.user_id)
     )
 
 
@@ -262,7 +264,7 @@ def _item(row: Any) -> JobCandidateItem:
     return JobCandidateItem(
         id=jc.id,
         job_id=jc.job_id,
-        candidate=brief(candidate, document),
+        candidate=brief(candidate, document, row[4]),
         status=jc.status,
         source=jc.source,
         score=whole_score(run.score) if scored else None,

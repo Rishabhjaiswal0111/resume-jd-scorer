@@ -12,7 +12,14 @@ export const queryKeys = {
   jobEngagement: (jobId: string) => [...queryKeys.jobs, jobId, 'engagement'] as const,
   candidateEngagement: (jobId: string, jobCandidateId: string) =>
     [...queryKeys.jobs, jobId, 'candidates', jobCandidateId, 'engagement'] as const,
-  portal: (token: string) => ['portal', token] as const,
+  /** By the portal's API path: a link's token or the candidate's account. */
+  portal: (base: string) => ['portal', base] as const,
+  myJobs: ['me', 'jobs'] as const,
+  myJob: (openingId: string) => ['me', 'jobs', openingId] as const,
+  myResumes: ['me', 'resumes'] as const,
+  myProfile: ['me', 'profile'] as const,
+  analytics: ['analytics'] as const,
+  analyticsCandidate: (userId: string) => ['analytics', 'candidates', userId] as const,
   jobCandidate: (jobId: string, jobCandidateId: string) =>
     [...queryKeys.jobs, jobId, 'candidates', jobCandidateId] as const,
   candidates: ['candidates'] as const,

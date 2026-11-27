@@ -152,8 +152,12 @@ export function SyncLine(props: {
   sync: SyncStatus | null | undefined
   companies: number
   maxAgeDays: number
+  /** An admin: may start a gathering ("Refresh"). */
+  canStart: boolean
 }) {
   const start = useStartSync()
+  // Gathering reads every company's site: admins only (the API refuses others).
+  const canStart = props.canStart
   const { sync } = props
   const running = isSyncing(sync) || start.isPending
   const nextAllowed = sync?.next_allowed_at ? new Date(sync.next_allowed_at) : null
@@ -183,20 +187,22 @@ export function SyncLine(props: {
       ) : (
         <span>No openings gathered yet.</span>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={tooSoon}
-        title={
-          tooSoon && nextAllowed
-            ? `Gathered moments ago; again from ${nextAllowed.toLocaleTimeString()}`
-            : undefined
-        }
-        onClick={() => start.mutate()}
-      >
-        <RefreshCw aria-hidden />
-        Refresh
-      </Button>
+      {canStart && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={tooSoon}
+          title={
+            tooSoon && nextAllowed
+              ? `Gathered moments ago; again from ${nextAllowed.toLocaleTimeString()}`
+              : undefined
+          }
+          onClick={() => start.mutate()}
+        >
+          <RefreshCw aria-hidden />
+          Refresh
+        </Button>
+      )}
       {start.isError && (
         <span role="alert" className="text-destructive">
           {start.error.message}

@@ -21,6 +21,7 @@ import {
   type FacetOption,
   type OpeningFilters,
 } from '@/features/openings/api'
+import { isAdmin, useMe } from '@/features/auth/api'
 import { BoardPanel, OpeningRow, SyncLine } from '@/features/openings/parts'
 import { useFromHere } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -60,6 +61,7 @@ export function OpeningsPage() {
   const filters = paramsToFilters(params)
   const [draft, setDraft] = useState(filters.q)
   const openings = useOpenings(filters)
+  const me = useMe()
   const data = openings.data
   const fromHere = useFromHere(filters.published ? 'Published openings' : 'Openings')
 
@@ -134,6 +136,7 @@ export function OpeningsPage() {
             sync={data.sync}
             companies={data.companies_enabled}
             maxAgeDays={data.max_age_days}
+            canStart={isAdmin(me.data)}
           />
         )}
 

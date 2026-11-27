@@ -9,7 +9,7 @@ PNPM     := pnpm --dir $(FRONTEND)
 
 .PHONY: help setup up down nuke logs ps migrate revision dev-api dev-web \
         lint format typecheck test test-api test-web check gen-api clean \
-        seed-prices score start stop pending demo timings \
+        seed-prices score start stop pending demo demo-candidates timings api-calls prep-recheck \
         openings openings-check openings-rederive opening openings-import admin users
 
 help: ## Show this help
@@ -56,8 +56,19 @@ score: ## Score a pair from the CLI: make score jd=path/jd.pdf resume=path/resum
 demo: ## Create/refresh the demo account (demo@jdscorer.app / demo1234): make demo [reset=1]
 	$(UV) run python -m app.cli demo $(if $(reset),--reset,)
 
+demo-candidates: ## 12 demo candidate accounts on 3 published jobs, with analytics (after make demo; run again once scored)
+	$(UV) run python -m app.cli demo-candidates
+
 timings: ## How long each stage takes (extraction, JD parse, scoring, queue, search): make timings [days=30]
 	@$(UV) run python -m app.cli timings --days $(or $(days),30) 2>/dev/null
+
+api-calls: ## Outside calls, who and why: make api-calls [days=7] [service=youtube] [user=EMAIL] [job=ID] [trigger=refresh]
+	@$(UV) run python -m app.cli api-calls --days $(or $(days),7) \
+		$(if $(service),--service $(service)) $(if $(user),--user $(user)) \
+		$(if $(job),--job $(job)) $(if $(trigger),--trigger $(trigger)) 2>/dev/null
+
+prep-recheck: ## Re-check stored YouTube videos now (30-day rule; the API also runs it hourly)
+	@$(UV) run python -m app.cli prep-recheck
 
 openings: ## Gather job openings now (companies in backend/app/openings/companies.toml)
 	$(UV) run python -m app.cli openings sync

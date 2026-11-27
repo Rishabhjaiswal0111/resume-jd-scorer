@@ -63,6 +63,7 @@ class PortalView(BaseModel):
     job_title: str
     company: str | None
     first_name: str | None
+    off: bool = False  # the team chose not to share prep material for this job
     pack: PortalPack
 
 
@@ -174,6 +175,8 @@ class CandidateEngagement(BaseModel):
 class CandidateEngagementRow(BaseModel):
     job_candidate_id: UUID
     name: str
+    email: str | None = None  # applied from their own account
+    program: str | None = None
     engagement: EngagementBrief
 
 

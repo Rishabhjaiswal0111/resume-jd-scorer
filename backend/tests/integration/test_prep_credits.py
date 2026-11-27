@@ -48,7 +48,7 @@ async def test_the_same_jd_spends_credits_once_even_months_later(env: Env) -> No
     async with signed_in(env.db) as alice:
         await ready_job(env, alice)
     [first] = await fetches(env.db)
-    assert first[2] == 5  # yt_units: 4 searches + videos.list (1 unit each)
+    assert first[2] == 8  # yt_units: 6 searches + videos.list + channels.list (1 unit each)
     youtube = env.web.count("www.googleapis.com")
     news = env.web.count("news.google.com")
 
@@ -70,11 +70,11 @@ async def test_the_same_jd_spends_credits_once_even_months_later(env: Env) -> No
         # The JD's reading is reused too (same text), so only the pack is gathered.
         assert await env.worker.run_until_idle() == 1
         pack = await ok(await bob.get(f"/api/v1/jobs/{job['id']}/prep"))
-        assert pack["status"] == "ready" and len(pack["role_videos"]) == 3
+        assert pack["status"] == "ready" and len(pack["role_videos"]) == 6
     assert env.web.count("www.googleapis.com") == youtube  # no YouTube credits
     assert env.web.count("news.google.com") == news
     _, second = await fetches(env.db)
-    assert second[2] == 0 and second[1]["cached_queries"] == 9 and second[1]["fresh"] is False
+    assert second[2] == 0 and second[1]["cached_queries"] == 11 and second[1]["fresh"] is False
 
 
 async def test_refresh_asks_again_and_keeps_videos_if_youtube_fails(env: Env) -> None:
@@ -86,10 +86,11 @@ async def test_refresh_asks_again_and_keeps_videos_if_youtube_fails(env: Env) ->
         await make_refresh_allowed(env)
         await ok(await http.post(f"/api/v1/jobs/{job['id']}/prep/refresh"))
         assert await env.worker.run_until_idle() == 1
-        assert env.web.count("www.googleapis.com") == youtube + 5  # 4 searches + videos.list
+        # 6 searches + videos.list + channels.list
+        assert env.web.count("www.googleapis.com") == youtube + 8
         latest = (await fetches(env.db))[-1]
         assert latest[1]["fresh"] is True and latest[1]["cached_queries"] == 0
-        assert latest[2] == 5
+        assert latest[2] == 8
 
         # Refresh again with YouTube's quota used up: the videos found before stay.
         await make_refresh_allowed(env)
@@ -98,7 +99,7 @@ async def test_refresh_asks_again_and_keeps_videos_if_youtube_fails(env: Env) ->
         assert await env.worker.run_until_idle() == 1
         pack = await ok(await http.get(f"/api/v1/jobs/{job['id']}/prep"))
         assert pack["status"] == "ready"
-        assert len(pack["role_videos"]) == 3 and all(len(t["videos"]) == 3 for t in pack["topics"])
+        assert len(pack["role_videos"]) == 6 and all(len(t["videos"]) == 3 for t in pack["topics"])
         assert pack["notes"] == [
             "YouTube couldn't be searched just now (e.g. the daily quota is used up), so the "
             "videos found before are shown."

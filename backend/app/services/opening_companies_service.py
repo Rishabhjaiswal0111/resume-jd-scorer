@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.call_context import calls_for
 from app.core.config import Settings
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.logging import get_logger
@@ -380,7 +381,8 @@ async def try_settings(settings: Settings, body: CompanyFields) -> TestResult:
     async with openings_service.make_http(settings) as client:
         http = sources.PoliteClient(client, settings.openings_request_gap_seconds)
         try:
-            fetched = await sources.fetch(company, http, window)
+            with calls_for("company_test", extra={"company": company.key}):
+                fetched = await sources.fetch(company, http, window)
         except sources.SourceError as error:
             return TestResult(
                 ok=False,

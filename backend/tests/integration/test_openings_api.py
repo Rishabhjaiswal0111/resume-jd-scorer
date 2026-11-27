@@ -15,6 +15,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from app.core.config import Settings
+from app.core.http_trace import traced_client
 from app.main import create_app
 from app.services import auth_service, openings_service
 from tests.conftest import DbContext
@@ -153,7 +154,8 @@ def sites(db: DbContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fak
     fake = FakeSites()
 
     def make_http(_: Settings) -> httpx.AsyncClient:
-        return httpx.AsyncClient(transport=httpx.MockTransport(fake))
+        # Traced like the real client: every careers-site request lands in api_calls.
+        return traced_client(transport=httpx.MockTransport(fake))
 
     monkeypatch.setattr(openings_service, "make_http", make_http)
     # Retries back off for seconds: no waiting in tests.
@@ -166,9 +168,13 @@ async def _no_sleep(_: float) -> None:
 
 
 @asynccontextmanager
-async def signed_in(db: DbContext, email: str = "alice@example.com") -> AsyncIterator[AsyncClient]:
+async def signed_in(
+    db: DbContext, email: str = "alice@example.com", role: str | None = None
+) -> AsyncIterator[AsyncClient]:
     async with db.sessionmaker() as session:
-        await auth_service.upsert_user(session, email=email, name=email[:3], password="pw-123")
+        await auth_service.upsert_user(
+            session, email=email, name=email[:3], password="pw-123", role=role
+        )
     app = create_app(db.settings)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         res = await http.post("/api/v1/auth/login", json={"email": email, "password": "pw-123"})
@@ -186,6 +192,7 @@ def ok(res: httpx.Response, status: int = 200) -> Any:
 
 
 async def sync(http: AsyncClient) -> dict[str, Any]:
+    """Gather openings now (`http` must be an admin's: only admins start a gathering)."""
     started = ok(await http.post("/api/v1/openings/sync"), 202)
     assert started["status"] == "running"
     await openings_service.wait_for_background()
@@ -195,7 +202,7 @@ async def sync(http: AsyncClient) -> dict[str, Any]:
 async def test_sync_list_filter_publish_and_the_candidate_page(
     db: DbContext, sites: FakeSites
 ) -> None:
-    async with signed_in(db) as http:
+    async with signed_in(db, role="admin") as http:
         empty = ok(await http.get("/api/v1/openings"))
         assert empty["items"] == [] and empty["sync"] is None
         assert empty["companies_enabled"] == 3
@@ -210,6 +217,22 @@ async def test_sync_list_filter_publish_and_the_candidate_page(
         assert by_key["globex"]["found"] == 1
         assert status["companies_done"] == 3  # the progress, complete
         assert all(r["duration_ms"] >= 0 for r in status["results"])
+        # Every careers-site request is traced to the sync and who started it (ADR-0011).
+        async with db.sessionmaker() as session:
+            traced = (
+                await session.execute(
+                    text(
+                        "SELECT a.trigger, u.email, a.origin, a.outcome, a.context "
+                        "FROM api_calls a LEFT JOIN users u ON u.id = a.user_id"
+                    )
+                )
+            ).all()
+        assert len(traced) >= sum(r["requests"] for r in status["results"]) > 0
+        assert {(t[0], t[1], t[2]) for t in traced} == {
+            ("openings_sync", "alice@example.com", "openings:api")
+        }
+        assert any(t[3] == "http_503" for t in traced)
+        assert all("opening_sync_id" in t[4] for t in traced)
 
         listing = ok(await http.get("/api/v1/openings"))
         titles = [i["title"] for i in listing["items"]]
@@ -301,7 +324,7 @@ async def test_sync_list_filter_publish_and_the_candidate_page(
 async def test_second_sync_updates_and_closes_what_a_complete_read_no_longer_shows(
     db: DbContext, sites: FakeSites
 ) -> None:
-    async with signed_in(db) as http:
+    async with signed_in(db, role="admin") as http:
         await sync(http)
         globex_calls = sites.calls["globex.wd5.myworkdayjobs.com"]
         sites.acme_jobs = [j for j in sites.acme_jobs if j["id"] != 2]  # the engineer is filled
@@ -320,7 +343,10 @@ async def test_second_sync_updates_and_closes_what_a_complete_read_no_longer_sho
 
 
 async def test_refresh_limits(db: DbContext, sites: FakeSites) -> None:
-    async with signed_in(db) as http:
+    async with signed_in(db) as recruiter:  # only admins start a gathering
+        res = await recruiter.post("/api/v1/openings/sync")
+        assert res.status_code == 403 and res.json()["error"]["code"] == "FORBIDDEN"
+    async with signed_in(db, role="admin") as http:
         await sync(http)
         res = await http.post("/api/v1/openings/sync")
         assert res.status_code == 409
@@ -375,7 +401,7 @@ async def test_opening_the_page_starts_a_sync_when_the_last_is_old(
 
 async def test_add_an_opening_as_a_job(db: DbContext, sites: FakeSites) -> None:
     db.settings.openings_fetch_descriptions = False  # read when needed instead
-    async with signed_in(db) as http:
+    async with signed_in(db, role="admin") as http:
         await sync(http)
         listing = ok(await http.get("/api/v1/openings", params={"company": "globex"}))
         brand = listing["items"][0]
@@ -400,7 +426,7 @@ async def test_add_an_opening_as_a_job(db: DbContext, sites: FakeSites) -> None:
 async def test_everything_the_site_returns_is_kept_and_the_closing_date_is_used(
     db: DbContext, sites: FakeSites
 ) -> None:
-    async with signed_in(db) as http:
+    async with signed_in(db, role="admin") as http:
         await sync(http)
         listing = ok(await http.get("/api/v1/openings"))
         brand = next(i for i in listing["items"] if i["company_key"] == "globex")
@@ -510,7 +536,8 @@ async def test_team_adds_an_opening_by_hand_and_candidates_see_it(
             assert one["description"].startswith("Campus hiring")
 
         # A sync doesn't touch it.
-        await sync(alice)
+        async with signed_in(db, "sync-admin@example.com", role="admin") as admin:
+            await sync(admin)
         assert ok(await alice.get(f"/api/v1/openings/{added['id']}"))["closed"] is False
 
         # Bad input is refused with a reason.
@@ -583,7 +610,7 @@ async def test_team_adds_an_opening_by_hand_and_candidates_see_it(
 
 
 async def test_rederive_and_show_work_from_what_is_stored(db: DbContext, sites: FakeSites) -> None:
-    async with signed_in(db) as http:
+    async with signed_in(db, role="admin") as http:
         await sync(http)
     calls = dict(sites.calls)
     async with db.sessionmaker() as session:

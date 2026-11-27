@@ -52,6 +52,8 @@ class FakeWeb:
         self.news_status = 200
         self.youtube_status = 200
         self.details_status = 200  # videos.list only
+        # videos.list answer per video id, merged over the default (e.g. now age-restricted).
+        self.video_overrides: dict[str, dict[str, Any]] = {}
 
     shared_video = False  # every YouTube search also returns one common video
     # Every YouTube search also returns, ranked first, videos the content rules must drop:
@@ -92,6 +94,14 @@ class FakeWeb:
         if self.youtube_status != 200:
             body = {"error": {"errors": [{"reason": "quotaExceeded"}]}}
             return httpx.Response(self.youtube_status, json=body)
+        if request.url.path.endswith("/channels"):
+            ids = request.url.params["id"].split(",")
+            return httpx.Response(
+                200,
+                json={
+                    "items": [{"id": c, "statistics": {"subscriberCount": "250000"}} for c in ids]
+                },
+            )
         if request.url.path.endswith("/search"):
             base = hashlib.sha1(request.url.params["q"].encode()).hexdigest()[:9]  # noqa: S324
             return httpx.Response(200, json=self._search(base, request.url.params["q"]))
@@ -107,12 +117,19 @@ class FakeWeb:
                     {
                         "id": vid,
                         "contentDetails": {"duration": "PT50S" if vid.endswith("s") else "PT9M"},
-                        "statistics": {"viewCount": "1234"},
+                        "statistics": {"viewCount": "123456"},
                         "status": {"privacyStatus": "public", "embeddable": True},
-                        "snippet": {"categoryId": "27", "liveBroadcastContent": "none"},
+                        "snippet": {
+                            "categoryId": "27",
+                            "liveBroadcastContent": "none",
+                            "channelId": "UCprepchannel",
+                            "defaultAudioLanguage": "en",
+                        },
                     }
                     | FakeWeb.BAD.get(vid, (None, {}))[1]
+                    | self.video_overrides.get(vid, {})
                     for vid in ids
+                    if self.video_overrides.get(vid) != {"gone": True}
                 ]
             },
         )
@@ -245,7 +262,7 @@ class Env:
         prep = PrepGatherer(
             db.settings,
             db.sessionmaker,
-            http=httpx.AsyncClient(transport=httpx.MockTransport(web)),
+            transport=httpx.MockTransport(web),
             wikimedia_gap_seconds=0,
         )
         self.worker = Worker(db.settings, db.sessionmaker, db.storage, llm, prep=prep)
@@ -330,8 +347,16 @@ async def test_a_ready_job_gets_a_prep_pack(env: Env) -> None:
         assert profile["summary"] == "Acme Analytics is a software company."
         assert profile["wikidata_url"] == "https://www.wikidata.org/wiki/Q1"
         assert profile["wikipedia_url"] == "https://en.wikipedia.org/wiki/Acme_Analytics"
-        assert len(pack["role_videos"]) == 3
-        assert [t["topic"] for t in pack["topics"]] == ["Python", "PostgreSQL", "AWS"]
+        # The role's own videos, then how the company interviews.
+        assert len(pack["role_videos"]) == 6
+        assert "Acme Analytics interview experience" in pack["role_videos"][3]["title"]
+        # The job's skills, then the HR round every job shares.
+        assert [t["topic"] for t in pack["topics"]] == [
+            "Python",
+            "PostgreSQL",
+            "AWS",
+            "HR interview",
+        ]
         python = pack["topics"][0]
         assert len(python["videos"]) == 3
         assert all(v["duration_seconds"] == 540 for v in python["videos"])  # no Shorts
@@ -360,8 +385,9 @@ async def test_a_ready_job_gets_a_prep_pack(env: Env) -> None:
     status, timings, yt_units, duration_ms, notes, error_code, result_count = fetch
     assert status == "ready" and error_code is None and notes == []
     # search.list costs 1 unit from its own bucket (counted apart); videos.list 1 unit.
-    assert yt_units == 4 + 1  # 4 searches (role + 3 skills) + one videos.list
-    assert timings["yt_searches"] == 4
+    # 6 searches (role, 3 skills, HR, company interview) + videos.list + channels.list
+    assert yt_units == 6 + 1 + 1
+    assert timings["yt_searches"] == 6
     assert {"news_ms", "yt_search_ms", "yt_videos_ms", "company_ms", "total_ms"} <= set(timings)
     assert duration_ms is not None and duration_ms >= 0
     assert result_count == len(urls)
@@ -394,12 +420,13 @@ async def test_refresh_is_rate_limited_and_repeated_searches_are_reused(env: Env
         # No Wikidata item is certainly "Globex": no profile, and the recruiter is told.
         assert pack["company_profile"] is None
         assert any("No public company profile" in n for n in pack["notes"])
-    # Videos and skill news came from the previous fetch: only the company was searched.
-    assert env.web.count("www.googleapis.com") == youtube_calls
+    # Skill videos and news came from the previous fetch: only the company was searched
+    # (its news, and how it interviews: search + videos.list + channels.list).
+    assert env.web.count("www.googleapis.com") == youtube_calls + 3
     assert env.web.count("news.google.com") == news_calls + 3  # three themes
     _, second = await fetches(env.db)
-    assert second[2] == 0  # yt_units: nothing spent
-    assert second[1]["cached_queries"] == 6  # 4 video + 2 skill-news searches reused
+    assert second[2] == 3  # yt_units: only the new company's interview videos (1 + 1 + 1)
+    assert second[1]["cached_queries"] == 7  # 5 video (role, 3 skills, HR) + 2 skill-news reused
 
 
 async def test_missing_youtube_key_and_dead_sources(env: Env) -> None:
@@ -412,7 +439,7 @@ async def test_missing_youtube_key_and_dead_sources(env: Env) -> None:
         prep=PrepGatherer(
             env.db.settings,
             env.db.sessionmaker,
-            http=httpx.AsyncClient(transport=httpx.MockTransport(env.web)),
+            transport=httpx.MockTransport(env.web),
             wikimedia_gap_seconds=0,
         ),
     )
@@ -529,7 +556,7 @@ async def test_failed_gathering_can_be_retried_at_once(env: Env) -> None:
         prep=PrepGatherer(
             env.db.settings,
             env.db.sessionmaker,
-            http=httpx.AsyncClient(transport=httpx.MockTransport(env.web)),
+            transport=httpx.MockTransport(env.web),
             wikimedia_gap_seconds=0,
         ),
     )
@@ -559,7 +586,7 @@ async def test_shared_results_show_once_but_every_search_is_cached_whole(env: En
             # Stored per search: every YouTube search kept its own 3 results.
             searches = (await fetch_rows(env.db, "SELECT searches FROM prep_fetches"))[0][0]
             yt = [s for s in searches if s["provider"] == "youtube"]
-            assert [s["count"] for s in yt] == [3, 3, 3, 3] and not any(s["cached"] for s in yt)
+            assert [s["count"] for s in yt] == [3] * 6 and not any(s["cached"] for s in yt)
 
             # A second job with the same skills: every search is reused, none repeated,
             # and the reused entries keep the original search time.
@@ -569,8 +596,9 @@ async def test_shared_results_show_once_but_every_search_is_cached_whole(env: En
                 await http.post("/api/v1/jobs", data={"jd_text": JD_TEXT + "\nTeam B."}), 201
             )
             assert await env.worker.run_until_idle() == 2
-            # Only the new role search ran (search.list + its videos.list); the skills reused.
-            assert env.web.count("www.googleapis.com") == calls + 2
+            # Only the new role search ran (search + videos.list + channels.list); the
+            # skills, the HR round and the company's interview videos were reused.
+            assert env.web.count("www.googleapis.com") == calls + 3
             pack2 = await ok(await http.get(f"/api/v1/jobs/{other['id']}/prep"))
             assert [len(t["videos"]) for t in pack2["topics"]] == [
                 len(t["videos"]) for t in pack["topics"]
@@ -603,4 +631,5 @@ async def test_videos_without_details_are_never_shown_or_cached(env: Env) -> Non
         env.fake.add(claude_message({**RUBRIC, "title": "Senior Backend Engineer II"}))
         await ok(await http.post("/api/v1/jobs", data={"jd_text": JD_TEXT + "\nTeam C."}), 201)
         assert await env.worker.run_until_idle() == 2
-        assert env.web.count("www.googleapis.com") == calls + 5  # 4 searches + videos.list
+        # All 6 searches again (none was cached unchecked) + videos.list + channels.list
+        assert env.web.count("www.googleapis.com") == calls + 8

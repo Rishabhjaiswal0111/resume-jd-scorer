@@ -9,28 +9,34 @@ import { Tracker, type Report } from './tracker'
 
 export type PortalView = components['schemas']['PortalView']
 
-const eventsPath = (token: string) => `/portal/${encodeURIComponent(token)}/events`
+/**
+ * Where a candidate's prep lives in the API: `/portal/{token}` (the link the recruiter
+ * sent) or `/me/jobs/{openingId}/prep` (their own account). Both answer the same view
+ * and take the same `/events` and `/report` posts.
+ */
+export const linkPortal = (token: string) => `/portal/${encodeURIComponent(token)}`
+export const accountPortal = (openingId: string) => `/me/jobs/${encodeURIComponent(openingId)}/prep`
 
-export function usePortal(token: string) {
+export function usePortal(base: string, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.portal(token),
-    queryFn: () => apiFetch<PortalView>(`/portal/${encodeURIComponent(token)}`),
-    enabled: Boolean(token),
+    queryKey: queryKeys.portal(base),
+    queryFn: () => apiFetch<PortalView>(base),
+    enabled: enabled && Boolean(base),
     retry: (count, error) => !isNotFound(error) && count < 2,
     // Coming back from an article must not reload the page's material.
     refetchOnWindowFocus: false,
   })
 }
 
-async function sendReport(token: string, report: Report, beacon: boolean): Promise<boolean> {
+async function sendReport(base: string, report: Report, beacon: boolean): Promise<boolean> {
   const body = JSON.stringify(report)
   if (beacon && typeof navigator.sendBeacon === 'function')
     return navigator.sendBeacon(
-      `${API_BASE}${eventsPath(token)}`,
+      `${API_BASE}${base}/events`,
       new Blob([body], { type: 'application/json' }),
     )
   try {
-    await apiFetch<null>(eventsPath(token), {
+    await apiFetch<null>(`${base}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
@@ -42,10 +48,10 @@ async function sendReport(token: string, report: Report, beacon: boolean): Promi
   }
 }
 
-/** One tracker per page load, recording while `enabled` (the link worked). */
-export function useTracker(token: string, enabled: boolean): Tracker {
+/** One tracker per page load, recording while `enabled` (the pack loaded). */
+export function useTracker(base: string, enabled: boolean): Tracker {
   const [tracker] = useState(
-    () => new Tracker((report, beacon) => sendReport(token, report, beacon)),
+    () => new Tracker((report, beacon) => sendReport(base, report, beacon)),
   )
   useEffect(() => {
     if (!enabled) return
@@ -58,10 +64,10 @@ export function useTracker(token: string, enabled: boolean): Tracker {
 export type ReportReason = components['schemas']['ItemFlag']['reason']
 
 /** The candidate flags a video / article; the recruiter reviews it. */
-export function useReportItem(token: string) {
+export function useReportItem(base: string) {
   return useMutation({
     mutationFn: (body: { item_id: string; reason: ReportReason }) =>
-      apiFetch<null>(`/portal/${encodeURIComponent(token)}/report`, {
+      apiFetch<null>(`${base}/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

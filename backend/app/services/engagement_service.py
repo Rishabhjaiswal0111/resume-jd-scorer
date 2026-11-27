@@ -182,6 +182,11 @@ async def portal_view(session: AsyncSession, settings: Settings, token: str) -> 
     on) and never what they hid. Reading it records nothing: link scanners fetch links
     too. The page reports an `open` event once it runs."""
     _, jc, job = await _live_invite(session, token)
+    return await application_portal(session, jc, job)
+
+
+async def application_portal(session: AsyncSession, jc: JobCandidate, job: Job) -> PortalView:
+    """The portal for one application, however the candidate reached it (link or account)."""
     candidate = await session.get(Candidate, jc.candidate_id)
     reported = set(
         (
@@ -195,6 +200,7 @@ async def portal_view(session: AsyncSession, settings: Settings, token: str) -> 
         job_title=job.title,
         company=job.company or None,
         first_name=first_name(candidate.name) if candidate else None,
+        off=not job.prep_shown,
         pack=PortalPack(
             fetched_at=content.fetch.finished_at if content.fetch else None,
             company=job.company or None,
@@ -210,6 +216,10 @@ async def flag(session: AsyncSession, token: str, body: ItemFlag) -> None:
     """The candidate reports a video / article. Once per candidate and item; the latest
     reason wins. The recruiter sees it on the job's prep tab."""
     _, jc, job = await _live_invite(session, token)
+    await flag_for(session, jc, job, body)
+
+
+async def flag_for(session: AsyncSession, jc: JobCandidate, job: Job, body: ItemFlag) -> None:
     resource = (
         await session.execute(
             select(PrepResource)
@@ -254,6 +264,18 @@ async def record(
 ) -> int:
     """Store what the page reported; returns how many events were new."""
     invite, jc, job = await _live_invite(session, token)
+    return await record_for(session, invite, jc, job, report, user_agent)
+
+
+async def record_for(
+    session: AsyncSession,
+    invite: PrepInvite | None,
+    jc: JobCandidate,
+    job: Job,
+    report: PortalReport,
+    user_agent: str | None,
+) -> int:
+    """`record` for one application (from a link or the candidate's account)."""
     now = _now()
 
     await session.execute(
@@ -350,7 +372,7 @@ async def record(
     visit.last_seen_at = now
     if report.device and not visit.device:
         visit.device = report.device
-    if added:
+    if added and invite is not None:
         invite.first_opened_at = invite.first_opened_at or now
         invite.last_seen_at = now
     await session.commit()
@@ -639,8 +661,9 @@ async def job_engagement(session: AsyncSession, owner: User, job_id: UUID) -> Jo
         raise NotFoundError("Job not found")
     apps = (
         await session.execute(
-            select(JobCandidate.id, Candidate.name)
+            select(JobCandidate.id, Candidate.name, User.email, User.program)
             .join(Candidate, Candidate.id == JobCandidate.candidate_id)
+            .outerjoin(User, User.id == Candidate.user_id)
             .where(JobCandidate.job_id == job_id)
         )
     ).all()
@@ -648,7 +671,13 @@ async def job_engagement(session: AsyncSession, owner: User, job_id: UUID) -> Jo
     by_id = await briefs(session, ids)
     rows = sorted(
         (
-            CandidateEngagementRow(job_candidate_id=a.id, name=a.name, engagement=by_id[a.id])
+            CandidateEngagementRow(
+                job_candidate_id=a.id,
+                name=a.name,
+                email=a.email,
+                program=a.program,
+                engagement=by_id[a.id],
+            )
             for a in apps
             if by_id[a.id].invited or by_id[a.id].visits
         ),

@@ -96,14 +96,24 @@ class Settings(BaseSettings):
     # A recruiter can ask for fresh results at most this often per job.
     prep_refresh_min_hours: float = 6.0
     # A search already answered is reused instead of asking the source again (YouTube
-    # search costs 100 of 10,000 daily units). None = kept for good: only the recruiter's
-    # Refresh, or a changed JD (different searches), asks again.
+    # allows ~100 searches a day). None = kept for good: only the recruiter's Refresh, or a
+    # changed JD (different searches), asks again. Stored videos are still re-checked
+    # within 30 days (below), which costs no search.
     # YouTube allows ~100 searches a day (search.list's own bucket); stop before that so no
     # refused call is paid for. Region (ISO code, e.g. "IN"): drop videos blocked there.
     youtube_daily_searches: int = 100
     prep_region: str | None = None
     prep_video_cache_hours: float | None = None
     prep_news_cache_hours: float | None = None
+    # YouTube data may be kept 30 days unless refreshed (ADR-0011): stored videos still in
+    # use are re-checked (videos.list, 1 unit per 50, no search) from this age; a refused
+    # re-check is retried after `prep_recheck_retry_hours`. The worker looks for due work
+    # every `prep_recheck_poll_minutes`.
+    prep_video_recheck_days: float = 25
+    prep_recheck_retry_hours: float = 6
+    prep_recheck_poll_minutes: float = 60
+    # api_calls rows (who called which outside service) are kept this long (None: forever).
+    api_calls_keep_days: int | None = 365
     # Company profiles (Wikidata / Wikipedia). Contact info (a URL or an email) in the
     # User-Agent raises Wikimedia's limit from 10 to 200 requests a minute.
     wikimedia_contact: str | None = None
