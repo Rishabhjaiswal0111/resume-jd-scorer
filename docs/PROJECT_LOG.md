@@ -40,7 +40,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 
 ## Timeline (newest first)
 
-### 2026-12-03 · Global search: job-board openings through JSearch, scheduled, within a credit budget (uncommitted)
+### 2026-12-03 · Global search: job-board openings through JSearch, scheduled, within a credit budget (`a53d8e3`)
 - **What** ([ADR-0017](adr/0017-global-search-jsearch.md)):
   - **The feed:** a **Global search** entry in the company list (`source = "jsearch"`) runs its searches through JSearch, which reads Google for Jobs (LinkedIn, Naukri, Shine, Apna, …).
     - Admins edit the searches (one per line), pages per search, how often it runs, and experience / job-type filters, and can Test it.
@@ -105,7 +105,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - roles.toml tags a mechanical "Graduate Engineer Trainee" as software engineering (its track, engineering, is right).
   - Check OpenWeb Ninja's terms on showing descriptions on the candidate page.
 
-### 2026-12-01 · Manual-mode prompts answered automatically; plain-text demo accounts (uncommitted)
+### 2026-12-01 · Manual-mode prompts answered automatically; plain-text demo accounts (`a53d8e3`)
 - **What:**
   - **`scripts/llm_answerer.py`** (`make answerer`): watches `backend/var/manual_llm/`. Each waiting prompt goes to headless Claude Code: `claude -p` with the request's own system prompt, no tools, and the request's JSON schema enforced by `--json-schema`. Up to 3 run at once. The answer is written atomically, so the API never reads a half-written file. A failed answer is retried after 2 min. Each answer's duration and cost are logged to `var/logs/llm-answerer.jsonl`. `ANTHROPIC_API_KEY` is removed from its environment, so it runs on the Claude Code sign-in, not the API. The model is `MANUAL_ANSWER_MODEL` (default `sonnet`).
   - `demo-ready.sh` and `start.sh` start it in manual mode; `stop.sh` stops it. The demo app's LLM row checks that Claude Code is installed and signed in (`claude auth status`), then turns green.
@@ -117,7 +117,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - The .exe `--check` is now all green (exit 0), and the answerer kept running after the .exe's WSL session closed.
   - The accounts text was checked through the .exe: 16 accounts, and every "Where to look" sign-in is a full email.
 
-### 2026-12-01 · Windows demo app: one click to get the demo ready (uncommitted)
+### 2026-12-01 · Windows demo app: one click to get the demo ready (`a53d8e3`)
 - **What:**
   - **`scripts/demo-ready.sh`** (`make demo-ready`): checks and starts, in order, tools, `.env` and packages, Docker (starts Docker Desktop), Postgres, migrations, API, web. It then signs in as the admin and 5 demo candidates, and counts LLM prompts waiting in manual mode. Each failure names the step and says what to do, with the last lines of that step's log. `stop` and `rebuild` (`make demo` + `make demo-candidates`) are sub-commands. Output is also saved to `var/logs/demo-ready.log`.
   - **`windows/DemoLauncher.cs`**: a WinForms app built with the C# compiler that ships with Windows (no installs). It checks WSL, the distro and the project first, then runs the script and shows each step as OK / Check / Failed with timings. It has buttons for Get demo ready, Open app, Accounts (shows `docs/demo-accounts.md`), Rebuild demo data, Stop and Copy report. While open it holds a `wsl.exe` process so Ubuntu stays up. `--check report.txt` runs it without a window.
@@ -133,7 +133,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Live run, as the demo admin, with new fictional PDFs** (a "Product Analyst" JD and a resume, never seen before): JD PDF read → jd_parse prompt (10 requirements, company found) → resume PDF read, name and email replaced before the prompt → evaluate prompt → **95, Strong fit** → practice (11 questions) → prep pack ready. The prompts were answered in this session and checked against `RubricOutput`, `EvaluationOutput` and `PracticeOutput`. The test job was deleted afterwards. The candidate "Ritu Demoprofile" stays in the resume database, because the API has no delete for it.
 - **Not checked:** a real port conflict (that test was blocked by a permission check), and a full Windows reboot.
 
-### 2026-12-01 · Review of interview practice, a UI pass, and demo video v3 (uncommitted)
+### 2026-12-01 · Review of interview practice, a UI pass, and demo video v3 (`a53d8e3`)
 - **What:**
   - **Retry for failed practice:** a set that failed (provider error, or a prompt left unanswered in manual mode) used to stay failed with no way back, and the team saw no reason. The team's Practice questions card now shows the reason and a **Retry** button (`POST /jobs/{id}/practice/retry`; 422 `PRACTICE_NOT_FAILED` for anything else). The worker writes it again.
   - **Practice on Analytics → job:** the per-candidate line adds "Practised N of M". A candidate who practised without opening prep no longer reads "Prep not opened".
@@ -150,7 +150,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Demo data left in place:** Diageo "Assistant Manager - Unit Supply Chain" is now published. Siobhán has a match on it, with 2 questions practised and one drafted answer. `docs/demo-accounts.md` points at them.
 - **Checked, not a bug:** the sync before recording found 752 new openings, far more than usual. None repeat an external id, and all were posted Nov 30–Dec 1 (the last sync was Nov 30 morning). Accenture alone had 188. 188 of them share a title and city with an older opening, because large employers repost the same role, but each has its own id.
 
-### 2026-12-01 · Interview practice: likely questions per requirement, the candidate's gaps first (uncommitted)
+### 2026-12-01 · Interview practice: likely questions per requirement, the candidate's gaps first (`a53d8e3`)
 - **What:**
   - **Research first:** a teardown of Elevatescape, a placement-prep content library, in [research/elevatescape.md](research/elevatescape.md). Their content is generic (PDFs per sector); nothing reads the student's resume or a job.
   - **Practice questions per job:** after a JD is read, the worker writes one likely interview question per requirement, with 2–3 points a good answer shows. It uses one LLM call per JD (prompt `practice.v1`), shared by every candidate. Two general questions ("Tell me about yourself", "Why {company}?") are added in code.
@@ -185,9 +185,10 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - There is no "write new questions" button yet. A new prompt version re-queues through `practice backfill`.
   - Pure eligibility requirements ("graduating in 2027") still get a question. It's harmless, but could be skipped later.
 
-### 2026-11-29 · Demo videos and their recording code kept in the repo (uncommitted)
+### 2026-11-29 · Demo videos and their recording code kept in the repo (`a53d8e3`)
 - **What:** a new [`demo/`](../demo/README.md) folder.
   - **`videos/`:** one file per version, named `<date>_v<N>.mp4`: v1 (2026-11-27, 1:31) and v2 (2026-11-29, 1:35, with the Companies tour).
+    - Not in git: each is ~5 MB and the pre-commit hook refuses files over 1 MB (found at commit `a53d8e3`, 2026-12-04). They are kept on disk only.
   - **`recording/record.py`:** records the five clips in a headless browser, with a cursor and captions. It finds the demo opening by title and company, so no ids are needed.
   - **`recording/build.py`:** joins the clips into the next dated version and warns if it runs over 2 minutes.
   - **`recording/setup-libs.sh`:** unpacks Chromium's libraries on WSL without sudo.
@@ -200,13 +201,13 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Fixed in the builder:** the bundled ffmpeg (4.2) pads trimmed or sped-up video with a frozen last frame. `build.py` cuts by exact frame count instead.
 - **Note:** the videos are about 5–6 MB each and will go into git when committed.
 
-### 2026-11-29 · Company "open now" count matches the Openings list (uncommitted)
+### 2026-11-29 · Company "open now" count matches the Openings list (`a53d8e3`)
 - **What:** a company's "Open now" on Companies now leaves out openings past their apply-by date, as the Openings list and its company filter already did.
 - **Why:** found while recording the demo. Companies said Diageo 25, Mondelez 17 and Unilever 17, while the Openings filter said 23, 15 and 16. The gap was openings whose closing date had passed but which were still on the careers site.
 - **Checked:** a new integration test sets one opening's closing date in the past, then checks that the company count equals the Openings list total (1 = 1). The companies tests (5) and the 386 unit tests pass.
 - **Also seen:** editing backend code while the API runs with `--reload` restarts it, and that kills a careers-site refresh in progress. The refresh stays "running" until the 30-minute stale rule marks it failed. Use `uv run python -m app.cli openings sync` (its own process) when you need a refresh during development.
 
-### 2026-11-27 · One name per action across the UI (uncommitted)
+### 2026-11-27 · One name per action across the UI (`a53d8e3`)
 - **What:**
   - **One label per action:**
     - "Open job" (was also "View job")
@@ -223,7 +224,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Why:** you asked to remove repeated or differently worded buttons and make wording consistent everywhere.
 - **Checked:** every button and link label was listed from the source and compared. 68 frontend tests pass (two updated to the new labels), with no type or lint errors, and all 31 pages fit a 390 px phone.
 
-### 2026-11-27 · Jobs = published openings; one Publish button (uncommitted)
+### 2026-11-27 · Jobs = published openings; one Publish button (`a53d8e3`)
 - **What:**
   - **Jobs list:** shows exactly the published jobs, with an Archived tab for the rest. "Published" is derived from the candidates' list, not stored, so the two can't disagree.
   - **Openings:** one **Publish** button. Once published it shows "✓ Published · Open job". "In Jobs", "Open in Jobs" and "Add to Jobs" are gone.
@@ -236,7 +237,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **Tests:** 92 backend integration tests pass. The new test walks through publish, unpublish (archived, data kept) and republish (same job back), plus the removed endpoint. 68 frontend tests pass; the removed New job form took its 2.
 - **Open:** `make demo` still makes 7 jobs without an opening, so they land in Archived. They could be seeded as published openings instead.
 
-### 2026-11-27 · Phone layout the same for every role (uncommitted)
+### 2026-11-27 · Phone layout the same for every role (`a53d8e3`)
 - **What:**
   - **Header:** on phones the staff nav gets its own row with Jobs, Openings, Search and Analytics spread evenly. Before, Analytics was pushed off the right edge by Score/Fit. Candidates (one link) keep it next to the logo. The single-row header starts at `md`; name and badges at `lg`.
   - **Overflow fixes:**
@@ -250,7 +251,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **Tests:** 70 frontend and 386 backend unit tests, including a new one for the placeholder bullet.
 - **Open:** the public prep page (`/prep/{token}`) wasn't screenshotted, because tokens are stored hashed. It uses the same prep components as the candidate's Prep tab, which was checked.
 
-### 2026-11-27 · Publish = add to Jobs; programmes as a list with per-job analytics (uncommitted)
+### 2026-11-27 · Publish = add to Jobs; programmes as a list with per-job analytics (`a53d8e3`)
 - **What:**
   - **Publishing:** publishing an opening now makes its job, so the JD is read and prep gathered before candidates arrive. A new `openings publish-jobs` CLI command backfills openings published before this change.
   - **Programmes:**
@@ -271,7 +272,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Publishing an opening with a too-short description is refused. The workaround is adding it by hand with the full text.
   - The `live-*` accounts sit under "No programme".
 
-### 2026-11-27 · Simpler screens for every role; accurate prep news (uncommitted)
+### 2026-11-27 · Simpler screens for every role; accurate prep news (`a53d8e3`)
 - **What:**
   - **Every role:** page and card subtitles that explained the obvious are removed, and labels are shorter. Dates read "3 days ago", and "Apply by Dec 17 (closes Dec 17)" is now "Apply by Dec 17".
   - **Candidate:**
