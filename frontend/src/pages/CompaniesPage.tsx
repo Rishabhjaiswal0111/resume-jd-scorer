@@ -123,15 +123,17 @@ function CompanyTable(props: { rows: CompanyRow[]; state: NavState }) {
                 <p className="text-xs text-muted-foreground">{c.sector}</p>
               </td>
               <td className="py-2.5 pr-4">
-                <a
-                  href={c.careers_url}
-                  {...OUTSIDE}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  {host(c.careers_url)}
-                  <ExternalLink className="size-3" aria-hidden />
-                </a>
+                {c.careers_url && (
+                  <a
+                    href={c.careers_url}
+                    {...OUTSIDE}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    {host(c.careers_url)}
+                    <ExternalLink className="size-3" aria-hidden />
+                  </a>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {SOURCE_LABELS[c.source] ?? c.source}
                 </p>
@@ -235,8 +237,8 @@ export function CompaniesPage() {
     <div className="space-y-6">
       <BackLink fallback={{ to: '/openings', label: 'Openings' }} />
       <PageHeader
-        title="Companies & careers pages"
-        description={`Where openings come from: each company’s own careers page, read for openings in India from the last ${data?.max_age_days ?? 7} days.`}
+        title="Companies"
+        description={`Openings in India from the last ${data?.max_age_days ?? 7} days.`}
         actions={
           data?.can_edit ? (
             <Link

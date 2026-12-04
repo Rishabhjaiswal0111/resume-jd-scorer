@@ -13,26 +13,24 @@ from app.schemas.openings import BoardOpening
 MatchStatus = Literal["queued", "scoring", "scored", "failed"]
 
 
-PROGRAM_MAX = 120
-
-
 class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(min_length=8, max_length=200)
-    # Degree / programme, e.g. "MBA 2027 · Marketing": the hiring team sees it.
-    program: str | None = Field(default=None, max_length=PROGRAM_MAX)
+    # Their programme from GET /programs (required while the list has any).
+    program_id: UUID | None = None
 
 
 class MyProfile(BaseModel):
     name: str
     email: str
+    program_id: UUID | None
     program: str | None
 
 
 class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
-    program: str | None = Field(default=None, max_length=PROGRAM_MAX)
+    program_id: UUID | None = None
 
 
 class MyResume(BaseModel):

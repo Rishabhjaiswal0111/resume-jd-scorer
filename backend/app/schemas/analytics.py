@@ -66,6 +66,7 @@ class CandidateRow(BaseModel):
     user_id: UUID
     name: str
     email: str
+    program_id: UUID | None
     program: str | None
     signed_up_at: datetime
     resumes: int
@@ -81,12 +82,49 @@ class CandidateRow(BaseModel):
     last_active_at: datetime | None
 
 
+class ProgramRow(BaseModel):
+    """One programme's students (program_id None: those without one) and how their
+    applications went: matched, then prepared."""
+
+    program_id: UUID | None
+    name: str
+    students: int  # accounts in it (on a job: those who applied to it)
+    applications: int
+    scored: int
+    avg_score: str | None
+    good_fits: int
+    opened: int  # applications whose prep was opened
+    engaged: int  # ... and a video played or an article opened
+    active_seconds: int
+
+
 class TeamAnalytics(BaseModel):
     totals: TeamTotals
     actions: list[ActionItem]
     jobs: list[JobRow]
     candidates: list[CandidateRow]
-    programs: list[str]  # for the filter
+    programs: list[ProgramRow]  # every programme on the list, then "No programme"
+
+
+class JobApplicant(BaseModel):
+    job_candidate_id: UUID
+    user_id: UUID
+    name: str
+    email: str
+    program_id: UUID | None
+    program: str | None
+    status: str
+    score: str | None
+    verdict: str | None
+    engagement: EngagementBrief
+
+
+class JobAnalytics(BaseModel):
+    """One job: its applicants by programme (who matched, who prepared), then each one."""
+
+    job: JobRow
+    programs: list[ProgramRow]  # programmes with applicants, most engaged first
+    applicants: list[JobApplicant]
 
 
 class ProfileResume(BaseModel):

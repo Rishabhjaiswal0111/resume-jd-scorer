@@ -9,8 +9,8 @@ PNPM     := pnpm --dir $(FRONTEND)
 
 .PHONY: help setup up down nuke logs ps migrate revision dev-api dev-web \
         lint format typecheck test test-api test-web check gen-api clean \
-        seed-prices score start stop pending demo demo-candidates timings api-calls prep-recheck \
-        openings openings-check openings-rederive opening openings-import admin users
+        seed-prices score start stop pending demo demo-candidates demo-ready demo-app answerer timings api-calls prep-recheck \
+        openings openings-check openings-rederive opening openings-import global-search admin users
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -82,6 +82,9 @@ openings-rederive: ## Re-work out location / cities / job type / role after edit
 opening: ## Everything stored about one opening (debugging): make opening id=<id or careers-page URL>
 	$(UV) run python -m app.cli openings show "$(id)"
 
+global-search: ## Global search (job boards): credits this month, searches, schedule and the latest calls
+	$(UV) run python -m app.cli openings global-search
+
 openings-import: ## Add companies from companies.toml that the database doesn't have yet
 	$(UV) run python -m app.cli openings import
 
@@ -98,6 +101,15 @@ start: ## Start everything (Docker, Postgres, migrations, API, web), wait until 
 
 stop: ## Stop what `make start` started (API, web, Postgres); data is kept
 	@scripts/stop.sh
+
+demo-ready: ## Check + start everything for a demo and verify the demo sign-ins (what the Windows app runs)
+	@scripts/demo-ready.sh
+
+demo-app: ## Build + install the Windows "JD Scorer Demo" app (Desktop shortcut) that runs demo-ready
+	@scripts/install-demo-app.sh
+
+answerer: ## Manual LLM mode: answer prompts automatically with Claude Code: make answerer [do=start|stop|run]
+	@python3 scripts/llm_answerer.py $(or $(do),status)
 
 pending: ## Manual LLM mode: list prompts waiting for an answer file
 	@scripts/pending.sh

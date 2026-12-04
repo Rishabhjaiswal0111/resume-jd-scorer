@@ -21,7 +21,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from app.main import create_app
-from app.services import auth_service
+from app.services import auth_service, program_service
 from tests.fakes import claude_message
 from tests.integration.test_openings_api import MANUAL, FakeSites, ok
 from tests.integration.test_openings_api import sites as sites
@@ -66,8 +66,14 @@ async def team(env: Env, email: str, role: str) -> AsyncIterator[AsyncClient]:
 @asynccontextmanager
 async def candidate(env: Env, name: str) -> AsyncIterator[AsyncClient]:
     """A candidate who signed up themself (signed in by the sign-up)."""
+    program = f"MBA 2027 · {PROGRAMS.get(name, 'Finance')}"
+    async with env.db.sessionmaker() as session:
+        program_id = (await program_service.find_or_create(session, program)).id
+        await session.commit()
     async with client(env) as http:
         email = f"{name.lower()}@students.example.com"
+        # The sign-up form lists the team's programmes (no account needed to read it).
+        assert program in {p["name"] for p in ok(await http.get("/api/v1/programs"))}
         user = ok(
             await http.post(
                 "/api/v1/auth/signup",
@@ -75,7 +81,7 @@ async def candidate(env: Env, name: str) -> AsyncIterator[AsyncClient]:
                     "name": f"{name} Kumar",
                     "email": email,
                     "password": "secret-123",
-                    "program": f"MBA 2027 · {PROGRAMS.get(name, 'Finance')}",
+                    "program_id": str(program_id),
                 },
             ),
             201,
@@ -115,7 +121,11 @@ async def test_candidate_accounts_never_reach_team_pages(env: Env, sites: FakeSi
         assert me["role"] == "candidate"
         team_only = [
             ("GET", "/api/v1/jobs"),
+            ("GET", "/api/v1/jobs?archived=true"),
             ("POST", "/api/v1/jobs"),
+            # Publish and archive are the team's.
+            ("PUT", f"/api/v1/openings/{uuid.uuid4()}/publish"),
+            ("DELETE", f"/api/v1/openings/{uuid.uuid4()}/publish"),
             ("GET", "/api/v1/candidates"),
             ("GET", "/api/v1/candidates/search?q=python"),
             ("GET", "/api/v1/openings"),

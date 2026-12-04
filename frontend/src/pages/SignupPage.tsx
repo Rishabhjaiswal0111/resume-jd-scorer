@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { homeFor, useMe } from '@/features/auth/api'
 import { useSignup } from '@/features/me/api'
+import { usePrograms } from '@/lib/programs'
 
 /** A candidate makes their own account (the hiring team's accounts are made by an admin). */
 export function SignupPage() {
@@ -19,13 +21,14 @@ export function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [program, setProgram] = useState('')
+  const programs = usePrograms()
 
   if (me.data) return <Navigate to={homeFor(me.data)} replace />
 
   function submit(event: FormEvent) {
     event.preventDefault()
     signup.mutate(
-      { name: name.trim(), email: email.trim(), password, program: program.trim() || undefined },
+      { name: name.trim(), email: email.trim(), password, program_id: program || null },
       { onSuccess: () => navigate('/my/jobs', { replace: true }) },
     )
   }
@@ -38,8 +41,7 @@ export function SignupPage() {
           <div className="space-y-1">
             <h1 className="text-xl font-semibold">Create your candidate account</h1>
             <p className="text-sm text-muted-foreground">
-              See the jobs your placement team shares, check how your resume matches each one, and
-              prepare for the interview.
+              Check your match for shared jobs and prepare.
             </p>
           </div>
           <form onSubmit={submit} className="space-y-4">
@@ -63,19 +65,25 @@ export function SignupPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
-            <Field
-              id="signup-program"
-              label="Degree / programme"
-              optional
-              hint="e.g. MBA 2027 · Marketing. The hiring team sees it with your applications."
-            >
-              <Input
-                id="signup-program"
-                maxLength={120}
-                value={program}
-                onChange={(e) => setProgram(e.target.value)}
-              />
-            </Field>
+            {(programs.data?.length ?? 0) > 0 && (
+              <Field id="signup-program" label="Programme">
+                <Select
+                  id="signup-program"
+                  required
+                  value={program}
+                  onChange={(e) => setProgram(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Pick your programme
+                  </option>
+                  {programs.data?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
             <Field id="signup-password" label="Password" hint="At least 8 characters.">
               <Input
                 id="signup-password"

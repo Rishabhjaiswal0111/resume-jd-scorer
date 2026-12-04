@@ -21,7 +21,7 @@ export function NewOpeningPage() {
       <BackLink fallback={{ to: '/openings', label: 'Openings' }} />
       <PageHeader
         title="Add an opening"
-        description="For a role that isn’t on a careers site we read: from a company’s HR, a referral or a campus drive. It stays until its last day to apply."
+        description="For a role not on a careers site: HR, a referral or a campus drive."
       />
       <Card>
         <CardContent className="pt-4 sm:pt-6">

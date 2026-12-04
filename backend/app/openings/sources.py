@@ -71,6 +71,9 @@ class Posting:
     closes_at: datetime | None = None  # last moment to apply, when the site says
     raw: dict[str, Any] | None = None  # the list entry as the source returned it
     raw_detail: dict[str, Any] | None = None  # the opening's own page, once read
+    # Job boards (jsearch): the real employer and the site it was posted on.
+    employer: str | None = None
+    publisher: str | None = None
 
 
 @dataclass
@@ -145,8 +148,11 @@ class PoliteClient:
         json: Any = None,
         params: dict[str, Any] | None = None,
         accept: str = "application/json",
+        headers: dict[str, str] | None = None,
     ) -> httpx.Response:
-        headers = {"User-Agent": USER_AGENT, "Accept": accept}
+        """`headers` are added to every attempt (an API key travels only there, never in
+        the URL, which api_calls records in part)."""
+        headers = {"User-Agent": USER_AGENT, "Accept": accept, **(headers or {})}
         for attempt in range(self._retries + 1):
             await self._pause()
             self.requests += 1

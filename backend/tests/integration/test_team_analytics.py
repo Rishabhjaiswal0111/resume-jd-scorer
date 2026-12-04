@@ -1,6 +1,7 @@
 """Team analytics (docs/adr/0015): actions first, combined numbers, every job and candidate
 account, and one candidate's profile. Two team accounts, three candidate accounts."""
 
+import uuid
 from typing import Any
 
 import pytest
@@ -155,11 +156,41 @@ async def test_actions_numbers_and_one_candidate_across_jobs(env: Env, sites: Fa
         assert rows["Bilal Kumar"]["best_score"] == "82"
         assert rows["Bilal Kumar"]["best_verdict"] == "Strong fit"
         assert rows["Chen Kumar"]["resumes"] == 0 and rows["Chen Kumar"]["applications"] == 0
-        assert data["programs"] == [
+        # By programme: every one on the list, with its students' applications and prep.
+        progs = {p["name"]: p for p in data["programs"]}
+        assert list(progs) == [
             "MBA 2027 · Finance",
             "MBA 2027 · Marketing",
             "MBA 2027 · Operations",
         ]
+        marketing = progs["MBA 2027 · Marketing"]
+        assert (marketing["students"], marketing["applications"], marketing["opened"]) == (1, 1, 1)
+        assert marketing["engaged"] == 1 and marketing["active_seconds"] == 60
+        assert (
+            progs["MBA 2027 · Finance"]["students"],
+            progs["MBA 2027 · Finance"]["applications"],
+        ) == (1, 0)
+
+        # One job by programme: who matched, who prepared; then each applicant.
+        per_job = ok(await ada.get(f"/api/v1/analytics/jobs/{jid}"))
+        assert per_job["job"]["job_id"] == jid and per_job["job"]["owner"] == "Rita"
+        assert [p["name"] for p in per_job["programs"]] == [
+            "MBA 2027 · Marketing",  # opened and watched: most engaged first
+            "MBA 2027 · Operations",
+        ]
+        ops = per_job["programs"][1]
+        assert (ops["students"], ops["applications"], ops["good_fits"], ops["opened"]) == (
+            1,
+            1,
+            1,
+            1,
+        )
+        assert ops["avg_score"] == "82"
+        assert [(a["name"], a["program"], a["score"]) for a in per_job["applicants"]] == [
+            ("Bilal Kumar", "MBA 2027 · Operations", "82"),
+            ("Asha Kumar", "MBA 2027 · Marketing", None),  # failed check: no score
+        ]
+        assert (await rita.get(f"/api/v1/analytics/jobs/{uuid.uuid4()}")).status_code == 404
 
         # One candidate, every application, with activity; from either team account.
         profile = ok(await ada.get(f"/api/v1/analytics/candidates/{asha_row['user_id']}"))
@@ -185,6 +216,7 @@ async def test_actions_numbers_and_one_candidate_across_jobs(env: Env, sites: Fa
         assert (
             await chen.get(f"/api/v1/analytics/candidates/{asha_row['user_id']}")
         ).status_code == 403
+        assert (await chen.get(f"/api/v1/analytics/jobs/{jid}")).status_code == 403
 
 
 def test_actions_come_urgent_first_then_mine() -> None:

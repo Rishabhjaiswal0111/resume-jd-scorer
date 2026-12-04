@@ -1,22 +1,19 @@
-import { CheckCircle2, FlaskConical, Wand2, XCircle } from 'lucide-react'
+import { FlaskConical, Wand2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { formatDaysAgo, formatDuration } from '@/lib/format'
 
 import {
   BLANK_COMPANY,
-  errorText,
   SOURCE_LABELS,
   useDetect,
   useTestCompany,
   type CompanyFields,
-  type TestResult,
 } from './companies-api'
-import { OUTSIDE } from './parts'
+import { TestOutcome } from './TestOutcome'
 
 type Identifier = 'board' | 'tenant' | 'pod' | 'site' | 'host'
 
@@ -42,52 +39,6 @@ const NEEDS: Record<string, { field: Identifier; label: string; hint: string }[]
   ],
   amazon: [],
   successfactors: [{ field: 'host', label: 'Careers site host', hint: 'careers.example.com' }],
-}
-
-export function TestOutcome(props: { result: TestResult; maxAgeDays: number }) {
-  const r = props.result
-  if (!r.ok)
-    return (
-      <div role="alert" className="flex gap-2 rounded-lg bg-destructive/10 p-3 text-sm">
-        <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-        <div>
-          <p className="font-medium">Couldn’t read this careers site</p>
-          <p className="text-muted-foreground">
-            {errorText(r.error_code)} ({formatDuration(r.duration_ms)}, {r.requests}{' '}
-            {r.requests === 1 ? 'request' : 'requests'})
-          </p>
-        </div>
-      </div>
-    )
-  return (
-    <div className="space-y-2 rounded-lg bg-score-strong/10 p-3 text-sm">
-      <p className="flex items-center gap-2 font-medium">
-        <CheckCircle2 className="size-4 text-score-strong" aria-hidden />
-        Read it: {r.found} {r.found === 1 ? 'opening' : 'openings'} in India from the last{' '}
-        {props.maxAgeDays} days
-        {!r.complete && ' (the newest ones)'}
-      </p>
-      <p className="text-muted-foreground">
-        Took {formatDuration(r.duration_ms)}, {r.requests}{' '}
-        {r.requests === 1 ? 'request' : 'requests'}.
-        {r.found === 0 && ' The site works but has nothing recent in India right now.'}
-      </p>
-      {r.sample.length > 0 && (
-        <ul className="space-y-1">
-          {r.sample.map((s) => (
-            <li key={s.url} className="truncate">
-              <a href={s.url} {...OUTSIDE} className="text-primary hover:underline">
-                {s.title}
-              </a>{' '}
-              <span className="text-muted-foreground">
-                · {s.location} · {formatDaysAgo(s.posted_at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
 }
 
 /**
@@ -187,7 +138,7 @@ export function CompanyForm(props: {
       )}
 
       <form onSubmit={submit} className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id={`${id}-name`} label="Company name">
             <Input
               id={`${id}-name`}

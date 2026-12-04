@@ -88,11 +88,11 @@ export function CompanySection({
     <Card data-track-section="company">
       <CardHeader>
         <CardTitle>About {name}</CardTitle>
-        <CardDescription>
-          {profile?.description
-            ? `${profile.description.charAt(0).toUpperCase()}${profile.description.slice(1)}.`
-            : 'Worth knowing before the interview.'}
-        </CardDescription>
+        {profile?.description && (
+          <CardDescription>
+            {`${profile.description.charAt(0).toUpperCase()}${profile.description.slice(1)}.`}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {profile && (
@@ -132,7 +132,7 @@ export function CompanySection({
           <p className="text-sm text-muted-foreground">
             You hid the company profile as the wrong company.{' '}
             <Button size="sm" variant="ghost" className="h-auto px-1 py-0" onClick={onShow}>
-              Show it again
+              Show again
             </Button>
           </p>
         )}

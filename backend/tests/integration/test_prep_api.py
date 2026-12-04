@@ -419,7 +419,7 @@ async def test_refresh_is_rate_limited_and_repeated_searches_are_reused(env: Env
         assert all("Globex" in n["title"] for t in pack["company_updates"] for n in t["news"])
         # No Wikidata item is certainly "Globex": no profile, and the recruiter is told.
         assert pack["company_profile"] is None
-        assert any("No public company profile" in n for n in pack["notes"])
+        assert any("No company profile found" in n for n in pack["notes"])
     # Skill videos and news came from the previous fetch: only the company was searched
     # (its news, and how it interviews: search + videos.list + channels.list).
     assert env.web.count("www.googleapis.com") == youtube_calls + 3

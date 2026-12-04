@@ -22,9 +22,10 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.call_context import TRIGGERS as CALL_TRIGGERS
@@ -42,7 +43,7 @@ RUN_STATUSES = (
     "completed",
     "failed",
 )
-LLM_PURPOSES = ("jd_parse", "evaluate", "repair", "eval")
+LLM_PURPOSES = ("jd_parse", "evaluate", "repair", "eval", "practice")
 LLM_CALL_STATUSES = ("success", "invalid_output", "error")
 
 
@@ -302,7 +303,8 @@ PREP_REPORT_REASONS = ("not_relevant", "inappropriate", "misleading", "broken", 
 PREP_SECTIONS = ("company", "skill", "role")
 # What a recruiter can switch off for candidates: company profile, company news, role
 # videos, skill topics (the portal's section names).
-PREP_CONTROL_SECTIONS = ("company", "updates", "role", "skill")
+PREP_CONTROL_SECTIONS = ("company", "updates", "role", "skill", "practice")
+PRACTICE_SET_STATUSES = ("queued", "generating", "ready", "failed")
 COMPANY_PROFILE_STATUSES = ("found", "not_found", "failed")
 
 
@@ -331,8 +333,28 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # candidate: their default resume (what "Check my match" uses unless they pick another
     # from candidate_resumes for a job).
     resume_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documents.id"))
-    # candidate: degree / programme, e.g. "MBA 2027 · Marketing" (shown to the team).
-    program: Mapped[str | None] = mapped_column(Text)
+    # candidate: their programme from the team's list (shown to the team; analytics groups
+    # by it). Loaded with the user: `program` is its name.
+    program_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("programs.id"), index=True)
+    program_ref: Mapped["Program | None"] = relationship(foreign_keys=[program_id], lazy="joined")
+
+    @property
+    def program(self) -> str | None:
+        return self.program_ref.name if self.program_ref is not None else None
+
+
+class Program(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A programme candidates belong to, e.g. "MBA 2027 · Marketing" (docs/adr/0015).
+    Kept by the team; a candidate picks one at sign-up."""
+
+    __tablename__ = "programs"
+    __table_args__ = (Index("uq_programs_lower_name", text("lower(name)"), unique=True),)
+
+    name: Mapped[str] = mapped_column(Text)
+    # use_alter: users -> programs -> users is a cycle; this side is added last.
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", use_alter=True)
+    )
 
 
 class CandidateResume(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -748,7 +770,8 @@ class PrepReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 # every account; what an account picks (its board of shared openings) is per owner.
 
 OPENING_SYNC_STATUSES = ("running", "done", "failed")
-OPENING_FETCH_STATUSES = ("ok", "failed")
+# skipped: not read on purpose (no API key, over the monthly credit limit); not a failure.
+OPENING_FETCH_STATUSES = ("ok", "failed", "skipped")
 OPENING_SYNC_TRIGGERS = ("cli", "api", "auto")
 
 
@@ -812,6 +835,11 @@ class Opening(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Global search (source "jsearch"): the job board it was posted on ("LinkedIn", ...)
+    # and the feed (opening_companies.key) that found it. company_key is then the employer
+    # ("jsearch:<slug>"), so the company filter shows real employers. NULL otherwise.
+    publisher: Mapped[str | None] = mapped_column(Text)
+    feed_key: Mapped[str | None] = mapped_column(String(64), index=True)
 
 
 class OpeningSync(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -889,6 +917,34 @@ class OpeningFetch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     error_message: Mapped[str | None] = mapped_column(Text)
 
 
+class JSearchCall(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One real call to JSearch (docs/adr/0017): the credit ledger and the cache.
+
+    Credits used this month = SUM(credits) since the 1st (UTC). A page asked for again
+    within `jsearch_cache_hours` is read from `response` (same cache_key) instead of
+    being called, and gets no row."""
+
+    __tablename__ = "jsearch_calls"
+    __table_args__ = (Index("ix_jsearch_calls_cache_key_created_at", "cache_key", "created_at"),)
+
+    feed_key: Mapped[str] = mapped_column(String(64))
+    sync_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("opening_syncs.id", ondelete="SET NULL")
+    )
+    trigger: Mapped[str] = mapped_column(String(16))  # sync | test
+    query: Mapped[str] = mapped_column(Text)
+    page: Mapped[int] = mapped_column(Integer)  # 1 = first page of the query
+    cache_key: Mapped[str] = mapped_column(String(40))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)  # never the key
+    status: Mapped[str] = mapped_column(String(32))  # ok | http_401 | timeout | ...
+    credits: Mapped[int] = mapped_column(Integer)  # charged (x-rapidapi-billing), else 1
+    jobs: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    # ok: the answer as it came, served again from here while it's fresh (the cache
+    # reads only ok rows). Otherwise {"error": what the API or the network said}.
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
 class OpeningBoard(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """An account's board of shared openings, opened by candidates through its link."""
 
@@ -950,3 +1006,57 @@ __all__ = [
     "User",
     "UserSession",
 ]
+
+
+class PracticeSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Likely interview questions for one rubric (docs/adr/0016): one LLM call per JD,
+    shared by every candidate. queued -> generating -> ready | failed."""
+
+    __tablename__ = "practice_sets"
+    __table_args__ = (
+        UniqueConstraint("rubric_id", "prompt_version", name="uq_practice_sets_rubric_prompt"),
+        CheckConstraint(_in("status", PRACTICE_SET_STATUSES), name="status"),
+    )
+
+    rubric_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("rubrics.id", ondelete="CASCADE"), index=True
+    )
+    prompt_version: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    # [{key, criterion_key, question, good_answer: [..]}]: criterion questions only; the two
+    # general questions are added when read.
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    model: Mapped[str | None] = mapped_column(Text)
+    llm_call_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("llm_calls.id", ondelete="SET NULL")
+    )
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    queued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)  # claim to finish, incl. failures
+    dropped: Mapped[int | None] = mapped_column(Integer)  # LLM questions rejected by the checks
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class PracticeAnswer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A candidate's practice on one question: a tick and private notes (team: counts only)."""
+
+    __tablename__ = "practice_answers"
+    __table_args__ = (
+        UniqueConstraint(
+            "job_candidate_id", "question_key", name="uq_practice_answers_application_key"
+        ),
+    )
+
+    job_candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="CASCADE"), index=True
+    )
+    question_key: Mapped[str] = mapped_column(String(128))
+    practised: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    notes: Mapped[str | None] = mapped_column(Text)

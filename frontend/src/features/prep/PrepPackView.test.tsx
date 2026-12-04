@@ -73,7 +73,7 @@ describe('company section', () => {
     const onShow = vi.fn()
     const hidden = { ...LIVE, company_profile: null, company_profile_hidden: true }
     rerender(<PrepPackView pack={hidden} roleTitle="Account Executive" onShowProfile={onShow} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Show it again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show again' }))
     expect(onShow).toHaveBeenCalledOnce()
     // The key-results news stays.
     expect(screen.getByRole('heading', { name: 'Finances & funding' })).toBeInTheDocument()

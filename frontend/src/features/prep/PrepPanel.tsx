@@ -3,7 +3,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
@@ -126,13 +126,10 @@ export function PrepPanel({ job }: { job: Job }) {
   )
   return (
     <div className="space-y-6">
+      {pack.data && pack.data.fetched_at && <CandidateAccess jobId={job.id} pack={pack.data} />}
       <Card>
         <CardHeader>
-          <CardTitle>Interview prep</CardTitle>
-          <CardDescription>
-            Videos and recent news a candidate can use to prepare for this role, found from its key
-            skills and the company.
-          </CardDescription>
+          <CardTitle>Material</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* key: reset the fields when the saved values change (e.g. prefilled by the parse) */}
@@ -149,9 +146,7 @@ export function PrepPanel({ job }: { job: Job }) {
         </CardContent>
       </Card>
       {!ready && (
-        <p className="text-sm text-muted-foreground">
-          Prep material is gathered once the job description has been read.
-        </p>
+        <p className="text-sm text-muted-foreground">Gathered once the job description is read.</p>
       )}
       {pack.isPending && ready && <Skeleton className="h-64" />}
       {pack.isError && (
@@ -159,7 +154,6 @@ export function PrepPanel({ job }: { job: Job }) {
           Couldn&apos;t load prep material: {pack.error.message}
         </p>
       )}
-      {pack.data && pack.data.fetched_at && <CandidateAccess jobId={job.id} pack={pack.data} />}
       {pack.data && (pack.data.fetched_at || !isPrepBusy(pack.data)) && (
         <ItemActionsContext.Provider value={hideAction}>
           <PrepPackView

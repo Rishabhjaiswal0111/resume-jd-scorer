@@ -9,14 +9,24 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, case, func, select, update
+from sqlalchemy import Select, case, exists, func, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.core.logging import get_logger
-from app.db.models import Candidate, Document, Job, JobCandidate, Rubric, ScoringRun, User
+from app.db.models import (
+    Candidate,
+    Document,
+    Job,
+    JobCandidate,
+    OpeningBoard,
+    OpeningShare,
+    Rubric,
+    ScoringRun,
+    User,
+)
 from app.pipeline import jd_parse
 from app.repositories import rubrics as rubrics_repo
 from app.schemas.workspace import (
@@ -145,9 +155,19 @@ def _counts_columns() -> list[Any]:
     ]
 
 
+def _published(owner: User) -> Any:
+    """The job's opening is on the owner's candidate list (docs/adr/0015): publishing makes
+    the job, unpublishing archives it, so Jobs and the published list always agree."""
+    return exists().where(
+        OpeningShare.opening_id == Job.opening_id,
+        OpeningShare.board_id == OpeningBoard.id,
+        OpeningBoard.owner_id == owner.id,
+    )
+
+
 def _jobs_query(owner: User) -> Select[Any]:
     return (
-        select(Job, Document, *_counts_columns())
+        select(Job, Document, *_counts_columns(), _published(owner).label("published"))
         .join(Document, Document.id == Job.jd_document_id)
         .outerjoin(JobCandidate, JobCandidate.job_id == Job.id)
         .outerjoin(ScoringRun, ScoringRun.id == JobCandidate.run_id)
@@ -174,11 +194,22 @@ def _summary(row: Any) -> JobSummary:
         best_score=whole_score(row.best),
         best_verdict=display_verdict(row.verdicts[0], row.best) if row.verdicts else None,
         created_at=job.created_at,
+        opening_id=job.opening_id,
+        published=bool(row.published),
     )
 
 
-async def list_jobs(session: AsyncSession, owner: User) -> list[JobSummary]:
-    stmt = _jobs_query(owner).order_by(Job.created_at.desc())
+async def list_jobs(
+    session: AsyncSession, owner: User, *, archived: bool = False
+) -> list[JobSummary]:
+    """Published jobs (what candidates see), or with `archived` the rest: unpublished ones
+    and jobs made before every job came from an opening. Archived jobs keep their data."""
+    published = _published(owner)
+    stmt = (
+        _jobs_query(owner)
+        .where(~published if archived else published)
+        .order_by(Job.created_at.desc())
+    )
     return [_summary(row) for row in (await session.execute(stmt)).all()]
 
 

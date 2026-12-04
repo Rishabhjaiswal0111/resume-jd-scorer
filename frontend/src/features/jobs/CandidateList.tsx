@@ -6,7 +6,7 @@ import { VerdictBadge } from '@/components/score/verdict-badge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { formatDateTime, formatSeconds } from '@/lib/format'
+import { formatAgo, formatSeconds } from '@/lib/format'
 import type { NavState } from '@/lib/navigation'
 
 import { type JobCandidateItem, useRemoveCandidate, useRetryCandidate } from './api'
@@ -14,10 +14,13 @@ import { CandidateStatusBadge } from './StatusBadge'
 
 /** The candidate's prep-page activity in a line; nothing until they have a link. */
 function PrepLine({ engagement }: { engagement: JobCandidateItem['engagement'] }) {
-  if (!engagement || (!engagement.invited && !engagement.visits)) return null
+  if (!engagement || (!engagement.invited && !engagement.visits && !engagement.practised))
+    return null
   const e = engagement
+  const practice =
+    e.practice_total && e.practised ? `Practised ${e.practised} of ${e.practice_total}` : null
   const text = !e.visits
-    ? 'Prep link sent · not opened yet'
+    ? (practice ?? 'Prep not opened')
     : [
         `Prep: ${formatSeconds(e.active_seconds)}`,
         e.videos_watched
@@ -26,7 +29,8 @@ function PrepLine({ engagement }: { engagement: JobCandidateItem['engagement'] }
         e.articles_opened
           ? `${e.articles_opened} ${e.articles_opened === 1 ? 'article' : 'articles'}`
           : null,
-        e.last_active_at ? `last active ${formatDateTime(e.last_active_at)}` : null,
+        practice,
+        e.last_active_at ? formatAgo(e.last_active_at) : null,
       ]
         .filter(Boolean)
         .join(' · ')
@@ -87,7 +91,7 @@ function Row({
             {[item.candidate.email, item.candidate.program].filter(Boolean).join(' · ')}
           </p>
         )}
-        {item.candidate.headline && (
+        {item.candidate.headline && !(scored && item.summary) && (
           <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">
             {item.candidate.headline}
           </p>

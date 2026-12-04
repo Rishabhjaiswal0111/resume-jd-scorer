@@ -28,6 +28,7 @@ from app.db.models import (
     JobCandidate,
     PrepFetch,
     PrepReport,
+    Program,
     ScoringRun,
     User,
 )
@@ -36,9 +37,12 @@ from app.schemas.analytics import (
     CandidateApplication,
     CandidateProfile,
     CandidateRow,
+    JobAnalytics,
+    JobApplicant,
     JobRow,
     PrepState,
     ProfileResume,
+    ProgramRow,
     TeamAnalytics,
     TeamTotals,
 )
@@ -139,6 +143,99 @@ def _verdict(run: ScoringRun | None, status: str) -> tuple[Decimal | None, str |
     return run.score, display_verdict((run.breakdown or {}).get("verdict"), run.score)
 
 
+NO_PROGRAM = "No programme"
+
+
+def _job_row(
+    job: Job,
+    owner: str,
+    mine: bool,
+    rows: list[Any],
+    briefs: dict[UUID, EngagementBrief],
+    state: PrepState,
+    open_reports: int,
+) -> JobRow:
+    """The job's line: every candidate on it, scores, and prep use. rows: (jc, cand, run)."""
+    scores: list[Decimal] = []
+    good = opened = engaged = applied = 0
+    for jc, _, run in rows:
+        score, verdict = _verdict(run, jc.status)
+        b = briefs[jc.id]
+        applied += jc.source == "applied"
+        opened += b.opened_at is not None
+        engaged += _engaged(b)
+        if score is not None:
+            scores.append(score)
+        good += verdict in GOOD
+    return JobRow(
+        job_id=job.id,
+        title=job.title,
+        company=job.company or None,
+        owner=owner,
+        mine=mine,
+        candidates=len(rows),
+        applied=applied,
+        scored=len(scores),
+        avg_score=_avg(scores),
+        best_score=whole_score(max(scores)) if scores else None,
+        good_fits=good,
+        prep_state=state,
+        opened=opened,
+        engaged=engaged,
+        open_reports=open_reports,
+    )
+
+
+class _Tally:
+    """One programme's numbers, added up application by application."""
+
+    def __init__(self) -> None:
+        self.students: set[UUID] = set()
+        self.applications = 0
+        self.scores: list[Decimal] = []
+        self.good = self.opened = self.engaged = self.seconds = 0
+
+    def add(
+        self, user_id: UUID, score: Decimal | None, verdict: str | None, b: EngagementBrief
+    ) -> None:
+        self.students.add(user_id)
+        self.applications += 1
+        if score is not None:
+            self.scores.append(score)
+        self.good += verdict in GOOD
+        self.opened += b.opened_at is not None
+        self.engaged += _engaged(b)
+        self.seconds += b.active_seconds
+
+    def row(self, program_id: UUID | None, name: str, students: int | None = None) -> ProgramRow:
+        return ProgramRow(
+            program_id=program_id,
+            name=name,
+            students=len(self.students) if students is None else students,
+            applications=self.applications,
+            scored=len(self.scores),
+            avg_score=_avg(self.scores),
+            good_fits=self.good,
+            opened=self.opened,
+            engaged=self.engaged,
+            active_seconds=self.seconds,
+        )
+
+
+def _by_engagement(rows: list[ProgramRow]) -> list[ProgramRow]:
+    """Most engaged first (share of applications with prep opened, then time); the
+    group without a programme last."""
+    return sorted(
+        rows,
+        key=lambda r: (
+            r.program_id is None,
+            -(r.opened / r.applications if r.applications else 0),
+            -r.active_seconds,
+            r.name.lower(),
+        ),
+    )
+
+
 async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
     owner = aliased(User)
     jobs_rows = (
@@ -172,45 +269,21 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
     for job in jobs:
         rows = by_job[job.id]
         mine = job.owner_id == viewer.id
-        scores, good, failed, quiet, waiting = [], 0, [], [], []
-        opened = engaged = applied = invited = 0
+        failed, quiet, waiting = [], [], []
+        applied = invited = 0
         for jc, cand, run in rows:
-            score, verdict = _verdict(run, jc.status)
+            _, verdict = _verdict(run, jc.status)
             b = briefs[jc.id]
             applied += jc.source == "applied"
             invited += b.invited
             if b.invited:
                 waiting.append(cand.name)
-            opened += b.opened_at is not None
-            engaged += _engaged(b)
-            if score is not None:
-                scores.append(score)
-            if verdict in GOOD:
-                good += 1
-                if b.invited and not b.visits:
-                    quiet.append(cand.name)
+            if verdict in GOOD and b.invited and not b.visits:
+                quiet.append(cand.name)
             if jc.status == "failed":
                 failed.append(cand.name)
         state = states[job.id]
-        job_rows.append(
-            JobRow(
-                job_id=job.id,
-                title=job.title,
-                company=job.company or None,
-                owner=owners[job.id],
-                mine=mine,
-                candidates=len(rows),
-                applied=applied,
-                scored=len(scores),
-                avg_score=_avg(scores),
-                best_score=whole_score(max(scores)) if scores else None,
-                good_fits=good,
-                prep_state=state,
-                opened=opened,
-                engaged=engaged,
-                open_reports=reports[job.id],
-            )
-        )
+        job_rows.append(_job_row(job, owners[job.id], mine, rows, briefs, state, reports[job.id]))
 
         def act(
             kind: Any,
@@ -228,9 +301,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             act(
                 "approve_prep",
                 "urgent",
-                f"Approve interview prep for {job.title}",
-                f"{invited} candidate{'s' if invited != 1 else ''} can't see any prep until "
-                "it's approved.",
+                "Approve prep",
+                f"{invited} waiting",
                 waiting,
                 invited,
             )
@@ -239,8 +311,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             act(
                 "review_reports",
                 "attention",
-                f"Review {n} reported item{'s' if n != 1 else ''} on {job.title}",
-                "Candidates flagged videos or articles. Hide or block them, or leave them.",
+                f"{n} reported item{'s' if n != 1 else ''}",
+                "Hide or block it, or leave it.",
                 [],
                 n,
             )
@@ -249,8 +321,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
                 "nudge_prep",
                 "attention",
                 f"{len(quiet)} good match{'es' if len(quiet) != 1 else ''} "
-                f"{'haven' if len(quiet) != 1 else 'hasn'}'t opened prep for {job.title}",
-                "Strong and possible fits who haven't started preparing: worth a reminder.",
+                f"{'haven' if len(quiet) != 1 else 'hasn'}'t opened prep",
+                "Worth a reminder.",
                 quiet,
                 len(quiet),
             )
@@ -258,9 +330,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             act(
                 "retry_checks",
                 "attention",
-                f"{len(failed)} match{'es' if len(failed) != 1 else ''} couldn't be checked on "
-                f"{job.title}",
-                "Retry them from the job's candidate list.",
+                f"{len(failed)} check{'s' if len(failed) != 1 else ''} failed",
+                "Retry from the candidate list.",
                 failed,
                 len(failed),
             )
@@ -268,8 +339,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             act(
                 "prep_off",
                 "info",
-                f"Prep is switched off for {job.title}",
-                f"{applied} candidate{'s' if applied != 1 else ''} applied and see no prep.",
+                "Prep is off",
+                f"{applied} applied and see no prep.",
                 [],
                 applied,
             )
@@ -332,6 +403,7 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
                 user_id=u.id,
                 name=u.name,
                 email=u.email,
+                program_id=u.program_id,
                 program=u.program,
                 signed_up_at=u.created_at,
                 resumes=int(resume_counts.get(u.id, 0)),
@@ -352,9 +424,8 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             ActionItem(
                 kind="no_resume",
                 tone="info",
-                title=f"{len(no_resume)} candidate{'s' if len(no_resume) != 1 else ''} signed up "
-                "without a resume",
-                detail="They can't check a match until they add one.",
+                title=f"{len(no_resume)} without a resume",
+                detail="They can't check a match yet.",
                 count=len(no_resume),
                 job_id=None,
                 job_title=None,
@@ -364,6 +435,19 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             )
         )
     actions.sort(key=lambda a: (_TONE_ORDER[a.tone], not a.mine, -a.count))
+    programs = list(
+        (await session.execute(select(Program).order_by(func.lower(Program.name)))).scalars()
+    )
+    tallies: dict[UUID | None, _Tally] = defaultdict(_Tally)
+    members: dict[UUID | None, int] = defaultdict(int)
+    for u in accounts:
+        members[u.program_id] += 1
+        for jc, run in per_user.get(u.id, []):
+            score, verdict = _verdict(run, jc.status)
+            tallies[u.program_id].add(u.id, score, verdict, briefs[jc.id])
+    program_rows = [tallies[p.id].row(p.id, p.name, members[p.id]) for p in programs]
+    if members[None]:
+        program_rows.append(tallies[None].row(None, NO_PROGRAM, members[None]))
     totals = TeamTotals(
         candidate_accounts=len(accounts),
         with_resume=sum(1 for u in accounts if resume_counts.get(u.id)),
@@ -381,7 +465,7 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
         actions=actions,
         jobs=job_rows,
         candidates=cand_rows,
-        programs=sorted({u.program for u in accounts if u.program}),
+        programs=program_rows,
     )
 
 
@@ -455,4 +539,77 @@ async def candidate_profile(session: AsyncSession, viewer: User, user_id: UUID) 
         videos=sum(a.engagement.videos_watched for a in apps),
         articles=sum(a.engagement.articles_opened for a in apps),
         last_active_at=max(lasts) if lasts else None,
+    )
+
+
+async def job_analytics(session: AsyncSession, viewer: User, job_id: UUID) -> JobAnalytics:
+    """One job's applicants (candidates who checked it from their account) by programme:
+    who matched and who prepared; then each applicant. Team-wide like the overview."""
+    owner = aliased(User)
+    found = (
+        await session.execute(
+            select(Job, owner.name).join(owner, owner.id == Job.owner_id).where(Job.id == job_id)
+        )
+    ).first()
+    if found is None:
+        raise NotFoundError("Job not found")
+    job, owner_name = found
+    everyone = (
+        await session.execute(
+            select(JobCandidate, Candidate, ScoringRun)
+            .join(Candidate, Candidate.id == JobCandidate.candidate_id)
+            .outerjoin(ScoringRun, ScoringRun.id == JobCandidate.run_id)
+            .where(JobCandidate.job_id == job.id)
+        )
+    ).all()
+    briefs = await engagement_service.briefs(session, [r[0].id for r in everyone])
+    state = (await _prep_states(session, [job]))[job.id]
+    reports = (await _open_reports(session, [job]))[job.id]
+    row = _job_row(
+        job, owner_name, job.owner_id == viewer.id, list(everyone), briefs, state, reports
+    )
+
+    accounts = {
+        u.id: u
+        for u in (
+            await session.execute(
+                select(User).where(
+                    User.id.in_([c.user_id for jc, c, _ in everyone if c.user_id is not None])
+                )
+            )
+        )
+        .unique()
+        .scalars()
+    }
+    tallies: dict[UUID | None, _Tally] = defaultdict(_Tally)
+    names: dict[UUID | None, str] = {None: NO_PROGRAM}
+    applicants: list[JobApplicant] = []
+    for jc, cand, run in everyone:
+        user = accounts.get(cand.user_id) if cand.user_id else None
+        if jc.source != "applied" or user is None:
+            continue  # team uploads: on the job page, not in student analytics
+        score, verdict = _verdict(run, jc.status)
+        b = briefs[jc.id]
+        tallies[user.program_id].add(user.id, score, verdict, b)
+        if user.program_id is not None and user.program:
+            names[user.program_id] = user.program
+        applicants.append(
+            JobApplicant(
+                job_candidate_id=jc.id,
+                user_id=user.id,
+                name=user.name,
+                email=user.email,
+                program_id=user.program_id,
+                program=user.program,
+                status=jc.status,
+                score=whole_score(score) if score is not None else None,
+                verdict=verdict,
+                engagement=b,
+            )
+        )
+    applicants.sort(key=lambda a: (-(Decimal(a.score) if a.score else Decimal(-1)), a.name.lower()))
+    return JobAnalytics(
+        job=row,
+        programs=_by_engagement([t.row(pid, names[pid]) for pid, t in tallies.items()]),
+        applicants=applicants,
     )

@@ -1,10 +1,10 @@
 import { ExternalLink, Search } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { BackLink } from '@/components/ui/back-link'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field } from '@/components/ui/field'
 import { FilesDropzone } from '@/components/ui/files-dropzone'
@@ -22,12 +22,15 @@ import {
 } from '@/features/me/api'
 import { MatchResult, ResumesCard } from '@/features/me/parts'
 import { closedText } from '@/features/openings/opening-fields'
-import { OpeningBadges, OpeningDates, OUTSIDE } from '@/features/openings/parts'
+import { OpeningDates, OUTSIDE } from '@/features/openings/parts'
 import { accountPortal, usePortal } from '@/features/portal/api'
+import { isWriting, usePractice } from '@/features/practice/api'
+import { PracticeList } from '@/features/practice/PracticeList'
 import { PortalContent } from './PortalContent'
 import { isNotFound } from '@/lib/api/client'
 
-type Tab = 'match' | 'prep' | 'about'
+type Tab = 'match' | 'practice' | 'prep' | 'about'
+const TABS: Tab[] = ['match', 'practice', 'prep', 'about']
 
 function MatchTab({ job }: { job: MyJobDetail }) {
   const resumes = useMyResumes()
@@ -37,45 +40,29 @@ function MatchTab({ job }: { job: MyJobDetail }) {
   const list = resumes.data ?? []
   const fallback = match?.resume_id ?? list.find((r) => r.is_default)?.id ?? list[0]?.id ?? ''
   const [picked, setPicked] = useState<string | null>(null)
+  const [other, setOther] = useState(false)
   const chosen = picked ?? fallback
   const busy = Boolean(match && isChecking(match))
+  const failed = match?.status === 'failed'
   // Check again only with another resume, or after a failed check.
   const canCheck =
-    !job.closed &&
-    Boolean(chosen) &&
-    !busy &&
-    (!match || match.status === 'failed' || chosen !== match.resume_id)
+    !job.closed && Boolean(chosen) && !busy && (!match || failed || chosen !== match.resume_id)
+  // The picker: straight away for the first check with several resumes, else on request.
+  const picker = !job.closed && list.length > 0 && (match ? other : list.length > 1)
 
   return (
     <div className="space-y-6">
       {!resumes.isPending && list.length === 0 && <ResumesCard />}
       <Card>
-        <CardHeader>
-          <CardTitle>Your match</CardTitle>
-          <CardDescription>
-            How your resume matches what this job asks for. The hiring team sees your application
-            and this result.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 pt-4 sm:pt-6">
           {match ? (
             <MatchResult match={match} />
           ) : job.closed ? (
-            <p className="text-sm text-muted-foreground">This job is no longer open.</p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {list.length
-                ? 'Not checked yet. Checking sends the resume you pick to the hiring team for this job.'
-                : 'Add your resume first.'}
-            </p>
-          )}
-          {!job.closed && list.length > 0 && (
-            <div className="space-y-3 rounded-lg border p-3">
-              <Field
-                id="match-resume"
-                label={match ? 'Check again with' : 'Resume for this job'}
-                hint="Each job can use a different resume; your default is picked unless you change it."
-              >
+            <p className="text-sm text-muted-foreground">This job is closed.</p>
+          ) : null}
+          {picker && (
+            <div className="space-y-3">
+              <Field id="match-resume" label="Resume">
                 <Select
                   id="match-resume"
                   value={chosen}
@@ -85,7 +72,6 @@ function MatchTab({ job }: { job: MyJobDetail }) {
                     <option key={r.id} value={r.id}>
                       {r.filename}
                       {r.is_default ? ' (default)' : ''}
-                      {r.id === match?.resume_id ? ' (used for this result)' : ''}
                     </option>
                   ))}
                 </Select>
@@ -95,8 +81,8 @@ function MatchTab({ job }: { job: MyJobDetail }) {
               ) : (
                 <FilesDropzone
                   compact
-                  label="Or upload a resume just for this job"
-                  hint="PDF. Added to your resumes; your default stays the same."
+                  label="Upload one for this job"
+                  hint="PDF"
                   accept="application/pdf,.pdf"
                   onFiles={(files) =>
                     files[0] &&
@@ -107,19 +93,31 @@ function MatchTab({ job }: { job: MyJobDetail }) {
                   }
                 />
               )}
-              <Button
-                onClick={() => check.mutate(chosen)}
-                disabled={!canCheck}
-                pending={check.isPending}
-                pendingText="Sending…"
-              >
-                <Search aria-hidden />
-                {!match
-                  ? 'Check my match'
-                  : match.status === 'failed'
-                    ? 'Try again'
-                    : 'Check with this resume'}
-              </Button>
+            </div>
+          )}
+          {!job.closed && list.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              {(!match || failed || other) && (
+                <Button
+                  onClick={() => check.mutate(chosen)}
+                  disabled={!canCheck}
+                  pending={check.isPending}
+                  pendingText="Sending…"
+                >
+                  <Search aria-hidden />
+                  {!match ? 'Check my match' : failed ? 'Try again' : 'Check again'}
+                </Button>
+              )}
+              {match && !busy && !failed && (
+                <Button variant="ghost" size="sm" onClick={() => setOther(!other)}>
+                  {other ? 'Cancel' : 'Use another resume'}
+                </Button>
+              )}
+              {!match && (
+                <span className="text-xs text-muted-foreground">
+                  The hiring team sees your result.
+                </span>
+              )}
             </div>
           )}
           {(check.error ?? add.error) && (
@@ -133,6 +131,37 @@ function MatchTab({ job }: { job: MyJobDetail }) {
   )
 }
 
+function PracticeTab({ job }: { job: MyJobDetail }) {
+  const scored = job.match?.status === 'scored'
+  const practice = usePractice(job.id, scored)
+  if (!job.match)
+    return (
+      <EmptyState
+        title="Check your match first"
+        description="Practice opens after you check your match."
+      />
+    )
+  if (!scored) return <WorkInProgress title="Checking your resume…" />
+  if (practice.isPending) return <Skeleton className="h-64" />
+  if (practice.isError)
+    return (
+      <EmptyState
+        title={isNotFound(practice.error) ? 'No practice for this job' : 'Couldn’t load'}
+        description={isNotFound(practice.error) ? undefined : practice.error.message}
+      />
+    )
+  const view = practice.data
+  if (isWriting(view.status)) return <WorkInProgress title="Writing questions for this job…" />
+  if (!view.questions.length) return <EmptyState title="No practice for this job yet" />
+  return (
+    <Card>
+      <CardContent className="pt-4 sm:pt-6">
+        <PracticeList view={view} openingId={job.id} />
+      </CardContent>
+    </Card>
+  )
+}
+
 function PrepTab({ job }: { job: MyJobDetail }) {
   const base = accountPortal(job.id)
   const portal = usePortal(base, Boolean(job.match) && job.prep_available)
@@ -140,16 +169,10 @@ function PrepTab({ job }: { job: MyJobDetail }) {
     return (
       <EmptyState
         title="Check your match first"
-        description="Interview prep for this job opens once you’ve checked your match."
+        description="Prep opens after you check your match."
       />
     )
-  if (!job.prep_available)
-    return (
-      <EmptyState
-        title="No prep material for this job"
-        description="The hiring team hasn’t shared interview prep for you on this job."
-      />
-    )
+  if (!job.prep_available) return <EmptyState title="No prep for this job yet" />
   if (portal.isPending) return <Skeleton className="h-64" />
   if (portal.isError)
     return (
@@ -169,7 +192,18 @@ function PrepTab({ job }: { job: MyJobDetail }) {
 export function MyJobPage() {
   const { openingId = '' } = useParams()
   const job = useMyJob(openingId)
-  const [tab, setTab] = useState<Tab>('match')
+  // The tab lives in the URL (replace, not push), like the team's job page: a refresh or a
+  // shared link opens the same tab.
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('tab') as Tab | null
+  const tab: Tab = requested && TABS.includes(requested) ? requested : 'match'
+
+  function setTab(next: Tab) {
+    const out = new URLSearchParams(params)
+    if (next === 'match') out.delete('tab')
+    else out.set('tab', next)
+    setParams(out, { replace: true })
+  }
 
   if (job.isPending) return <Skeleton className="h-64" />
   if (job.isError)
@@ -194,12 +228,6 @@ export function MyJobPage() {
             {j.location && ` · ${j.location}`}
           </p>
           <OpeningDates postedAt={j.posted_at} closesAt={j.closed ? null : j.closes_at} />
-          <OpeningBadges
-            family={j.role_family_label}
-            seniority={j.seniority_label}
-            mentionsMba={j.mentions_mba}
-            closed={j.closed}
-          />
         </div>
         {j.closed ? (
           <span className="text-sm text-muted-foreground">
@@ -207,7 +235,7 @@ export function MyJobPage() {
           </span>
         ) : (
           <a href={j.url} {...OUTSIDE} className={buttonVariants({ className: 'shrink-0' })}>
-            Apply on their site
+            Apply
             <ExternalLink aria-hidden />
           </a>
         )}
@@ -218,12 +246,14 @@ export function MyJobPage() {
         onChange={setTab}
         tabs={[
           { value: 'match', label: 'Your match' },
+          { value: 'practice', label: 'Practice' },
           { value: 'prep', label: 'Interview prep', shortLabel: 'Prep' },
           { value: 'about', label: 'Description' },
         ]}
       />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'match' && <MatchTab job={j} />}
+        {tab === 'practice' && <PracticeTab job={j} />}
         {tab === 'prep' && <PrepTab job={j} />}
         {tab === 'about' && (
           <Card>
@@ -234,9 +264,7 @@ export function MyJobPage() {
                   {j.description}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Read the full description on the company’s careers page.
-                </p>
+                <p className="text-sm text-muted-foreground">See the company’s site.</p>
               )}
             </CardContent>
           </Card>

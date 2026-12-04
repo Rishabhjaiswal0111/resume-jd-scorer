@@ -41,7 +41,7 @@ if ! docker info >/dev/null 2>&1; then
   DESKTOP="/mnt/c/Program Files/Docker/Docker/Docker Desktop.exe"
   if [ -x "$DESKTOP" ]; then
     yellow "  Docker is not running; starting Docker Desktop..."
-    (cd /mnt/c && "$DESKTOP" >/dev/null 2>&1 &)
+    (cd /mnt/c && setsid "$DESKTOP" </dev/null >/dev/null 2>&1 &) </dev/null >/dev/null 2>&1
   fi
   for _ in $(seq 1 120); do docker info >/dev/null 2>&1 && break; sleep 1; done
   docker info >/dev/null 2>&1 || { red "  ✗ Docker did not start. Open Docker Desktop and re-run."; exit 1; }
@@ -72,6 +72,9 @@ fi
 echo "4/4 Open"
 MODEL=$(grep -E '^LLM_DEFAULT_MODEL=' .env | cut -d= -f2 | awk '{print $1}')
 echo "  Model: ${MODEL:-anthropic/claude-haiku-5-5 (default)}"
+if [[ "$MODEL" == manual/* ]] && command -v claude >/dev/null 2>&1; then
+  python3 scripts/llm_answerer.py start | sed 's/^/  Answerer: /'
+fi
 PENDING=$(scripts/pending.sh --count)
 if [ "$PENDING" -gt 0 ]; then
   yellow "  $PENDING manual prompt(s) waiting for an answer (make pending)"

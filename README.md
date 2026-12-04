@@ -39,7 +39,11 @@ make start   # Docker, Postgres, migrations, API and web; opens the browser
 make demo    # demo account demo@jdscorer.app / demo1234 with jobs and ~40 resumes (reset=1 to rebuild)
 ```
 
-Sign in (the sign-in page has a **Use the demo account** button outside production).
+**Windows demo app:** `make demo-app` (once) puts **JD Scorer Demo.exe** on the Desktop (and in the Start menu). Double-click it before a demo: it checks WSL, tools, Docker, Postgres, the database, API, web, the demo sign-ins and waiting LLM prompts, starts what isn't running, opens the browser, and says what to do when a step fails (**Copy report** gives the full log). `make demo-ready` runs the same checks in a terminal.
+
+**Manual LLM mode, answered automatically:** with `LLM_DEFAULT_MODEL=manual/...`, `make start` and the demo app start `scripts/llm_answerer.py`. It answers each waiting prompt with headless Claude Code (`claude -p`, your Claude sign-in, no tools, the prompt's JSON schema enforced): about 10 s per prompt, up to 3 at once. `make answerer` shows its status and recent answers (`do=start|stop|run`); the model is `MANUAL_ANSWER_MODEL` (default `sonnet`).
+
+Sign in (the sign-in page has a **Use the demo account** button outside production). Every demo sign-in (admin, 12 candidates by programme) and what each one shows: [docs/demo-accounts.md](docs/demo-accounts.md).
 
 - **Jobs:** add a job description (PDF, or paste it from a job portal) and check the preview before adding it. Each job is a card that stays there. Inside a job, drop one or many resume PDFs: each becomes a candidate card that is scored in the background and ranked best first. Open a candidate for the scorecard next to the resume.
 - **Interview prep:** each job gets a prep pack (company profile, recent news, role and skill videos). Approve it, then send a candidate a private prep link; what they open and watch shows on the job and the candidate.
@@ -68,6 +72,7 @@ Debugging data loading in the UI: `VITE_SHOW_QUERY_DEVTOOLS=true make dev-web` s
 | `make test` | all tests |
 | `make lint` / `make format` | lint / auto-format everything |
 | `make openings` | gather openings from every company's careers site now (also runs on its own every 12 h) |
+| `make global-search` | Global search (job boards, docs/adr/0017): credits used this month, the searches and schedule (default: 4 graduate role titles every 72 h, at most 40 of 200 credits), and the latest calls with any error |
 | `make openings-rederive` | re-work out cities / job type / role from stored data after editing `companies.toml` cities or `roles.toml` |
 | `make opening id=<id or URL>` | everything stored about one opening (debugging) |
 | `make admin email=…` / `make users` | make someone an admin / list accounts and roles |

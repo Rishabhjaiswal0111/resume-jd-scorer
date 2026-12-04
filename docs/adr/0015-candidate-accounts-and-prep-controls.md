@@ -12,7 +12,7 @@
 - **The UI** keeps each kind of account in its own area (`RequireAuth area=…`); the server is what enforces it.
 
 ### 2. Starting an openings gathering is admin-only
-- `POST /openings/sync` now needs `require_admin`, because it reads every company's site. Recruiters still see everything (the list, sync status, companies) and publish. The automatic gathering when the page is opened is unchanged.
+- `POST /openings/sync` now needs `require_admin`, because it reads every company's site. Recruiters still see everything (the list, sync status, companies) and publish. Opening the page no longer gathers on its own (removed 2026-11-30): only the admin's "Sync latest data" button or `make openings`.
 
 ### 3. A candidate's match is an application on the publisher's job
 - **What a candidate sees:** the openings published on any team member's board (the shared candidate jobs page, now behind a sign-in).
@@ -59,3 +59,32 @@
 - **Jobs:** 3 published entry-level openings at fictional companies.
 - **Matches:** 14 applications, scored by the real pipeline.
 - **Activity:** once prep is gathered (run it again), it approves prep on two jobs, leaving the third as an action, and adds generated prep activity and one reported video.
+
+## Amendment (2026-11-27, later): publish = add to Jobs; programmes as a list
+
+### 10. Publishing makes the job
+- **What:** `PUT /openings/{id}/publish` now does what "Add to Jobs" does and then publishes, returning `{job_id}`. The JD is read and interview prep gathered right away, not when the first candidate checks their match. A manual opening added with `publish` does the same.
+- **Why:** candidates arriving at a published job should find its prep ready, and the team should see the job in Jobs straight away.
+- **No description:** an opening whose careers-site description is missing or under 200 characters can't be read or scored, so publishing it answers 422 with a plain message. On 2026-11-27 that applied to 5 of 2,347 open openings.
+- **Existing data:** `python -m app.cli openings publish-jobs` makes the job for any published opening that lacks one. Run on 2026-11-27, it made 12 jobs and skipped none.
+
+### 11. Programmes are a list the team keeps
+- **Model:** a `programs` table (names unique, ignoring case). `users.program_id` replaces the free-text `users.program`. Migration 0020 turned each distinct typed value into a programme (9 from the demo data) and linked its students.
+- **Sign-up:** `GET /programs` is public. Picking a programme is required while the list has any, so a new installation with an empty list can still take sign-ups. Candidates can switch their own programme.
+- **Managing the list:** any team account can add or rename a programme. A programme can't be removed while students belong to it (409 `PROGRAM_IN_USE`). A rename shows everywhere at once.
+- **Analytics:**
+  - **Programmes tab:** each programme with its students, applications, average match, good matches and how many opened prep. Opening a programme shows its students.
+  - **Per job:** `/analytics/jobs/{id}` shows applicants by programme, most engaged first, with "No programme" last. Picking a programme narrows the applicant list.
+  - **Scope:** only students who applied from their account are counted. The team's own uploads stay on the job page.
+
+## Amendment (2026-11-27, latest): Jobs are exactly the published openings
+
+**Problem:** Jobs (24) and Published (8) disagreed. "New job" and "Add to Jobs" made jobs that candidates never see, and unpublishing left the job in Jobs. The "Published" control looked like a status label but unpublished on click.
+
+**Decision:**
+- A job is *published* when its opening is on its owner's candidate list (`OpeningShare`). This is derived, not stored, so it can't drift. `GET /jobs` lists published jobs; `GET /jobs?archived=true` lists the rest.
+- Publish is the one way in: it makes the job (JD read, prep gathered) and puts it on the candidates' list. `POST /openings/{id}/job` ("Add to Jobs") is removed, and the UI's "New job" goes to Add opening.
+- On openings, a published opening shows "Published · Open job", not a toggle. **Archive** is on the job page (the action is called Archive, not Unpublish). It takes the job off the candidates' list and out of Jobs (candidates, scores and prep kept); Publish brings the same job back. Only an archived job can be deleted. Publish and Archive are team only: the openings and jobs APIs are staff routes, so a candidate account gets 403.
+- Jobs made before this (including `make demo`'s 7 jobs, which have no opening) are archived, not deleted.
+
+**Not changed:** `POST /jobs` stays in the API (tests and the demo seed use it), and its jobs are archived by definition.

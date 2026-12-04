@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     # exceed the longest single job (manual wait + scoring).
     worker_stale_claim_seconds: float = 1200.0
 
+    # --- interview practice questions (docs/adr/0016): one LLM call per job description ---
+    practice_enabled: bool = True
+
     # --- interview prep packs (docs/adr/0008) ---
     prep_enabled: bool = True
     # YouTube Data API v3 key (Google Cloud). Unset: packs have news only, no videos.
@@ -138,10 +141,22 @@ class Settings(BaseSettings):
     openings_fetch_descriptions: bool = True
     openings_descriptions_per_company: int = Field(default=150, ge=0, le=1000)
     openings_timeout_seconds: float = 30.0
-    # Opening the page starts a sync when the last one is older than this (0 = by hand only).
-    openings_auto_sync_hours: float = 12.0
-    openings_min_sync_minutes: float = 10.0  # "Refresh" no more often than this
+    openings_min_sync_minutes: float = 10.0  # "Sync latest data" no more often than this
     openings_sync_stale_minutes: float = 30.0  # a sync still "running" after this crashed
+    # The worker starts a full careers-site sync when the last one is this old (0 = off),
+    # and looks for due syncs (this and each Global search feed's own) this often.
+    openings_schedule_enabled: bool = True  # off: syncs only when asked (tests)
+    openings_auto_sync_hours: float = Field(default=12.0, ge=0)
+    openings_schedule_poll_minutes: float = Field(default=5.0, gt=0)
+
+    # --- Global search: job-board openings through JSearch (docs/adr/0017) ---
+    # Never logged or recorded; sent only as the x-api-key header. No key = no calls.
+    jsearch_api_key: SecretStr | None = None
+    jsearch_base_url: str = "https://api.openwebninja.com/jsearch"
+    # Hard limit: a call that would pass it is never made (1 credit = 1 page of 10 jobs).
+    jsearch_monthly_credits: int = Field(default=200, ge=0)
+    # A page asked for again within this time is served from the stored answer, no call.
+    jsearch_cache_hours: float = Field(default=12.0, ge=0)
 
     # --- scoring (PLAN.md §7) ---
     # Engine 1.1.0: off by default; knock-out criteria replace the flat -30 penalty.

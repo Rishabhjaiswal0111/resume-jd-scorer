@@ -10,4 +10,5 @@ for name in api web; do
     rm -f "$pidfile"
   fi
 done
+python3 scripts/llm_answerer.py stop 2>/dev/null
 docker compose stop postgres >/dev/null 2>&1 && echo "stopped postgres"

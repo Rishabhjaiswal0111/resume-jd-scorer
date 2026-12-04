@@ -189,3 +189,25 @@ async def test_new_users_are_recruiters_and_keep_their_role(db: DbContext) -> No
         )
     async with signed_in(db, "new@example.com") as http:
         assert await _role(http) == "admin"
+
+
+async def test_a_company_counts_the_openings_the_openings_list_shows(
+    db: DbContext, sites: FakeSites, admin_email: str
+) -> None:
+    """An opening past its apply-by date is no longer open: neither the company's count
+    nor the Openings list includes it, so the two numbers agree."""
+    from sqlalchemy import text
+
+    async with signed_in(db, admin_email) as admin:
+        await sync(admin)
+        async with db.sessionmaker() as session:
+            await session.execute(
+                text(
+                    "UPDATE openings SET closes_at = now() - interval '1 day' WHERE id = "
+                    "(SELECT id FROM openings WHERE company_key = 'acme' LIMIT 1)"
+                )
+            )
+            await session.commit()
+        acme = next(c for c in ok(await admin.get(BASE))["companies"] if c["key"] == "acme")
+        listed = ok(await admin.get("/api/v1/openings", params={"company": "acme"}))
+        assert acme["open_openings"] == listed["total"] == 1

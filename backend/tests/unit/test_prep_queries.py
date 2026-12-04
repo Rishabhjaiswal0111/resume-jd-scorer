@@ -198,3 +198,13 @@ def test_roles_without_hard_skills_search_their_experience_areas() -> None:
 
 def test_hard_skills_come_first_and_experience_only_fills_in() -> None:
     assert pick_topics(DATA_ENG) == ["Python", "Apache Spark", "Apache Airflow", "Snowflake"]
+
+
+def test_skill_news_only_for_named_tools() -> None:
+    """Live check: business phrases drew unrelated news (docs/adr/0010, 2026-11-27)."""
+    from app.prep.queries import news_worthy
+
+    for tool in ("SQL", "Apache Spark", "Salesforce", "Kubernetes", "TypeScript"):
+        assert news_worthy(tool), tool
+    for phrase in ("consumer insights", "management consulting", "retail sales", "P&L"):
+        assert not news_worthy(phrase), phrase

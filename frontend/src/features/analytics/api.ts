@@ -9,6 +9,9 @@ export type ActionItem = components['schemas']['ActionItem']
 export type CandidateRow = components['schemas']['CandidateRow']
 export type JobRow = components['schemas']['JobRow']
 export type CandidateProfile = components['schemas']['CandidateProfile']
+export type ProgramRow = components['schemas']['ProgramRow']
+export type JobAnalytics = components['schemas']['JobAnalytics']
+export type JobApplicant = components['schemas']['JobApplicant']
 export type PrepState = JobRow['prep_state']
 
 export function useTeamAnalytics() {
@@ -23,5 +26,13 @@ export function useCandidateProfile(userId: string) {
     queryKey: queryKeys.analyticsCandidate(userId),
     queryFn: () => apiFetch<CandidateProfile>(`/analytics/candidates/${userId}`),
     enabled: Boolean(userId),
+  })
+}
+
+export function useJobAnalytics(jobId: string) {
+  return useQuery({
+    queryKey: queryKeys.analyticsJob(jobId),
+    queryFn: () => apiFetch<JobAnalytics>(`/analytics/jobs/${jobId}`),
+    enabled: Boolean(jobId),
   })
 }

@@ -1,12 +1,4 @@
-import {
-  CircleCheck,
-  CircleHelp,
-  CircleMinus,
-  CircleX,
-  FileText,
-  Pencil,
-  UserRound,
-} from 'lucide-react'
+import { CircleCheck, CircleHelp, CircleMinus, CircleX, FileText, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -14,11 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { FilesDropzone } from '@/components/ui/files-dropzone'
-import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { WorkInProgress } from '@/components/ui/progress'
 import { ScoreRing } from '@/components/score/score-ring'
 import { VerdictBadge } from '@/components/score/verdict-badge'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
+import { usePrograms } from '@/lib/programs'
 import { cn } from '@/lib/utils'
 
 import {
@@ -46,17 +39,17 @@ export function ProfileCard() {
   const save = useUpdateProfile()
   const [editing, setEditing] = useState(false)
   const [program, setProgram] = useState('')
+  const programs = usePrograms()
   if (!profile.data) return null
   const p = profile.data
   function submit(event: FormEvent) {
     event.preventDefault()
-    save.mutate({ program: program.trim() || null }, { onSuccess: () => setEditing(false) })
+    save.mutate({ program_id: program || null }, { onSuccess: () => setEditing(false) })
   }
   return (
     <Card>
       <CardContent className="space-y-3 pt-4 sm:pt-6">
         <div className="flex items-start gap-3">
-          <UserRound className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="text-sm font-medium">{p.name}</p>
             <p className="text-sm break-all text-muted-foreground">
@@ -69,29 +62,32 @@ export function ProfileCard() {
               size="sm"
               variant="ghost"
               onClick={() => {
-                setProgram(p.program ?? '')
+                setProgram(p.program_id ?? '')
                 setEditing(true)
               }}
             >
               <Pencil aria-hidden />
-              {p.program ? 'Edit programme' : 'Add programme'}
+              {p.program ? 'Edit' : 'Add programme'}
             </Button>
           )}
         </div>
         {editing && (
           <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <Field
-              id="profile-program"
-              label="Degree / programme"
-              hint="e.g. MBA 2027 · Marketing. The hiring team sees it."
-              className="flex-1 space-y-1.5"
-            >
-              <Input
+            <Field id="profile-program" label="Programme" className="flex-1 space-y-1.5">
+              <Select
                 id="profile-program"
                 value={program}
-                maxLength={120}
                 onChange={(e) => setProgram(e.target.value)}
-              />
+              >
+                <option value="" disabled>
+                  Pick your programme
+                </option>
+                {programs.data?.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <div className="flex gap-2">
               <Button type="submit" pending={save.isPending} pendingText="Saving…">
@@ -123,17 +119,7 @@ export function ResumesCard() {
   return (
     <Card>
       <CardContent className="space-y-3 pt-4 sm:pt-6">
-        <div className="flex items-start gap-3">
-          <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-sm font-medium">Your resumes</p>
-            <p className="text-sm text-muted-foreground">
-              {list.length
-                ? 'Jobs are checked with your default unless you pick another for a job.'
-                : 'Add your resume (PDF) to check how it matches each job.'}
-            </p>
-          </div>
-        </div>
+        <p className="text-sm font-medium">Resumes</p>
         {list.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {list.map((r) => (
@@ -143,10 +129,9 @@ export function ResumesCard() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{r.filename}</span>
-                  <span className="block text-xs break-words text-muted-foreground">
-                    Added {formatDateTime(r.uploaded_at)}
-                    {r.jobs ? ` · used for ${r.jobs} job${r.jobs === 1 ? '' : 's'}` : ''}
-                    {r.headline ? ` · ${r.headline}` : ''}
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDate(r.uploaded_at)}
+                    {r.jobs ? ` · ${r.jobs} job${r.jobs === 1 ? '' : 's'}` : ''}
                   </span>
                 </span>
                 {r.is_default ? (
@@ -173,7 +158,7 @@ export function ResumesCard() {
             <FilesDropzone
               compact
               label={list.length ? 'Add another resume' : 'Add your resume'}
-              hint="PDF, up to 10 MB."
+              hint="PDF"
               accept="application/pdf,.pdf"
               onFiles={(files) => files[0] && add.mutate({ file: files[0], makeDefault })}
             />
@@ -185,7 +170,7 @@ export function ResumesCard() {
                   checked={makeDefault}
                   onChange={(e) => setMakeDefault(e.target.checked)}
                 />
-                Make the new one my default
+                Make it my default
               </label>
             )}
           </>
@@ -202,7 +187,7 @@ export function ResumesCard() {
 
 /** The short form on the jobs list: a score, "Checking…", or nothing yet. */
 export function MatchSummary({ match }: { match: MatchBrief | null | undefined }) {
-  if (!match) return <span className="text-sm text-muted-foreground">Not checked</span>
+  if (!match) return <span className="text-sm text-primary">Check my match</span>
   if (isChecking(match)) return <Badge tone="accent">Checking…</Badge>
   if (match.status === 'failed') return <Badge tone="danger">Couldn’t check</Badge>
   return (
@@ -227,21 +212,19 @@ function Points({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-/** The candidate's own result: score, what they meet and miss, per requirement. */
+/** The candidate's own result: score and one line, then what to work on; every
+ * requirement is one click away. */
 export function MatchResult({ match }: { match: MatchView }) {
+  const [all, setAll] = useState(false)
   if (isChecking(match))
-    return (
-      <WorkInProgress
-        title="Checking your resume against this job…"
-        detail="Usually under a minute. You can leave this page; the result stays here."
-      />
-    )
+    return <WorkInProgress title="Checking your resume…" detail="Usually under a minute." />
   if (match.status === 'failed')
     return (
       <p role="alert" className="text-sm text-destructive">
         {match.message}
       </p>
     )
+  const met = match.requirements.filter((r) => r.outcome === 'met').length
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -250,43 +233,84 @@ export function MatchResult({ match }: { match: MatchView }) {
           <VerdictBadge verdict={match.verdict} />
           {match.summary && <p className="text-sm">{match.summary}</p>}
           <p className="text-xs text-muted-foreground">
-            Checked {formatDateTime(match.checked_at)} with {match.resume_filename}
+            {match.resume_filename} · {formatDateTime(match.checked_at)}
           </p>
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* The top few only: every requirement is listed in full below. */}
-        <Points title="Your top strengths for this job" items={match.strengths.slice(0, 3)} />
-        <Points title="Top gaps to work on" items={match.gaps.slice(0, 3)} />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Points title="To work on" items={match.gaps.slice(0, 3)} />
+        <Points title="Strengths" items={match.strengths.slice(0, 3)} />
       </div>
       {match.requirements.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">What the job asks for</h3>
-          <ul className="divide-y rounded-lg border">
-            {match.requirements.map((r) => {
-              const o = OUTCOME[r.outcome]
-              return (
-                <li key={r.name} className="flex items-start gap-3 px-3 py-2.5 text-sm">
-                  <o.Icon className={cn('mt-0.5 size-5 shrink-0', o.className)} aria-hidden />
-                  <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="block font-medium">
-                      {r.name}
-                      {r.importance === 'high' && (
-                        <Badge tone="outline" className="ml-2 align-middle">
-                          Key
-                        </Badge>
-                      )}
+          <button
+            type="button"
+            className="text-sm font-medium hover:text-primary"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            Requirements: {met} of {match.requirements.length} met {all ? '▴' : '▾'}
+          </button>
+          {all && (
+            <ul className="divide-y rounded-lg border">
+              {match.requirements.map((r) => {
+                const o = OUTCOME[r.outcome]
+                return (
+                  <li key={r.name} className="flex items-start gap-3 px-3 py-2.5 text-sm">
+                    <o.Icon className={cn('mt-0.5 size-5 shrink-0', o.className)} aria-hidden />
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="block font-medium">
+                        {r.name}
+                        {r.importance === 'high' && (
+                          <Badge tone="outline" className="ml-2 align-middle">
+                            Key
+                          </Badge>
+                        )}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {o.label}
+                        {r.found && r.outcome !== 'missing' && ` · ${r.found}`}
+                      </span>
                     </span>
-                    <span className="block text-muted-foreground">
-                      {o.label}
-                      {r.found && r.outcome !== 'missing' && ` · ${r.found}`}
-                    </span>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </section>
+      )}
+    </div>
+  )
+}
+
+/** One line on the jobs page: the default resume and programme; the library and the
+ * programme edit open from "Manage". With no resume yet, the upload shows straight away. */
+export function AccountBar() {
+  const resumes = useMyResumes()
+  const profile = useMyProfile()
+  const [open, setOpen] = useState(false)
+  if (!resumes.data || !profile.data) return null
+  const current = resumes.data.find((r) => r.is_default)
+  if (!current) return <ResumesCard />
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-3 text-sm">
+        <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">
+          <span className="font-medium">{current.filename}</span>
+          {profile.data.program && (
+            <span className="text-muted-foreground"> · {profile.data.program}</span>
+          )}
+        </span>
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Done' : 'Manage'}
+        </Button>
+      </div>
+      {open && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <ResumesCard />
+          <ProfileCard />
+        </div>
       )}
     </div>
   )

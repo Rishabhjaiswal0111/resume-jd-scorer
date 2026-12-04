@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink, Plus, RefreshCw } from 'lucide-react'
+import { ArrowRight, Check, Copy, ExternalLink, Info, Plus, RefreshCw } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { WorkInProgress } from '@/components/ui/progress'
 import { formatAgo, formatClosing, formatDaysAgo, formatShortDate } from '@/lib/format'
 import type { NavState } from '@/lib/navigation'
-import { cn } from '@/lib/utils'
 
 import {
   isSyncing,
@@ -20,33 +19,54 @@ import {
   type OpeningItem,
   type SyncStatus,
 } from './api'
+import { linkLabel } from './opening-fields'
 
 /** Outside links: new tab, no referrer, no ranking credit (text from the internet). */
 export const OUTSIDE = { target: '_blank', rel: 'noopener noreferrer nofollow' } as const
 
+/**
+ * The one action on an opening: Publish puts it on the candidates' list and in Jobs (its
+ * JD read, prep gathered). Once published it shows that, with a link to the job;
+ * archiving is done on the job page (team only).
+ */
 export function PublishButton(props: {
   openingId: string
   published: boolean
+  jobId?: string | null
+  linkState?: NavState
   size?: 'sm' | 'default'
-  className?: string
 }) {
   const publish = usePublish()
-  // The screen shows the new state at once (optimistic); the words follow the request.
-  const publishing = publish.variables?.publish ?? !props.published
+  if (props.published)
+    return (
+      <span className="inline-flex items-center gap-3 text-sm">
+        <span className="inline-flex items-center gap-1 font-medium text-accent-foreground">
+          <Check className="size-4" aria-hidden />
+          Published
+        </span>
+        {props.jobId && (
+          <Link
+            to={`/jobs/${props.jobId}`}
+            state={props.linkState}
+            className={buttonVariants({ variant: 'outline', size: props.size ?? 'sm' })}
+          >
+            Open job
+            <ArrowRight aria-hidden />
+          </Link>
+        )}
+      </span>
+    )
   return (
     <span className="inline-flex flex-col items-end gap-1">
       <Button
         size={props.size ?? 'sm'}
-        variant={props.published ? 'secondary' : 'outline'}
-        aria-pressed={props.published}
-        title={props.published ? 'Candidates see this. Click to unpublish.' : undefined}
         pending={publish.isPending}
-        pendingText={publishing ? 'Publishing…' : 'Unpublishing…'}
-        className={cn(props.published && 'bg-accent text-accent-foreground', props.className)}
-        onClick={() => publish.mutate({ openingId: props.openingId, publish: !props.published })}
+        pendingText="Publishing…"
+        title="Candidates see it in their jobs, and it's added to your Jobs"
+        onClick={() => publish.mutate({ openingId: props.openingId, publish: true })}
       >
-        {props.published ? <Check aria-hidden /> : <Plus aria-hidden />}
-        {props.published ? 'Published' : 'Publish'}
+        <Plus aria-hidden />
+        Publish
       </Button>
       {publish.isError && (
         <span role="alert" className="max-w-48 text-right text-xs text-destructive">
@@ -73,7 +93,9 @@ export function OpeningDates(props: {
     props.closesAt &&
       (closing === 'closed'
         ? `Closed ${formatShortDate(props.closesAt)}`
-        : `Apply by ${formatShortDate(props.closesAt)} (${closing})`),
+        : closing === `closes ${formatShortDate(props.closesAt)}`
+          ? `Apply by ${formatShortDate(props.closesAt)}` // not "(closes <same date>)"
+          : `Apply by ${formatShortDate(props.closesAt)} (${closing})`),
     ...(props.extra ?? []),
   ].filter(Boolean)
   return <p className={props.className ?? 'text-sm text-muted-foreground'}>{parts.join(' · ')}</p>
@@ -85,11 +107,14 @@ export function OpeningBadges(props: {
   mentionsMba: boolean | null | undefined
   closed: boolean
   manual?: boolean
+  /** Global search: found on a job board, not the company's careers site. */
+  global?: boolean
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {props.closed && <Badge tone="danger">Closed</Badge>}
       {props.manual && <Badge tone="accent">Added by team</Badge>}
+      {props.global && <Badge tone="outline">Global search</Badge>}
       <Badge>{props.family}</Badge>
       <Badge tone="outline">{props.seniority}</Badge>
       {props.mentionsMba && <Badge tone="accent">MBA / PGDM</Badge>}
@@ -97,7 +122,12 @@ export function OpeningBadges(props: {
   )
 }
 
-export function OpeningRow(props: { item: OpeningItem; linkState: NavState }) {
+export function OpeningRow(props: {
+  item: OpeningItem
+  linkState: NavState
+  /** A list with both kinds (Published): badge the Global search ones. */
+  showOrigin?: boolean
+}) {
   const { item } = props
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
@@ -112,6 +142,7 @@ export function OpeningRow(props: { item: OpeningItem; linkState: NavState }) {
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">{item.company}</span>
           {item.location && ` · ${item.location}`} · {formatDaysAgo(item.posted_at)}
+          {item.publisher && ` · via ${item.publisher}`}
           {item.closes_at && !item.closed && ` · ${formatClosing(item.closes_at)}`}
         </p>
         <OpeningBadges
@@ -120,95 +151,99 @@ export function OpeningRow(props: { item: OpeningItem; linkState: NavState }) {
           mentionsMba={item.mentions_mba}
           closed={item.closed}
           manual={item.manual}
+          global={props.showOrigin && item.origin === 'global'}
         />
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {item.job_id && (
-          <Link
-            to={`/jobs/${item.job_id}`}
-            state={props.linkState}
-            className="text-xs font-medium text-primary"
-          >
-            In Jobs
-          </Link>
-        )}
         <a
           href={item.url}
           {...OUTSIDE}
           className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-          aria-label={`Careers page for ${item.title} (opens in a new tab)`}
+          aria-label={`${linkLabel(item)} for ${item.title} (opens in a new tab)`}
         >
           <ExternalLink aria-hidden />
-          <span className="sm:hidden lg:inline">{item.manual ? 'Apply page' : 'Careers page'}</span>
+          <span className="sm:hidden lg:inline">{linkLabel(item)}</span>
         </a>
-        <PublishButton openingId={item.id} published={item.published} />
+        {!item.closed || item.published ? (
+          <PublishButton
+            openingId={item.id}
+            published={item.published}
+            jobId={item.job_id}
+            linkState={props.linkState}
+          />
+        ) : null}
       </div>
     </li>
   )
 }
 
-/** "Updated 2 h ago from 69 companies · Refresh", or what is happening right now. */
-export function SyncLine(props: {
+/** "Last 7 days from 69 companies' careers sites · updated 2 h ago": shown on hover only. */
+function syncSummary(sync: SyncStatus | null | undefined, companies: number, maxAgeDays: number) {
+  if (!sync) return 'No openings gathered yet'
+  const failed = sync.companies_failed > 0 ? ` · ${sync.companies_failed} sites didn’t answer` : ''
+  return `Last ${maxAgeDays} days from ${companies} companies’ careers sites · updated ${formatAgo(sync.finished_at ?? sync.started_at)}${failed}`
+}
+
+/** Right of the tab row: "Sync latest data" for admins (details on hover), else just the details on hover. */
+export function SyncButton(props: {
   sync: SyncStatus | null | undefined
   companies: number
   maxAgeDays: number
-  /** An admin: may start a gathering ("Refresh"). */
+  /** An admin: may start a gathering (the API refuses others: it reads every company's site). */
   canStart: boolean
 }) {
   const start = useStartSync()
-  // Gathering reads every company's site: admins only (the API refuses others).
-  const canStart = props.canStart
   const { sync } = props
+  const summary = syncSummary(sync, props.companies, props.maxAgeDays)
   const running = isSyncing(sync) || start.isPending
   const nextAllowed = sync?.next_allowed_at ? new Date(sync.next_allowed_at) : null
   const tooSoon = nextAllowed !== null && nextAllowed.getTime() > Date.now()
-  const total = sync && isSyncing(sync) ? sync.companies : 0
-  if (running)
+  if (!props.canStart)
     return (
-      <WorkInProgress
-        title="Reading the companies’ careers sites…"
-        value={total ? sync?.companies_done : undefined}
-        max={total || undefined}
-        count={total ? `${sync?.companies_done ?? 0} of ${total} companies` : undefined}
-        detail="Takes a few minutes. The list fills in as each company is read; you can leave this page."
-      />
+      <span title={summary} aria-label={summary} role="img" className="p-1 text-muted-foreground">
+        <Info className="size-4" aria-hidden />
+      </span>
     )
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
-      aria-live="polite"
-    >
-      {sync ? (
-        <span>
-          Last {props.maxAgeDays} days from {props.companies} companies’ careers sites · updated{' '}
-          {formatAgo(sync.finished_at ?? sync.started_at)}
-          {sync.companies_failed > 0 && ` · ${sync.companies_failed} sites didn’t answer`}
-        </span>
-      ) : (
-        <span>No openings gathered yet.</span>
-      )}
-      {canStart && (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={tooSoon}
-          title={
-            tooSoon && nextAllowed
-              ? `Gathered moments ago; again from ${nextAllowed.toLocaleTimeString()}`
-              : undefined
-          }
-          onClick={() => start.mutate()}
-        >
-          <RefreshCw aria-hidden />
-          Refresh
-        </Button>
-      )}
+    <>
       {start.isError && (
-        <span role="alert" className="text-destructive">
+        <span role="alert" className="text-sm text-destructive">
           {start.error.message}
         </span>
       )}
-    </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={running || tooSoon}
+        title={
+          tooSoon && nextAllowed
+            ? `${summary}\nSynced moments ago; again from ${nextAllowed.toLocaleTimeString()}`
+            : summary
+        }
+        onClick={() => start.mutate()}
+        aria-label="Sync latest data"
+      >
+        <RefreshCw aria-hidden className={running ? 'animate-spin' : undefined} />
+        {/* Icon only on phones: the tab row has three tabs beside it. */}
+        <span className="hidden sm:inline">Sync latest data</span>
+      </Button>
+    </>
+  )
+}
+
+/** Progress while the companies' sites are being read. */
+export function SyncProgress(props: { sync: SyncStatus | null | undefined }) {
+  const { sync } = props
+  if (!isSyncing(sync)) return null
+  const total = sync?.companies ?? 0
+  return (
+    <WorkInProgress
+      title="Reading the companies’ careers sites…"
+      value={total ? sync?.companies_done : undefined}
+      max={total || undefined}
+      count={total ? `${sync?.companies_done ?? 0} of ${total} companies` : undefined}
+      detail="Takes a few minutes. The list fills in as each company is read; you can leave this page."
+    />
   )
 }
 
@@ -245,7 +280,7 @@ export function BoardPanel(props: { board: BoardInfo }) {
             <p className="text-sm text-muted-foreground">
               {props.board.count === 0
                 ? 'Publish openings and candidates see them here, with a link to apply on the company’s careers page.'
-                : `${props.board.count} published · anyone with this link sees them and applies on the company’s careers page.`}
+                : 'Anyone with this link sees your published jobs.'}
             </p>
           </div>
         </div>

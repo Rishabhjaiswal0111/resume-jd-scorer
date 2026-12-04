@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.openings import jsearch
+
 
 class FacetOption(BaseModel):
     key: str
@@ -27,6 +29,7 @@ class OpeningFacets(BaseModel):
     cities: list[FacetOption]
     seniorities: list[FacetOption]
     mba: int  # openings whose description mentions an MBA / PGDM
+    origins: list[FacetOption]  # the two lists: companies | global (counts for the tabs)
 
 
 class OpeningItem(BaseModel):
@@ -47,6 +50,8 @@ class OpeningItem(BaseModel):
     mentions_mba: bool | None  # None: description not read yet
     published: bool
     manual: bool  # added by hand by the team, not read from a careers site
+    origin: str  # careers (a company's careers site) | manual (added by hand) | global
+    publisher: str | None  # Global search: the job board it was posted on ("LinkedIn")
     closes_at: datetime | None  # last moment to apply, where the site gives it
     closed: bool
     # Why closed: gone_from_site | closed_by_team | past_closing_date; None when open.
@@ -111,7 +116,7 @@ class SyncStatus(BaseModel):
     added: int
     closed: int
     requests: int
-    next_allowed_at: datetime | None  # "Refresh" works again from this time
+    next_allowed_at: datetime | None  # "Sync latest data" works again from this time
     results: list[SyncCompany] = Field(default_factory=list)
 
 
@@ -200,7 +205,7 @@ class FetchSummary(BaseModel):
 
     at: datetime
     trigger: str  # cli | api | auto (a full sync) or check (this company only)
-    status: str  # ok | failed
+    status: str  # ok | failed | skipped (no key, no credits left)
     found: int
     added: int
     closed: int
@@ -211,6 +216,22 @@ class FetchSummary(BaseModel):
     details_ms: int | None
     error_code: str | None
     error_message: str | None
+    # Global search: credits the run spent and pages served from the cache (free).
+    credits: int | None = None
+    cached_pages: int | None = None
+
+
+class CreditUsage(BaseModel):
+    """Global search credits this calendar month (UTC): 1 credit = 1 page of 10 jobs."""
+
+    used: int
+    limit: int
+    left: int
+    since: datetime  # the 1st of this month
+    key_set: bool  # JSEARCH_API_KEY is set; without it nothing is called
+    cache_hours: float  # a page asked again within this is free
+    planned: int | None = None  # this feed: the most one run costs
+    next_run_at: datetime | None = None  # this feed: when the schedule runs it next
 
 
 class CompanyRow(BaseModel):
@@ -290,3 +311,29 @@ class TestResult(BaseModel):
     error_code: str | None
     error_message: str | None
     sample: list[TestSample]
+
+
+# ---------------------------------------------------------------- Global search (admin)
+
+
+class GlobalSearchFields(BaseModel):
+    """What Global search runs (docs/adr/0017): each search, each page of it, costs one
+    credit (10 jobs). No experience / job-type filters: on Indian searches JSearch's own
+    ones emptied or shrank the page (tested 2026-12-04, ADR-0017)."""
+
+    enabled: bool = True
+    queries: list[str] = Field(min_length=1, max_length=20)  # one search each
+    pages_per_query: int = Field(default=1, ge=1, le=5)
+    every_hours: int = Field(default=jsearch.EVERY_HOURS, ge=6, le=24 * 14)  # how often it runs
+
+
+class GlobalSearchDetail(BaseModel):
+    fields: GlobalSearchFields
+    open_openings: int  # recent and open right now
+    last: FetchSummary | None
+    history: list[FetchSummary]  # newest first
+    credits: CreditUsage
+    can_edit: bool  # admin
+    max_age_days: int
+    updated_at: datetime
+    updated_by: str | None

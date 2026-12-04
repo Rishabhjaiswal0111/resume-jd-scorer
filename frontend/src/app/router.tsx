@@ -1,23 +1,25 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 
 import { HomeRedirect, RequireAuth } from '@/features/auth/RequireAuth'
 import { AnalyticsCandidatePage } from '@/pages/AnalyticsCandidatePage'
+import { AnalyticsJobPage } from '@/pages/AnalyticsJobPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage'
 import { BoardPage } from '@/pages/BoardPage'
 import { CandidatePage } from '@/pages/CandidatePage'
 import { CompaniesPage } from '@/pages/CompaniesPage'
 import { CompanyPage } from '@/pages/CompanyPage'
+import { GlobalSearchPage } from '@/pages/GlobalSearchPage'
 import { JobPage } from '@/pages/JobPage'
 import { JobsPage } from '@/pages/JobsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MyJobPage } from '@/pages/MyJobPage'
 import { MyJobsPage } from '@/pages/MyJobsPage'
 import { NewCompanyPage } from '@/pages/NewCompanyPage'
-import { NewJobPage } from '@/pages/NewJobPage'
 import { NewOpeningPage } from '@/pages/NewOpeningPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OpeningPage } from '@/pages/OpeningPage'
 import { OpeningsPage } from '@/pages/OpeningsPage'
+import { ProgramsPage } from '@/pages/ProgramsPage'
 import { PortalPage } from '@/pages/PortalPage'
 import { SearchPage } from '@/pages/SearchPage'
 import { SignupPage } from '@/pages/SignupPage'
@@ -41,7 +43,8 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: '/jobs', element: <JobsPage /> },
-      { path: '/jobs/new', element: <NewJobPage /> },
+      // Every job comes from a published opening: adding one starts there.
+      { path: '/jobs/new', element: <Navigate to="/openings/new" replace /> },
       { path: '/jobs/:jobId', element: <JobPage /> },
       { path: '/jobs/:jobId/candidates/:jobCandidateId', element: <CandidatePage /> },
       { path: '/openings', element: <OpeningsPage /> },
@@ -49,10 +52,13 @@ export const router = createBrowserRouter([
       { path: '/openings/companies', element: <CompaniesPage /> },
       { path: '/openings/companies/new', element: <NewCompanyPage /> },
       { path: '/openings/companies/:companyKey', element: <CompanyPage /> },
+      { path: '/openings/global-search', element: <GlobalSearchPage /> },
       { path: '/openings/:openingId', element: <OpeningPage /> },
       { path: '/search', element: <SearchPage /> },
       { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/analytics/candidates/:userId', element: <AnalyticsCandidatePage /> },
+      { path: '/analytics/jobs/:jobId', element: <AnalyticsJobPage /> },
+      { path: '/programs', element: <ProgramsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

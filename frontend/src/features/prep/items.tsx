@@ -107,7 +107,7 @@ export function VideoCard({ video }: { video: PrepItem }) {
 
 export function VideoGrid({ videos }: { videos: PrepItem[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {videos.map((v) => (
         <VideoCard key={v.url} video={v} />
       ))}
@@ -120,7 +120,11 @@ export function NewsList({ items }: { items: PrepItem[] }) {
   return (
     <ul className="divide-y">
       {items.map((n) => (
-        <li key={n.url} className="flex items-start gap-2 py-3 first:pt-0 last:pb-0">
+        // Phones: actions go under the headline (as on video cards) so it keeps the width.
+        <li
+          key={n.url}
+          className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:gap-2"
+        >
           <a
             href={n.url}
             {...EXTERNAL}
@@ -134,7 +138,7 @@ export function NewsList({ items }: { items: PrepItem[] }) {
             </span>
             <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </a>
-          {actions?.(n)}
+          {actions && <div className="flex justify-end">{actions(n)}</div>}
         </li>
       ))}
     </ul>

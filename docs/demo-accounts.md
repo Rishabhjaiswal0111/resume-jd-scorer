@@ -1,0 +1,83 @@
+# Demo accounts
+
+Sign-ins for trying every role on a local copy. All data is synthetic (the `eval/stress` corpus and `@students.example.edu` addresses), so there are no real people. Checked against the dev database on 2026-11-30.
+
+## Open the app
+
+```bash
+make start            # Docker, Postgres, migrations, API and web
+make demo-ready       # the same, plus checks the demo sign-ins and waiting LLM prompts
+```
+
+On Windows: double-click **JD Scorer Demo** (installed by `make demo-app`). Keep its window open, minimised, during the demo.
+
+- **App:** http://localhost:5173
+- **API docs:** http://localhost:8000/docs
+- **Stop:** `make stop` (data is kept)
+
+## Team
+
+| Role | Email | Password | Where it starts |
+|---|---|---|---|
+| Admin (can also do everything a recruiter does) | `demo@jdscorer.app` | `demo1234` | Jobs |
+
+- **Admin only:** gathering openings from careers sites, and changing the company list.
+- **Admin and recruiter:** Jobs, Openings (publish), Search, Analytics, Programmes, and prep controls.
+- **A recruiter-only account:** `recruiter@jdscorer.app` exists, but its password isn't recorded anywhere. To set one (the CLI asks for the password), run in `backend/`:
+  ```bash
+  uv run python -m app.cli users add recruiter@jdscorer.app "Demo Recruiter"
+  ```
+
+## Candidates
+
+All passwords are `demo1234`. Candidates start on **Jobs for you**.
+
+| Email | Programme | What it shows |
+|---|---|---|
+| `siobhan.o.briain@students.example.edu` | MBA 2027 · Marketing | Strong fit (94) on Assistant Brand Manager; most prep activity; 2 resumes |
+| `yuki.petrov@students.example.edu` | MBA 2027 · Strategy | 2 jobs: Strong fit (92) on Business Analyst (Consulting), whose prep awaits approval; prep used on the other |
+| `elena.kowal@students.example.edu` | MBA 2027 · Operations | Strong fit (89) on Business Operations Analyst; prep opened |
+| `ananya.brennan@students.example.edu` | MBA 2027 · Finance | 2 jobs; Strong fit (77) |
+| `noah.sutherland@students.example.edu` | MBA 2027 · Marketing | Strong fit (94) but prep never opened; appears in **To do** |
+| `tomas.thornton@students.example.edu` | MBA 2027 · Operations | Strong fit (93) but prep never opened; appears in **To do** |
+| `mateo.varga@students.example.edu` | PGDM 2027 · Business Analytics | Possible fit (51); 2 jobs |
+| `leah.kaur@students.example.edu` | PGDM 2027 · Marketing | Weak fit (44); reported a prep video |
+| `priya.tanaka@students.example.edu` | MBA 2027 · Marketing | Weak fit (36); a little prep |
+| `isla.mensah@students.example.edu` | PGDM 2027 · General Management | Weak fit (49); waiting on prep approval |
+| `kofi.brennan@students.example.edu` | PGDM 2027 · Operations | Weak fit (33); prep not opened |
+| `fatima.okoye@students.example.edu` | MBA 2027 · Product Management | No resume yet: shows the upload screen; appears in **To do** |
+
+## Test accounts
+
+These are from earlier live checks and have no programme. Each uses the password `secret-123`.
+
+| Email | State |
+|---|---|
+| `live-asha@students.example.com` | 2 jobs checked |
+| `live-bilal@students.example.com` | 1 job (Not eligible) |
+| `live-chen@students.example.com` | No resume |
+
+## Where to look
+
+| To see | Sign in as | Go to |
+|---|---|---|
+| The to-do list, programme comparison, drill-down | `demo@jdscorer.app` | Analytics → Programmes → click a programme |
+| One job by programme | `demo@jdscorer.app` | Analytics → Jobs → Business Operations Analyst |
+| Approving prep, hide/block, show nothing | `demo@jdscorer.app` | Jobs → Business Analyst (Consulting) → Interview prep |
+| A candidate's match and prep | `siobhan.o.briain@…` | Assistant Brand Manager |
+| Interview practice (gaps first) | `siobhan.o.briain@…` | Assistant Manager - Unit Supply Chain (Diageo, 50) → Practice: 2 of 15 practised, one drafted answer (from demo v3) |
+| The questions candidates practise | `demo@jdscorer.app` | Jobs → Assistant Manager - Unit Supply Chain → Interview prep; Analytics → that job for "Practised 2 of 15" |
+| Checking a job with another resume | `siobhan.o.briain@…` | a job → Use another resume |
+| A first-time candidate | `fatima.okoye@…` | Jobs for you |
+| Sign-up with a programme | (signed out) | http://localhost:5173/signup |
+
+## Rebuild the demo
+
+```bash
+make demo              # the admin account and its jobs (reset=1 rebuilds from scratch)
+make demo-candidates   # the 12 candidates, their programmes, matches and prep activity
+```
+
+- **Order:** run `make demo-candidates` after `make demo`. Run it again once scoring and prep have finished to add the prep activity. It's safe to repeat.
+- **Manual mode:** the LLM runs in manual mode here. JD reads and match checks wait in `backend/var/manual_llm/` until answered. `make start` and the demo app start the automatic answerer (`make answerer`), which answers each one in about 10 s with Claude Code. `make pending` lists any still waiting.
+- **Data changes:** scores and activity above change if the data is rebuilt or used.

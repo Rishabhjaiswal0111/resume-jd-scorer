@@ -66,3 +66,7 @@ export const CLOSED_REASONS: Record<string, { team: string; candidate: string }>
 export function closedText(reason: string | null | undefined, who: 'team' | 'candidate'): string {
   return (reason && CLOSED_REASONS[reason]?.[who]) || 'No longer open'
 }
+
+/** Where an opening's link goes: the company's careers site, or the page to apply on. */
+export const linkLabel = (o: { origin: string }) =>
+  o.origin === 'careers' ? 'Careers page' : 'Apply page'

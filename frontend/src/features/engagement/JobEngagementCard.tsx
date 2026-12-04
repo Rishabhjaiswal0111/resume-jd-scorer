@@ -1,11 +1,12 @@
-import { ChevronRight, Newspaper, PlayCircle } from 'lucide-react'
-import { Link } from 'react-router'
+import { Newspaper, PlayCircle } from 'lucide-react'
+import { useState } from 'react'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stat } from '@/components/ui/stat'
-import { formatDateTime, formatSeconds } from '@/lib/format'
-import type { NavState } from '@/lib/navigation'
+import { formatSeconds } from '@/lib/format'
 
 import { useJobEngagement, type JobEngagement } from './api'
 import { SectionBars } from './SectionBars'
@@ -64,97 +65,54 @@ function TopItems({
   )
 }
 
-/** Job page, Interview prep tab: how the job's candidates used their prep links. */
-export function JobEngagementCard({ jobId, linkState }: { jobId: string; linkState?: NavState }) {
+/** Job page, Interview prep tab: how the job's candidates used their prep, in four
+ * numbers; where the time went and the top items on request. Per candidate: the
+ * Candidates tab ("Prep activity" order) and each candidate's page. */
+export function JobEngagementCard({ jobId }: { jobId: string }) {
   const engagement = useJobEngagement(jobId)
+  const [details, setDetails] = useState(false)
   const data = engagement.data
+  if (engagement.isPending) return <Skeleton className="h-24" />
+  if (engagement.isError)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        Couldn&apos;t load engagement: {engagement.error.message}
+      </p>
+    )
+  if (!data || data.rows.length === 0) return null
+  const more =
+    data.sections.length > 0 || data.top_videos.length > 0 || data.top_articles.length > 0
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Candidate engagement</CardTitle>
-        <CardDescription>
-          Who opened their prep link, how long they spent and what they watched or read. Open a
-          candidate for each visit in detail.
-        </CardDescription>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle>Engagement</CardTitle>
+        {more && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={details}
+            onClick={() => setDetails(!details)}
+          >
+            {details ? 'Less' : 'Details'}
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
-        {engagement.isPending && <Skeleton className="h-24" />}
-        {engagement.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            Couldn&apos;t load engagement: {engagement.error.message}
-          </p>
-        )}
-        {data && data.rows.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No prep links yet. Open a candidate and choose &ldquo;Create prep link&rdquo; to send
-            them this material.
-          </p>
-        )}
-        {data && data.rows.length > 0 && (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="Opened" value={`${data.opened} of ${data.invited}`} />
+          <Stat label="Watched or read" value={data.engaged} />
+          <Stat label="Time" value={formatSeconds(data.active_seconds)} />
+          <Stat label="Candidates" value={data.candidates} />
+        </dl>
+        {details && (
           <>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Links sent" value={`${data.invited} of ${data.candidates}`} />
-              <Stat label="Opened" value={data.opened} />
-              <Stat label="Watched or read" value={data.engaged} />
-              <Stat label="Time on the page" value={formatSeconds(data.active_seconds)} />
-            </dl>
-
-            <section className="space-y-2">
-              <SubHeading>Candidates</SubHeading>
-              <ul className="divide-y rounded-lg border">
-                {data.rows.map((row) => {
-                  const e = row.engagement
-                  return (
-                    <li key={row.job_candidate_id}>
-                      <Link
-                        to={`/jobs/${jobId}/candidates/${row.job_candidate_id}`}
-                        state={linkState}
-                        className="group flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-muted/50"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium group-hover:text-primary">
-                            {row.name}
-                          </span>
-                          {(row.email || row.program) && (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {[row.email, row.program].filter(Boolean).join(' · ')}
-                            </span>
-                          )}
-                          <span className="block text-xs text-muted-foreground">
-                            {e.visits === 0
-                              ? e.invited
-                                ? 'Not opened yet'
-                                : 'Link turned off'
-                              : [
-                                  `${formatSeconds(e.active_seconds)} on the page`,
-                                  `${e.videos_watched} ${e.videos_watched === 1 ? 'video' : 'videos'}`,
-                                  `${e.articles_opened} ${e.articles_opened === 1 ? 'article' : 'articles'}`,
-                                  e.last_active_at
-                                    ? `last active ${formatDateTime(e.last_active_at)}`
-                                    : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                          </span>
-                        </span>
-                        <ChevronRight
-                          className="size-4 shrink-0 text-muted-foreground"
-                          aria-hidden
-                        />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-
             {data.sections.length > 0 && (
               <section className="space-y-3">
                 <SubHeading>Where the time went</SubHeading>
                 <SectionBars sections={data.sections} />
               </section>
             )}
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <TopItems title="Most watched" items={data.top_videos} icon={PlayCircle} />
               <TopItems title="Most read" items={data.top_articles} icon={Newspaper} />
             </div>

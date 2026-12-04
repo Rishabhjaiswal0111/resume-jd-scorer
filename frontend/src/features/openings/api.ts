@@ -28,6 +28,8 @@ export type OpeningFilters = {
   company: string
   city: string
   seniority: string
+  /** Which list: '' = company openings (careers sites + added by hand), 'global'. */
+  origin: string
   mba: boolean
   published: boolean
   page: number
@@ -41,6 +43,7 @@ export const EMPTY_FILTERS: OpeningFilters = {
   company: '',
   city: '',
   seniority: '',
+  origin: '',
   mba: false,
   published: false,
   page: 0,
@@ -48,7 +51,16 @@ export const EMPTY_FILTERS: OpeningFilters = {
 
 export function filtersToParams(f: OpeningFilters): URLSearchParams {
   const params = new URLSearchParams()
-  for (const key of ['q', 'track', 'family', 'sector', 'company', 'city', 'seniority'] as const) {
+  for (const key of [
+    'q',
+    'track',
+    'family',
+    'sector',
+    'company',
+    'city',
+    'seniority',
+    'origin',
+  ] as const) {
     const value = f[key].trim()
     if (value) params.set(key, value)
   }
@@ -68,16 +80,27 @@ export function paramsToFilters(params: URLSearchParams): OpeningFilters {
     company: params.get('company') ?? '',
     city: params.get('city') ?? '',
     seniority: params.get('seniority') ?? '',
+    origin: params.get('origin') ?? '',
     mba: params.get('mba') === 'true',
     published: params.get('published') === 'true',
     page: Number.isInteger(page) && page > 0 ? page : 0,
   }
 }
 
+/** The Openings page's three tabs. */
+export type OpeningsView = 'companies' | 'global' | 'published'
+
+export function viewOf(f: OpeningFilters): OpeningsView {
+  if (f.published) return 'published'
+  return f.origin === 'global' ? 'global' : 'companies'
+}
+
 export const isSyncing = (sync: SyncStatus | null | undefined) => sync?.status === 'running'
 
 export function useOpenings(filters: OpeningFilters) {
   const params = filtersToParams({ ...filters, page: 0 })
+  // The Published tab shows both kinds; the other two tabs one each.
+  if (!filters.published) params.set('origin', filters.origin === 'global' ? 'global' : 'companies')
   params.set('limit', String(PAGE_SIZE))
   params.set('offset', String(filters.page * PAGE_SIZE))
   const query = params.toString()
@@ -116,12 +139,13 @@ export function useStartSync() {
   })
 }
 
-/** Publish / unpublish: the row flips at once and the counts catch up after. */
+/** Publish / archive: the row flips at once and the counts catch up after. Publishing
+ * also adds it to Jobs (its JD read, prep gathered), so the jobs list refreshes too. */
 export function usePublish() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (v: { openingId: string; publish: boolean }) =>
-      apiFetch<null>(`/openings/${v.openingId}/publish`, {
+      apiFetch<{ job_id: string } | null>(`/openings/${v.openingId}/publish`, {
         method: v.publish ? 'PUT' : 'DELETE',
       }),
     onMutate: async (v) => {
@@ -143,7 +167,11 @@ export function usePublish() {
       )
     },
     // Refused (e.g. closed meanwhile) or not: the server's state replaces the guess.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.openings }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.openings }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
+      ]),
   })
 }
 
@@ -168,18 +196,6 @@ export function useRenameBoard() {
         body: JSON.stringify({ title }),
       }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.openings }),
-  })
-}
-
-export function useAddAsJob() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (openingId: string) =>
-      apiFetch<{ job_id: string }>(`/openings/${openingId}/job`, { method: 'POST' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.openings })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
-    },
   })
 }
 

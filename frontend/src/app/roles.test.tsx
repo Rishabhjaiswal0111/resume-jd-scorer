@@ -120,6 +120,7 @@ describe('each account stays in its own area', () => {
       '/me/resumes': { body: [] },
       '/me/profile': PROFILE,
       '/me/jobs': { body: { jobs: [], has_resume: false } },
+      '/programs': { body: [{ id: 'p1', name: 'MBA 2027 · Marketing' }] },
     })
     const memory = renderAt('/login')
     fireEvent.click(await screen.findByRole('link', { name: 'Create a candidate account' }))
@@ -128,9 +129,8 @@ describe('each account stays in its own area', () => {
     })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'asha@x.io' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-123' } })
-    fireEvent.change(screen.getByLabelText(/Degree \/ programme/), {
-      target: { value: 'MBA 2027 · Marketing' },
-    })
+    // From the team's list (required while it has any).
+    fireEvent.change(await screen.findByLabelText('Programme'), { target: { value: 'p1' } })
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }))
     await waitFor(() => expect(memory.state.location.pathname).toBe('/my/jobs'))
     const call = fetch.mock.calls.find(([u]) => String(u).endsWith('/auth/signup'))!
@@ -138,7 +138,7 @@ describe('each account stays in its own area', () => {
       name: 'Asha Kumar',
       email: 'asha@x.io',
       password: 'secret-123',
-      program: 'MBA 2027 · Marketing',
+      program_id: 'p1',
     })
   })
 })
@@ -155,6 +155,7 @@ describe('admin-only openings gathering', () => {
         companies: [],
         cities: [],
         seniorities: [],
+        origins: [],
         mba: 0,
       },
       max_age_days: 7,
@@ -166,11 +167,11 @@ describe('admin-only openings gathering', () => {
   it.each([
     ['admin', true],
     ['recruiter', false],
-  ])('%s sees Refresh: %s', async (role, shown) => {
+  ])('%s sees Sync latest data: %s', async (role, shown) => {
     stubApi({ '/auth/me': user(role), '/health': HEALTH, '/openings': openings })
     renderAt('/openings')
-    expect(await screen.findByText('No openings gathered yet.')).toBeInTheDocument()
-    expect(Boolean(screen.queryByRole('button', { name: 'Refresh' }))).toBe(shown)
+    expect(await screen.findByTitle('No openings gathered yet')).toBeInTheDocument()
+    expect(Boolean(screen.queryByRole('button', { name: 'Sync latest data' }))).toBe(shown)
   })
 })
 
@@ -195,8 +196,12 @@ describe('candidate jobs', () => {
     const link = await screen.findByRole('link', { name: 'Management Trainee' })
     expect(link).toHaveAttribute('href', '/my/jobs/o1')
     expect(screen.getByText('Possible fit')).toBeInTheDocument()
-    expect(screen.getByText('Not checked')).toBeInTheDocument()
+    expect(screen.getByText('Check my match')).toBeInTheDocument()
+    // One line: the default resume and programme; the rest behind Manage.
     expect(await screen.findByText('asha.pdf')).toBeInTheDocument()
+    expect(screen.getByText(/· MBA 2027 · Marketing/)).toBeInTheDocument()
+    expect(screen.queryByText('Default')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
     expect(screen.getByText('Default')).toBeInTheDocument()
     expect(screen.getByText(/asha@x.io · MBA 2027 · Marketing/)).toBeInTheDocument()
   })
@@ -252,13 +257,16 @@ describe('candidate jobs', () => {
     expect(screen.getByText('Check your match first')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: /Your match/ }))
     // A resume just for this job (the default is picked unless changed).
-    const picker = await screen.findByLabelText('Resume for this job')
+    const picker = await screen.findByLabelText('Resume')
     expect(picker).toHaveValue('r1')
     fireEvent.change(picker, { target: { value: 'r2' } })
     fireEvent.click(screen.getByRole('button', { name: /Check my match/ }))
     expect(await screen.findByText('Strong sales internships.')).toBeInTheDocument()
     expect(screen.getByText('Two sales internships')).toBeInTheDocument()
     expect(screen.getByText('No FMCG experience')).toBeInTheDocument()
+    // Every requirement: one click away.
+    expect(screen.queryByText(/You meet this · PGDM 2027/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Requirements: 1 of 2 met/ }))
     expect(screen.getByText(/You meet this · PGDM 2027/)).toBeInTheDocument()
     expect(screen.getByText('Not clear')).toBeInTheDocument()
     expect(
@@ -269,7 +277,7 @@ describe('candidate jobs', () => {
     ).toBe(true)
     // The team switched prep off: nothing shown, and nothing tracked.
     fireEvent.click(screen.getByRole('tab', { name: /Interview prep/ }))
-    expect(await screen.findByText('No prep material for this job')).toBeInTheDocument()
+    expect(await screen.findByText('No prep for this job yet')).toBeInTheDocument()
     expect(fetch.mock.calls.some(([u]) => String(u).includes('/prep/events'))).toBe(false)
   })
 })
@@ -281,32 +289,38 @@ describe('team analytics', () => {
       strong_fits: 1, avg_score: '71', prep_opened: 2, engaged: 1, active_7d: 2,
     },
     actions: [
-      { kind: 'approve_prep', tone: 'urgent', title: 'Approve interview prep for Brand Manager',
+      { kind: 'approve_prep', tone: 'urgent', title: 'Approve prep',
         detail: "2 candidates can't see any prep until it's approved.", count: 2, job_id: 'j1',
         job_title: 'Brand Manager', mine: true, owner: 'Rita', people: ['Asha Kumar', 'Leah Kaur'] },
-      { kind: 'nudge_prep', tone: 'attention', title: "1 good match hasn't opened prep for Analyst",
+      { kind: 'nudge_prep', tone: 'attention', title: "1 good match hasn't opened prep",
         detail: 'Worth a reminder.', count: 1, job_id: 'j2', job_title: 'Analyst', mine: false,
         owner: 'Ada', people: ['Noah Sutherland'] },
     ],
     jobs: [],
     candidates: [
-      { user_id: 'u1', name: 'Asha Kumar', email: 'asha@x.io', program: 'MBA 2027 · Marketing',
-        signed_up_at: MATCH.checked_at, resumes: 1, applications: 1, scored: 1, best_score: '62',
+      { user_id: 'u1', name: 'Asha Kumar', email: 'asha@x.io', program_id: 'p1',
+        program: 'MBA 2027 · Marketing', signed_up_at: MATCH.checked_at, resumes: 1, applications: 1, scored: 1, best_score: '62',
         best_verdict: 'Possible fit', best_job: 'Brand Manager', visits: 2, active_seconds: 300,
         videos: 2, articles: 1, last_active_at: MATCH.checked_at },
-      { user_id: 'u2', name: 'Noah Sutherland', email: 'noah@x.io', program: 'MBA 2027 · Finance',
-        signed_up_at: MATCH.checked_at, resumes: 1, applications: 1, scored: 1, best_score: '94',
+      { user_id: 'u2', name: 'Noah Sutherland', email: 'noah@x.io', program_id: 'p2',
+        program: 'MBA 2027 · Finance', signed_up_at: MATCH.checked_at, resumes: 1, applications: 1, scored: 1, best_score: '94',
         best_verdict: 'Strong fit', best_job: 'Analyst', visits: 0, active_seconds: 0, videos: 0,
         articles: 0, last_active_at: null },
     ],
-    programs: ['MBA 2027 · Finance', 'MBA 2027 · Marketing'],
+    programs: [
+      { program_id: 'p2', name: 'MBA 2027 · Finance', students: 1, applications: 1, scored: 1,
+        avg_score: '94', good_fits: 1, opened: 0, engaged: 0, active_seconds: 0 },
+      { program_id: 'p1', name: 'MBA 2027 · Marketing', students: 1, applications: 1, scored: 1,
+        avg_score: '62', good_fits: 1, opened: 1, engaged: 1, active_seconds: 300 },
+    ],
   } // prettier-ignore
 
   it('puts actions first, links the owner to act, and filters candidates', async () => {
     stubApi({ '/auth/me': user('recruiter'), '/health': HEALTH, '/analytics': { body: ANALYTICS } })
     renderAt('/analytics')
-    expect(await screen.findByText('Approve interview prep for Brand Manager')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Review & approve/ })).toHaveAttribute(
+    expect(await screen.findByText('Approve prep')).toBeInTheDocument()
+    expect(screen.getByText('· Brand Manager')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Approve/ })).toHaveAttribute(
       'href',
       '/jobs/j1?tab=prep',
     )
@@ -317,9 +331,7 @@ describe('team analytics', () => {
     const links = screen.getAllByRole('link', { name: /@x.io/ })
     expect(links[0]).toHaveTextContent('Noah Sutherland')
     expect(links[0]).toHaveAttribute('href', '/analytics/candidates/u2')
-    fireEvent.change(screen.getByLabelText('Programme'), {
-      target: { value: 'MBA 2027 · Marketing' },
-    })
+    fireEvent.change(screen.getByLabelText('Programme'), { target: { value: 'p1' } })
     expect(screen.getAllByRole('link', { name: /@x.io/ })).toHaveLength(1)
     expect(
       screen.getByText(/5m · 2 videos · 1 article|5 min · 2 videos · 1 article/),
@@ -352,9 +364,96 @@ describe('team analytics', () => {
     expect(screen.getByText(/asha@x.io · MBA 2027 · Marketing/)).toBeInTheDocument()
     expect(screen.getByText('Brand intern with FMCG capstone.')).toBeInTheDocument()
     expect(screen.getByText('Prep shared')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Scorecard & activity/ })).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: /^Open$/ })[0]).toHaveAttribute(
       'href',
       '/jobs/j1/candidates/jc1',
+    )
+  })
+
+  it('compares programmes and opens one programme’s students', async () => {
+    stubApi({ '/auth/me': user('recruiter'), '/health': HEALTH, '/analytics': { body: ANALYTICS } })
+    const memory = renderAt('/analytics')
+    fireEvent.click(await screen.findByRole('tab', { name: /Programmes/ }))
+    const marketing = screen.getByRole('button', { name: /MBA 2027 · Marketing/ })
+    expect(marketing).toHaveTextContent('Prep: 1 of 1 opened')
+    fireEvent.click(marketing)
+    // Drill down: the candidates of that programme (kept in the URL).
+    await waitFor(() => expect(memory.state.location.search).toBe('?program=p1'))
+    expect(screen.getAllByRole('link', { name: /@x.io/ })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Asha Kumar/ })).toBeInTheDocument()
+  })
+
+  it('shows one job by programme, and a programme narrows its applicants', async () => {
+    const applicant = (id: string, name: string, program: string | null, score: string,
+      visits: number) => ({
+      job_candidate_id: `jc-${id}`, user_id: id, name, email: `${id}@x.io`,
+      program_id: program, program: program ? `MBA 2027 · ${program}` : null, status: 'scored',
+      score, verdict: 'Possible fit',
+      engagement: { invited: true, opened_at: visits ? MATCH.checked_at : null,
+        last_active_at: visits ? MATCH.checked_at : null, visits, active_seconds: visits * 60,
+        videos_watched: visits, video_seconds: 0, articles_opened: 0 },
+    }) // prettier-ignore
+    const row = (id: string | null, name: string, applications: number, opened: number) => ({
+      program_id: id, name, students: applications, applications, scored: applications,
+      avg_score: '60', good_fits: applications, opened, engaged: opened, active_seconds: 60 * opened,
+    }) // prettier-ignore
+    stubApi({
+      '/auth/me': user('recruiter'),
+      '/health': HEALTH,
+      '/analytics/jobs/j1': {
+        body: {
+          job: { job_id: 'j1', title: 'Brand Manager', company: 'Ironleaf', owner: 'Rita',
+            mine: true, candidates: 3, applied: 3, scored: 3, avg_score: '60', best_score: '70',
+            good_fits: 3, prep_state: 'shared', opened: 2, engaged: 2, open_reports: 0 },
+          programs: [row('Marketing', 'MBA 2027 · Marketing', 2, 2),
+            row(null, 'No programme', 1, 0)],
+          applicants: [applicant('u1', 'Asha Kumar', 'Marketing', '70', 2),
+            applicant('u2', 'Leah Kaur', 'Marketing', '60', 1),
+            applicant('u3', 'Chen Test', null, '50', 0)],
+        },
+      },
+    }) // prettier-ignore
+    renderAt('/analytics/jobs/j1')
+    expect(await screen.findByRole('heading', { name: 'Brand Manager' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Open job/ })).toHaveAttribute('href', '/jobs/j1')
+    expect(screen.getByText('2 of 3')).toBeInTheDocument() // opened prep, students only
+    expect(screen.getAllByRole('link', { name: /@x.io/ })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /No programme/ }))
+    const left = screen.getAllByRole('link', { name: /@x.io/ })
+    expect(left).toHaveLength(1)
+    expect(left[0]).toHaveTextContent('Chen Test')
+    expect(left[0]).toHaveTextContent('Prep not opened')
+    fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }))
+    expect(screen.getAllByRole('link', { name: /@x.io/ })).toHaveLength(3)
+  })
+
+  it('keeps the programme list: add one; one with students can’t be removed', async () => {
+    const fetch = stubApi({
+      '/auth/me': user('recruiter'),
+      '/health': HEALTH,
+      '/analytics': { body: ANALYTICS },
+      '/programs': {
+        body: [
+          { id: 'p1', name: 'MBA 2027 · Marketing' },
+          { id: 'p3', name: 'PGDM 2027' },
+        ],
+      },
+      'POST /programs': { status: 201, body: { id: 'p4', name: 'MBA 2027 · HR' } },
+    })
+    renderAt('/programs')
+    expect(await screen.findByText('MBA 2027 · Marketing')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove MBA 2027 · Marketing' })).toBeDisabled(),
+    )
+    expect(screen.getByRole('button', { name: 'Remove PGDM 2027' })).toBeEnabled()
+    fireEvent.change(screen.getByLabelText('New programme'), { target: { value: 'MBA 2027 · HR' } })
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }))
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(
+          ([u, i]) => String(u).endsWith('/programs') && (i as RequestInit)?.method === 'POST',
+        ),
+      ).toBe(true),
     )
   })
 

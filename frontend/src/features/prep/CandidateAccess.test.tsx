@@ -31,8 +31,8 @@ describe('CandidateAccess', () => {
       )
     vi.stubGlobal('fetch', fetch)
     withQuery(<CandidateAccess jobId="j1" pack={packWith({ candidates_see: 'nothing' })} />)
-    expect(screen.getByText(/Candidates see nothing yet/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Approve for candidates' }))
+    expect(screen.getByText(/Not shared yet/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(fetch.mock.calls[0]![0]).toBe('/api/v1/jobs/j1/prep/approve')
   })
@@ -44,7 +44,7 @@ describe('CandidateAccess', () => {
         pack={packWith({ candidates_see: 'approved_older', approved_at: '2026-11-20T10:00:00Z' })}
       />,
     )
-    expect(screen.getByText(/still see the version you approved/)).toBeInTheDocument()
+    expect(screen.getByText(/Approve to share the newer one/)).toBeInTheDocument()
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <CandidateAccess
@@ -53,8 +53,8 @@ describe('CandidateAccess', () => {
         />
       </QueryClientProvider>,
     )
-    expect(screen.getByText(/newest material as soon as/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Approve for candidates' })).toBeNull()
+    expect(screen.getByText(/New material shows straight away/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
   it('lists candidate reports with their reasons, and hidden items', () => {
@@ -81,10 +81,10 @@ describe('CandidateAccess', () => {
         )}
       />,
     )
-    const reports = screen.getByText('Reported by candidates').closest('section')!
-    expect(within(reports).getByText(/2 candidates: inappropriate, misleading/)).toBeTruthy()
+    const reports = screen.getByText('Reported').closest('section')!
+    expect(within(reports).getByText(/inappropriate, misleading · 2 candidates/)).toBeTruthy()
     expect(within(reports).getByRole('button', { name: 'Hide' })).toBeTruthy()
-    expect(screen.getByText('Hidden from candidates (1)')).toBeInTheDocument()
+    expect(screen.getByText('Hidden (1)')).toBeInTheDocument()
   })
 })
 
@@ -139,7 +139,7 @@ describe('what candidates see: sections, show nothing, block', () => {
         <CandidateAccess jobId="j1" pack={packWith({}, { shown: false })} />
       </QueryClientProvider>,
     )
-    expect(screen.getByText('Candidates see no prep material for this job.')).toBeInTheDocument()
+    expect(screen.getByText('Candidates see nothing for this job.')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
@@ -166,7 +166,7 @@ describe('what candidates see: sections, show nothing, block', () => {
       },
     ])
     withQuery(<CandidateAccess jobId="j1" pack={packWith({}, { blocked: [item] })} />)
-    const summary = screen.getByText(/Blocked for every job \(1 in this pack\)/)
+    const summary = screen.getByText(/Blocked on every job \(1 here\)/)
     const details = summary.closest('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))

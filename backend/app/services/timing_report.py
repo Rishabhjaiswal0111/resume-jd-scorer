@@ -10,9 +10,11 @@ for any period without re-running anything:
 - search: search_events
 - interview-prep packs: prep_fetches (duration, per-source timings, YouTube quota, notes),
   company_profiles (Wikidata / Wikipedia lookups: found / not_found / failed)
+- interview practice: practice_sets (one question set per JD: generation time, queue wait,
+  questions dropped by the checks, outcome)
 - job openings: opening_syncs (whole runs), opening_fetches (per careers-site source:
   list + description time, requests, failures), openings.description_fetch_ms (read when
-  someone opened an opening)
+  someone opened an opening), jsearch_calls (Global search: each call and its credits)
 """
 
 # The f-strings below only splice fixed column names and step keys from this module; the
@@ -234,6 +236,34 @@ async def build(session: AsyncSession, days: int) -> list[Section]:
     )
     s.append(
         Section(
+            "Interview practice",
+            "practice_sets: one question set per JD; queue wait = started - queued",
+            ["what", "n", "p50", "p95", "max"],
+            await _rows(
+                session,
+                f"""SELECT 'generate ms', {stat(v="duration_ms")}
+                    FROM practice_sets WHERE duration_ms IS NOT NULL AND {_since()}
+                UNION ALL
+                SELECT 'queue wait ms',
+                    {stat(v=_MS.format(end="started_at", start="queued_at"))}
+                    FROM practice_sets WHERE started_at IS NOT NULL AND {_since()}
+                UNION ALL
+                SELECT 'questions per set', {stat(v="jsonb_array_length(questions)")}
+                    FROM practice_sets WHERE status = 'ready' AND {_since()}
+                UNION ALL
+                SELECT 'dropped per set', {stat(v="dropped")}
+                    FROM practice_sets WHERE dropped IS NOT NULL AND {_since()}
+                UNION ALL
+                SELECT 'sets ' || status || coalesce(' ' || error_code, ''),
+                    count(*), NULL, NULL, NULL
+                    FROM practice_sets WHERE {_since()} GROUP BY status, error_code
+                """,
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
             "Interview-prep outcomes",
             "fetches by status; YouTube searches (own bucket, ~100/day, Pacific days) and units "
             "per day; results; why things were missing; items the content rules dropped",
@@ -331,6 +361,26 @@ async def build(session: AsyncSession, days: int) -> list[Section]:
                 FROM openings
                 WHERE description_fetch_ms IS NOT NULL AND {_since("description_fetched_at")}
                 GROUP BY source ORDER BY source""",
+                days,
+            ),
+        )
+    )
+    s.append(
+        Section(
+            "Global search calls (JSearch)",
+            "jsearch_calls: each real call (cached pages make none); credits this calendar "
+            "month are the budget (JSEARCH_MONTHLY_CREDITS)",
+            ["status", "trigger", "n", "credits", "jobs", "p50 ms", "max ms", "credits this month"],
+            await _rows(
+                session,
+                f"""SELECT status, trigger, count(*), sum(credits), sum(jobs),
+                    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms)),
+                    max(duration_ms),
+                    (SELECT coalesce(sum(credits), 0) FROM jsearch_calls
+                     WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC')
+                                         AT TIME ZONE 'UTC')
+                FROM jsearch_calls WHERE {_since()}
+                GROUP BY status, trigger ORDER BY status, trigger""",
                 days,
             ),
         )

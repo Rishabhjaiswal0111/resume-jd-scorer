@@ -22,6 +22,7 @@ TRIGGERS = (
     "request",  # a signed-in user's request, no narrower reason
     "jd_parse",  # reading a JD (LLM)
     "scoring",  # scoring a resume (LLM)
+    "practice",  # writing a job's practice questions (LLM)
     "jd_ready",  # a JD was read: its first prep pack
     "company_changed",  # the recruiter changed the company: a new pack
     "refresh",  # the recruiter's Refresh on a prep pack

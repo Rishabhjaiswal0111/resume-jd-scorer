@@ -35,7 +35,7 @@ export const BLANK_COMPANY: CompanyFields = {
 const POLL_MS = 4000
 const BASE = '/openings/companies'
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -103,7 +103,7 @@ export function useCheckNow(key: string) {
   })
 }
 
-/** Plain words for a careers site's error code. */
+/** Plain words for an error code from a careers site or Global search (FetchSummary). */
 export function errorText(code: string | null | undefined): string {
   switch (code) {
     case null:
@@ -123,6 +123,13 @@ export function errorText(code: string | null | undefined): string {
       return 'The site has no India location filter, so its openings can’t be narrowed to India.'
     case 'internal':
       return 'Something went wrong on our side reading this site.'
+    case 'no_api_key':
+      return 'Global search has no API key set (JSEARCH_API_KEY), so nothing was searched.'
+    case 'over_budget':
+      return 'No Global search credits left this month, so nothing was searched.'
+    case 'http_401':
+    case 'http_403':
+      return 'Global search refused the API key.'
     default:
       return code.startsWith('http_') ? `The site answered with error ${code.slice(5)}.` : code
   }
@@ -141,7 +148,7 @@ export const SOURCE_LABELS: Record<string, string> = {
 
 export const TRIGGER_LABELS: Record<string, string> = {
   auto: 'Scheduled',
-  api: 'Refresh',
+  api: 'Sync latest data',
   cli: 'Command line',
-  check: 'Check now',
+  check: 'Check now', // a person ran one company (or Global search) now
 }

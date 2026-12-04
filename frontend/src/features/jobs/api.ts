@@ -23,10 +23,11 @@ export const isJobBusy = (job: Pick<JobSummary, 'status'>) =>
 export const isCandidateBusy = (c: Pick<JobCandidateItem, 'status'>) =>
   c.status === 'queued' || c.status === 'scoring'
 
-export function useJobs() {
+/** Published jobs (what candidates see), or with `archived` the archived ones. */
+export function useJobs(archived = false) {
   return useQuery({
-    queryKey: queryKeys.jobs,
-    queryFn: () => apiFetch<JobSummary[]>('/jobs'),
+    queryKey: archived ? queryKeys.archivedJobs : queryKeys.jobs,
+    queryFn: () => apiFetch<JobSummary[]>(archived ? '/jobs?archived=true' : '/jobs'),
     refetchInterval: (query) =>
       query.state.data?.some((j) => isJobBusy(j) || j.counts.in_progress > 0) ? POLL_MS : false,
   })
@@ -75,22 +76,6 @@ export function usePrefetchJobCandidate() {
   const queryClient = useQueryClient()
   return (jobId: string, jobCandidateId: string) =>
     queryClient.prefetchQuery({ ...jobCandidateQuery(jobId, jobCandidateId), staleTime: 30_000 })
-}
-
-export function useCreateJob() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (jd: File | string) => {
-      const body = new FormData()
-      if (typeof jd === 'string') body.append('jd_text', jd)
-      else body.append('jd', jd)
-      return apiFetch<JobDetail>('/jobs', { method: 'POST', body })
-    },
-    onSuccess: (job) => {
-      queryClient.setQueryData(queryKeys.job(job.id), job)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs, exact: true })
-    },
-  })
 }
 
 /** After anything that changes a job's candidates: refresh the job, its list and the cards. */

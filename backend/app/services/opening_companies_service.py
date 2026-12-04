@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import func, select, true
+from sqlalchemy import func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.call_context import calls_for
@@ -39,6 +39,8 @@ log = get_logger(__name__)
 
 HISTORY = 20
 _IDENTIFIERS = ("board", "tenant", "pod", "site", "host")
+# Global search's settings (global_search_service): passed through validate() as given.
+_JSEARCH = ("queries", "pages_per_query", "every_hours")
 
 
 class CompanyKeyTakenError(AppError):
@@ -49,7 +51,7 @@ class CompanyKeyTakenError(AppError):
 # ---------------------------------------------------------------- shaping
 
 
-def _summary(f: OpeningFetch, trigger: str) -> FetchSummary:
+def summary(f: OpeningFetch, trigger: str) -> FetchSummary:
     notes = f.notes or {}
     return FetchSummary(
         at=f.created_at,
@@ -65,11 +67,14 @@ def _summary(f: OpeningFetch, trigger: str) -> FetchSummary:
         details_ms=notes.get("details_ms"),
         error_code=f.error_code,
         error_message=f.error_message,
+        credits=notes.get("credits"),
+        cached_pages=notes.get("cached_pages"),
     )
 
 
-def _trigger(sync: OpeningSync) -> str:
-    return "check" if sync.company_key else sync.trigger
+def trigger_label(sync: OpeningSync) -> str:
+    """A one-company run started by a person is a "check"; the schedule's is "auto"."""
+    return "check" if sync.company_key and sync.trigger != "auto" else sync.trigger
 
 
 def _fields(row: OpeningCompany) -> CompanyFields:
@@ -99,7 +104,7 @@ def _careers_url(row: OpeningCompany, company: Company | None) -> str:
     return careers.careers_page(company) if company else ""
 
 
-async def _user_names(session: AsyncSession, ids: set[Any]) -> dict[Any, str]:
+async def user_names(session: AsyncSession, ids: set[Any]) -> dict[Any, str]:
     ids = {i for i in ids if i}
     if not ids:
         return {}
@@ -107,17 +112,26 @@ async def _user_names(session: AsyncSession, ids: set[Any]) -> dict[Any, str]:
     return dict(rows.all())
 
 
-async def _open_counts(session: AsyncSession, settings: Settings) -> dict[str, int]:
-    since = datetime.now(UTC) - timedelta(days=settings.openings_max_age_days)
+async def open_counts(session: AsyncSession, settings: Settings) -> dict[str, int]:
+    # The same "open" as the Openings list: still on the site and before its closing
+    # date (a passed closing date closes it without a write), so the two counts agree.
+    now = datetime.now(UTC)
+    since = now - timedelta(days=settings.openings_max_age_days)
+    # A Global search job counts for the feed that found it.
+    key = func.coalesce(Opening.feed_key, Opening.company_key)
     rows = await session.execute(
-        select(Opening.company_key, func.count())
-        .where(Opening.closed_at.is_(None), Opening.posted_at >= since)
-        .group_by(Opening.company_key)
+        select(key, func.count())
+        .where(
+            Opening.closed_at.is_(None),
+            or_(Opening.closes_at.is_(None), Opening.closes_at >= now),
+            Opening.posted_at >= since,
+        )
+        .group_by(key)
     )
     return {k: int(n) for k, n in rows.all()}
 
 
-async def _recent_fetches(
+async def recent_fetches(
     session: AsyncSession, key: str | None, per_company: int
 ) -> dict[str, list[tuple[OpeningFetch, OpeningSync]]]:
     """Each company's newest reads (with the sync they belong to), newest first."""
@@ -165,7 +179,7 @@ def _row(
         "enabled": row.enabled,
         "careers_url": _careers_url(row, company),
         "open_openings": open_count,
-        "last": _summary(last[0], _trigger(last[1])) if last else None,
+        "last": summary(last[0], trigger_label(last[1])) if last else None,
         "avg_duration_ms": _avg_ok(reads),
         "valid": company is not None,
         "updated_at": row.updated_at,
@@ -176,10 +190,15 @@ def _row(
 # ---------------------------------------------------------------- reading
 
 
+def is_feed(row: OpeningCompany) -> bool:
+    """Global search has its own page (global_search_service), not a place in this list."""
+    return row.source == openings_service.JSEARCH
+
+
 async def list_companies(session: AsyncSession, settings: Settings, user: User) -> CompanyList:
-    rows = await companies_repo.rows(session, settings)
-    reads = await _recent_fetches(session, None, 5)
-    counts = await _open_counts(session, settings)
+    rows = [r for r in await companies_repo.rows(session, settings) if not is_feed(r)]
+    reads = await recent_fetches(session, None, 5)
+    counts = await open_counts(session, settings)
     syncs = list(
         (
             await session.execute(
@@ -187,7 +206,7 @@ async def list_companies(session: AsyncSession, settings: Settings, user: User) 
             )
         ).scalars()
     )
-    names = await _user_names(session, {r.updated_by for r in rows} | {s.started_by for s in syncs})
+    names = await user_names(session, {r.updated_by for r in rows} | {s.started_by for s in syncs})
     company_names = {r.key: r.name for r in rows}
     return CompanyList(
         companies=[
@@ -198,7 +217,7 @@ async def list_companies(session: AsyncSession, settings: Settings, user: User) 
             SyncRun(
                 id=s.id,
                 status=s.status,
-                trigger=_trigger(s),
+                trigger=trigger_label(s),
                 company=company_names.get(s.company_key, s.company_key) if s.company_key else None,
                 started_at=s.started_at,
                 duration_ms=s.duration_ms,
@@ -214,7 +233,7 @@ async def list_companies(session: AsyncSession, settings: Settings, user: User) 
         ],
         running=any(s.status == "running" for s in syncs),
         can_edit=user.role == "admin",
-        sources=list(SOURCES),
+        sources=[s for s in SOURCES if s != openings_service.JSEARCH],
         sectors=sorted({r.sector for r in rows}),
         max_age_days=settings.openings_max_age_days,
     )
@@ -223,7 +242,7 @@ async def list_companies(session: AsyncSession, settings: Settings, user: User) 
 async def _get_row(session: AsyncSession, settings: Settings, key: str) -> OpeningCompany:
     await companies_repo.ensure_seeded(session, settings)
     row = await companies_repo.get_row(session, key)
-    if row is None:
+    if row is None or is_feed(row):
         raise NotFoundError("Company not found")
     return row
 
@@ -232,13 +251,13 @@ async def company_detail(
     session: AsyncSession, settings: Settings, user: User, key: str
 ) -> CompanyDetail:
     row = await _get_row(session, settings, key)
-    reads = (await _recent_fetches(session, key, HISTORY)).get(key, [])
-    counts = await _open_counts(session, settings)
-    names = await _user_names(session, {row.updated_by})
+    reads = (await recent_fetches(session, key, HISTORY)).get(key, [])
+    counts = await open_counts(session, settings)
+    names = await user_names(session, {row.updated_by})
     return CompanyDetail(
         **_row(row, reads, counts.get(key, 0), names),
         fields=_fields(row),
-        history=[_summary(f, _trigger(s)) for f, s in reads],
+        history=[summary(f, trigger_label(s)) for f, s in reads],
         notes=row.notes,
         created_at=row.created_at,
         can_edit=user.role == "admin",
@@ -278,7 +297,15 @@ def _clean(fields: CompanyFields) -> dict[str, Any]:
     return data
 
 
-def _validate(key: str, data: dict[str, Any]) -> Company:
+def validate(key: str, data: dict[str, Any], *, feed: bool = False) -> Company:
+    """The connectors' Company from cleaned form data, or 422 naming each problem.
+    `feed`: a Global search feed (only global_search_service makes one)."""
+    if (data["source"] == openings_service.JSEARCH) != feed:
+        raise ValidationFailedError(
+            "Global search is set up on its own page, not as a company"
+            if not feed
+            else "Not a Global search"
+        )
     try:
         return Company(
             key=key,
@@ -288,7 +315,14 @@ def _validate(key: str, data: dict[str, Any]) -> Company:
             enabled=data["enabled"],
             **{
                 k: data[k]
-                for k in (*_IDENTIFIERS, "keywords", "max_openings", "max_pages", "assume_region")
+                for k in (
+                    *_IDENTIFIERS,
+                    "keywords",
+                    "max_openings",
+                    "max_pages",
+                    "assume_region",
+                    *_JSEARCH,
+                )
                 if data.get(k) not in (None, False)
             },
         )
@@ -305,7 +339,7 @@ async def create(
     await companies_repo.ensure_seeded(session, settings)
     data = _clean(body)
     key = slug(body.key or body.name)
-    company = _validate(key, data)
+    company = validate(key, data)
     if await companies_repo.get_row(session, key) is not None:
         raise CompanyKeyTakenError(f"A company with the key “{key}” exists already")
     session.add(
@@ -332,7 +366,7 @@ async def update(
 ) -> CompanyDetail:
     row = await _get_row(session, settings, key)
     data = _clean(body)
-    company = _validate(key, data)
+    company = validate(key, data)
     row.name, row.sector, row.source = company.name, company.sector, company.source
     row.settings = careers.company_settings(company)
     row.enabled = company.enabled
@@ -368,7 +402,7 @@ async def detect(session: AsyncSession, settings: Settings, url: str) -> DetectR
 async def try_settings(settings: Settings, body: CompanyFields) -> TestResult:
     """Read the careers site with these settings now, without saving anything: how many
     recent openings in the region, how long it took, and a few of them to eyeball."""
-    company = _validate("test", _clean(body))
+    company = validate("test", _clean(body))
     region = openings_service.load_config(settings).companies.region
     now = datetime.now(UTC)
     window = sources.Window(
@@ -411,7 +445,13 @@ async def try_settings(settings: Settings, body: CompanyFields) -> TestResult:
 
 async def check_now(session: AsyncSession, settings: Settings, user: User, key: str) -> None:
     """Read just this company now, in the background, like a sync would."""
-    row = await _get_row(session, settings, key)
+    await start_check(session, settings, user, await _get_row(session, settings, key))
+
+
+async def start_check(
+    session: AsyncSession, settings: Settings, user: User, row: OpeningCompany
+) -> None:
+    key = row.key
     if companies_repo.to_company(row) is None:
         raise ValidationFailedError(
             "This company's settings don't pass the checks; edit them first"

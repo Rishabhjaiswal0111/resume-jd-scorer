@@ -17,16 +17,10 @@ export function NewCompanyPage() {
   return (
     <div className="space-y-6">
       <BackLink fallback={{ to: '/openings/companies', label: 'Companies' }} />
-      <PageHeader
-        title="Add a company"
-        description="Paste its careers page, check the details, Test that openings come back, then save. It is read in the next sync, or now with Check now."
-      />
+      <PageHeader title="Add a company" description="Paste its careers page, test it, then save." />
       {list.isPending && <Skeleton className="h-96" />}
       {list.data && !list.data.can_edit && (
-        <EmptyState
-          title="Only an admin can add companies"
-          description="The company list is shared by every account. Ask an admin to add it."
-        />
+        <EmptyState title="Only an admin can add companies" description="Ask an admin to add it." />
       )}
       {list.data?.can_edit && (
         <Card>

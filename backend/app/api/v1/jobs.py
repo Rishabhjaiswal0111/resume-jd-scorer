@@ -12,6 +12,7 @@ from app.core.errors import ValidationFailedError
 from app.db.models import User
 from app.db.session import get_session
 from app.schemas.engagement import CandidateEngagement, InviteView, JobEngagement
+from app.schemas.practice import TeamPractice
 from app.schemas.prep import JobCompanyUpdate, PrepItemRef, PrepPack
 from app.schemas.workspace import (
     AddCandidatesResult,
@@ -21,7 +22,13 @@ from app.schemas.workspace import (
     JobDetail,
     JobSummary,
 )
-from app.services import candidate_service, engagement_service, job_service, prep_service
+from app.services import (
+    candidate_service,
+    engagement_service,
+    job_service,
+    practice_service,
+    prep_service,
+)
 from app.services.scoring_service import PdfInput
 from app.services.worker import get_worker
 from app.storage import get_storage
@@ -31,9 +38,12 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 @router.get("", response_model=list[JobSummary])
 async def list_jobs(
-    user: User = Depends(current_user), session: AsyncSession = Depends(get_session)
+    archived: bool = False,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
 ) -> list[JobSummary]:
-    return await job_service.list_jobs(session, user)
+    """Your published jobs (the ones candidates see); `archived=true` lists the others."""
+    return await job_service.list_jobs(session, user, archived=archived)
 
 
 @router.post("", response_model=JobDetail, status_code=201)
@@ -92,6 +102,30 @@ async def get_prep(
     """Interview-prep material for this job: company news, role and skill videos, news."""
     job = await job_service.get_owned_job(session, user, job_id)
     return await prep_service.job_pack(session, settings, job)
+
+
+@router.get("/{job_id}/practice", response_model=TeamPractice)
+async def get_practice(
+    job_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> TeamPractice:
+    """The likely interview questions this job's candidates practise (docs/adr/0016)."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    return await practice_service.team_view(session, job)
+
+
+@router.post("/{job_id}/practice/retry", response_model=TeamPractice)
+async def retry_practice(
+    job_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> TeamPractice:
+    """Write a failed question set again. 422 PRACTICE_NOT_FAILED otherwise."""
+    job = await job_service.get_owned_job(session, user, job_id)
+    await practice_service.retry(session, job)
+    get_worker().wake()
+    return await practice_service.team_view(session, job)
 
 
 @router.post("/{job_id}/prep/refresh", response_model=PrepPack)

@@ -27,6 +27,7 @@ Source = Literal[
     "oracle",
     "amazon",
     "successfactors",
+    "jsearch",  # Global search: job boards through Google for Jobs (paid, docs/adr/0017)
 ]
 SOURCES: tuple[str, ...] = Source.__args__  # type: ignore[attr-defined]
 
@@ -40,6 +41,7 @@ _REQUIRED: dict[str, tuple[str, ...]] = {
     "oracle": ("host", "site"),
     "amazon": (),
     "successfactors": ("host", "keywords"),
+    "jsearch": ("queries",),
 }
 
 
@@ -99,12 +101,22 @@ class Company(_Strict):
     max_pages: int | None = Field(default=None, ge=1, le=50)  # Workday list pages to read
     # Every opening is in the region (an Indian employer whose feed omits the country).
     assume_region: bool = False
+    # jsearch: each query is one search; each page of it costs one credit (10 jobs).
+    queries: tuple[str, ...] | None = None
+    pages_per_query: int | None = Field(default=None, ge=1, le=5)
+    every_hours: int | None = Field(default=None, ge=6, le=24 * 14)  # how often it runs
 
     @model_validator(mode="after")
     def _has_what_its_source_needs(self) -> "Company":
-        missing = [f for f in _REQUIRED[self.source] if getattr(self, f) in (None, "")]
+        missing = [f for f in _REQUIRED[self.source] if getattr(self, f) in (None, "", ())]
         if missing:
             raise ValueError(f"{self.key}: source {self.source} needs {', '.join(missing)}")
+        if self.queries is not None:
+            cleaned = [q for q in self.queries if q.strip()]
+            if len(cleaned) != len(self.queries) or len(cleaned) > 20:
+                raise ValueError("queries: 1 to 20, none empty")
+            if any(len(q) > 200 for q in cleaned):
+                raise ValueError("queries: at most 200 characters each")
         return self
 
 

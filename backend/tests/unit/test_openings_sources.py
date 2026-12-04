@@ -371,3 +371,9 @@ def test_workday_location_falls_back_to_the_link() -> None:
     assert sources.workday_location("2 Locations", path) == "Mumbai Goregaon"
     assert sources.workday_location("", "/job/Bengaluru/Security-Architect_1") == "Bengaluru"
     assert sources.workday_location(None, "/odd") == ""
+
+
+def test_html_to_text_drops_placeholder_list_items() -> None:
+    # Seen on a live careers site: an empty list item rendered as "undefined".
+    with_placeholder = html_to_text("<ul><li>Lead</li><li>undefined</li><li>Ship</li></ul>")
+    assert with_placeholder == html_to_text("<ul><li>Lead</li><li>Ship</li></ul>")

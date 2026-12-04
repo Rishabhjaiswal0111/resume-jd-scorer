@@ -104,3 +104,13 @@ The "Management Trainee - Sales (MBA 2027)" job got no skill videos at all, beca
 **Open:**
 - Language can't be checked when YouTube says nothing; it's inferred from text.
 - Experience topics such as "channel sales" may still find nothing English and professional (live: 0 kept). That's acceptable: nothing beats something poor.
+
+## Amendment (2026-11-27): skill news only for named tools
+
+**Decision:** a key skill gets news only when it names a tool or technology: the topic has a capital letter and no "&" (`news_worthy` in `app/prep/queries.py`). The rule applies when searching and when showing, so packs gathered earlier are corrected without a refresh.
+
+**Evidence:** all 38 stored skill-news headlines, checked by hand.
+- Named tools (SQL, Kubernetes, Terraform, Salesforce, …): 29 of 29 on topic.
+- Business phrases: 0 of 9 useful. "consumer insights" gave a toenail-fungus review, "P&L" a railway strike and a mortgage pitch, and "management consulting" market-size reports.
+
+**Trade-off:** MBA roles lose skill news, including the few borderline-useful items such as retail-sales figures. Their company news and videos are unchanged.

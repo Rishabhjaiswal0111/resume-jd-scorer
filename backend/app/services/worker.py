@@ -30,10 +30,10 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError, LLMResponsePendingError
 from app.core.logging import get_logger
 from app.core.timing import elapsed_ms
-from app.db.models import Candidate, Document, Job, JobCandidate, PrepFetch
+from app.db.models import Candidate, Document, Job, JobCandidate, PracticeSet, PrepFetch
 from app.db.session import get_sessionmaker
 from app.llm.client import LLMClient
-from app.services import prep_service
+from app.services import openings_service, practice_service, prep_service
 from app.services.prep_recheck import VideoRecheck
 from app.services.prep_service import PrepGatherer
 from app.services.rubric_service import get_or_create_rubric
@@ -66,6 +66,7 @@ class Worker:
             settings, sessionmaker, self._prep.http, self._prep.youtube_key
         )
         self._next_upkeep = 0.0  # monotonic time of the next look for due re-checks
+        self._next_openings = 0.0  # monotonic time of the next look for due openings syncs
         self._rechecking = False
         self._wake = asyncio.Event()
         self._tasks: list[asyncio.Task[None]] = []
@@ -114,8 +115,9 @@ class Worker:
     # ------------------------------------------------------------------ one unit of work
 
     async def run_once(self) -> bool:
-        """Claim and process one unit: a job parse, then a candidate score, then a prep pack
-        (lowest priority: nobody is waiting on it to make a decision). False if none."""
+        """Claim and process one unit: a job parse, then a candidate score, then a prep pack,
+        then practice questions (nobody is waiting on these to make a decision). False if
+        none."""
         job_id = await self._claim_job()
         if job_id is not None:
             try:
@@ -140,12 +142,33 @@ class Worker:
                 await self._release(PrepFetch, fetch_id, "queued")
                 raise
             return True
+        practice_id = await self._claim_practice()
+        if practice_id is not None:
+            try:
+                await practice_service.generate(
+                    self._sessionmaker,
+                    self._client,
+                    practice_id,
+                    self._settings.llm_default_model,
+                )
+            except asyncio.CancelledError:
+                await self._release(PracticeSet, practice_id, "queued")
+                raise
+            return True
         return await self._upkeep()
+
+    async def _claim_practice(self) -> UUID | None:
+        async with self._sessionmaker() as session:
+            return await practice_service.claim(session, self._stale_before())
 
     async def _upkeep(self) -> bool:
         """Lowest priority, at most every `prep_recheck_poll_minutes`: expire old YouTube
-        data, then re-check due videos one gathering per call (so new work goes first)."""
+        data, then re-check due videos one gathering per call (so new work goes first).
+        Also the openings schedule (`_openings_schedule`)."""
         now = time.monotonic()
+        if now >= self._next_openings:
+            self._next_openings = now + self._settings.openings_schedule_poll_minutes * 60
+            await self._openings_schedule()
         if not self._rechecking and now >= self._next_upkeep:
             self._next_upkeep = now + self._settings.prep_recheck_poll_minutes * 60
             self._rechecking = True
@@ -157,8 +180,25 @@ class Worker:
         self._rechecking = False
         return False
 
+    async def _openings_schedule(self) -> None:
+        """Start a due openings sync (careers sites every `openings_auto_sync_hours`, each
+        Global search feed every `every_hours`) in the background of this process. A
+        failure is logged and tried again at the next look."""
+        try:
+            async with self._sessionmaker() as session:
+                sync = await openings_service.start_due(session, self._settings)
+        except Exception:
+            log.exception("openings_schedule_failed")
+            return
+        if sync is not None:
+            log.info("openings_sync_scheduled", sync_id=str(sync.id), company=sync.company_key)
+            openings_service.launch(self._settings, sync.id)
+
     async def _release(
-        self, model: type[Job] | type[JobCandidate] | type[PrepFetch], row_id: UUID, to: str
+        self,
+        model: type[Job] | type[JobCandidate] | type[PrepFetch] | type[PracticeSet],
+        row_id: UUID,
+        to: str,
     ) -> None:
         """Shutdown (deploy, dev reload) mid-task: hand the row back at once instead of
         leaving it claimed until the stale timeout. Shielded so the cancel can't stop it."""
@@ -313,6 +353,8 @@ class Worker:
             values["parse_finished_at"] = func.now()
             await session.execute(update(Job).where(Job.id == job_id).values(**values))
             await prep_service.on_job_ready(session, self._settings, job_id, result.rubric)
+            if self._settings.practice_enabled:
+                await practice_service.queue(session, result.rubric.id)
             await session.commit()
             log.info("job_ready", job_id=str(job_id), criteria=len(result.rubric.criteria))
         self.wake()  # its queued candidates can be scored now

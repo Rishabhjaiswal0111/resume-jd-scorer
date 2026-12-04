@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { queryKeys } from '@/lib/api/query-keys'
 import { formatDateTime } from '@/lib/format'
@@ -45,9 +45,10 @@ const SECTIONS: { value: PrepSection; label: string }[] = [
   { value: 'updates', label: 'Company news' },
   { value: 'role', label: 'Role interview videos' },
   { value: 'skill', label: 'Key skills' },
+  { value: 'practice', label: 'Practice questions' },
 ]
 
-/** Show prep at all, and which sections. The recruiter still sees everything below. */
+/** Which sections candidates see. The recruiter still sees everything below. */
 function SectionControls({ jobId, pack }: { jobId: string; pack: PrepPack }) {
   const save = useUpdateCompany(jobId)
   const hidden = new Set(pack.hidden_sections)
@@ -58,41 +59,21 @@ function SectionControls({ jobId, pack }: { jobId: string; pack: PrepPack }) {
     save.mutate({ prep_hidden_sections: [...next] })
   }
   return (
-    <section className="space-y-3">
-      <SegmentedControl<'on' | 'off'>
-        label="Share prep with candidates"
-        value={pack.shown ? 'on' : 'off'}
-        onChange={(v) => save.mutate({ prep_shown: v === 'on' })}
-        options={[
-          { value: 'on', label: 'Share prep' },
-          { value: 'off', label: 'Show nothing' },
-        ]}
-      />
-      {pack.shown ? (
-        <fieldset className="space-y-2">
-          <legend className="text-sm text-muted-foreground">Sections candidates see</legend>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {SECTIONS.map((s) => (
-              <label key={s.value} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={!hidden.has(s.value)}
-                  disabled={save.isPending}
-                  onChange={() => toggle(s.value)}
-                />
-                {s.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
-        <p className="flex items-start gap-2 text-sm">
-          <EyeOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span>Candidates see no prep material for this job.</span>
-        </p>
-      )}
-    </section>
+    <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <legend className="sr-only">Sections candidates see</legend>
+      {SECTIONS.map((s) => (
+        <label key={s.value} className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={!hidden.has(s.value)}
+            disabled={save.isPending}
+            onChange={() => toggle(s.value)}
+          />
+          {s.label}
+        </label>
+      ))}
+    </fieldset>
   )
 }
 
@@ -105,16 +86,11 @@ function BlockedList({ jobId, pack }: { jobId: string; pack: PrepPack }) {
   return (
     <details className="text-sm" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer text-muted-foreground">
-        Blocked for every job{pack.blocked.length ? ` (${pack.blocked.length} in this pack)` : ''}
+        Blocked on every job{pack.blocked.length ? ` (${pack.blocked.length} here)` : ''}
       </summary>
       <div className="mt-2 space-y-2">
         {all.isPending && open && <p className="text-muted-foreground">Loading…</p>}
-        {all.data?.length === 0 && (
-          <p className="text-muted-foreground">
-            Nothing is blocked. Block a video or article to keep it out of every job’s prep, also
-            after a refresh.
-          </p>
-        )}
+        {all.data?.length === 0 && <p className="text-muted-foreground">Nothing blocked.</p>}
         <ul className="space-y-2">
           {all.data?.map((item) => (
             <li key={item.url} className="flex items-start gap-3">
@@ -161,11 +137,10 @@ function Status({ pack }: { pack: PrepPack }) {
   const r = pack.review
   const at = r.approved_at ? formatDateTime(r.approved_at) : ''
   const text = {
-    latest: 'Candidates see the newest material as soon as it is gathered.',
-    nothing:
-      'Candidates see nothing yet. Check the material below, hide anything unsuitable, then approve it.',
-    approved: `Candidates see the material below (approved ${at}).`,
-    approved_older: `Candidates still see the version you approved ${at}. Approve to show them this newer material.`,
+    latest: 'Shared. New material shows straight away.',
+    nothing: 'Not shared yet. Check it below, then approve.',
+    approved: `Shared · approved ${at}`,
+    approved_older: `Candidates see your ${at} version. Approve to share the newer one.`,
   }[r.candidates_see]
   const ok = r.candidates_see === 'approved' || r.candidates_see === 'latest'
   return (
@@ -190,46 +165,59 @@ export function CandidateAccess({ jobId, pack }: { jobId: string; pack: PrepPack
   const r = pack.review
   const canApprove = r.required && r.candidates_see !== 'approved' && Boolean(pack.fetched_at)
   const error = approve.error ?? hide.error ?? unhide.error ?? block.error ?? setReview.error
-  const open = pack.reports.filter((x) => !x.hidden)
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>What candidates see</CardTitle>
-        <CardDescription>
-          Videos and news are filtered automatically (age-restricted, adult or misleading content,
-          off-topic results). You have the final say: hide anything unsuitable.
-        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <SegmentedControl<'review' | 'open'>
-            label="When candidates see new material"
-            value={r.required ? 'review' : 'open'}
-            onChange={(v) => setReview.mutate({ prep_review_required: v === 'review' })}
-            options={[
-              { value: 'review', label: 'After I approve it' },
-              { value: 'open', label: 'Straight away' },
-            ]}
-          />
-          {canApprove && (
-            <Button
-              size="sm"
-              onClick={() => approve.mutate()}
-              pending={approve.isPending}
-              pendingText="Approving…"
-            >
-              <CheckCircle2 aria-hidden />
-              Approve for candidates
-            </Button>
-          )}
-        </div>
-        <Status pack={pack} />
-        <SectionControls jobId={jobId} pack={pack} />
+      <CardContent className="space-y-4">
+        <SegmentedControl<'on' | 'off'>
+          label="Share prep with candidates"
+          value={pack.shown ? 'on' : 'off'}
+          onChange={(v) => setReview.mutate({ prep_shown: v === 'on' })}
+          options={[
+            { value: 'on', label: 'Share prep' },
+            { value: 'off', label: 'Show nothing' },
+          ]}
+        />
+        {pack.shown ? (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <SegmentedControl<'review' | 'open'>
+                label="When candidates see new material"
+                value={r.required ? 'review' : 'open'}
+                onChange={(v) => setReview.mutate({ prep_review_required: v === 'review' })}
+                options={[
+                  { value: 'review', label: 'After I approve' },
+                  { value: 'open', label: 'Straight away' },
+                ]}
+              />
+              {canApprove && (
+                <Button
+                  size="sm"
+                  onClick={() => approve.mutate()}
+                  pending={approve.isPending}
+                  pendingText="Approving…"
+                >
+                  <CheckCircle2 aria-hidden />
+                  Approve
+                </Button>
+              )}
+            </div>
+            <Status pack={pack} />
+            <SectionControls jobId={jobId} pack={pack} />
+          </>
+        ) : (
+          <p className="flex items-start gap-2 text-sm">
+            <EyeOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span>Candidates see nothing for this job.</span>
+          </p>
+        )}
 
         {pack.reports.length > 0 && (
           <section className="space-y-2">
-            <SubHeading>Reported by candidates</SubHeading>
+            <SubHeading>Reported</SubHeading>
             <ul className="divide-y rounded-lg border">
               {pack.reports.map((x) => (
                 <li key={x.url} className="flex items-start gap-3 px-3 py-2.5 text-sm">
@@ -239,9 +227,8 @@ export function CandidateAccess({ jobId, pack }: { jobId: string; pack: PrepPack
                       {x.title}
                     </a>
                     <span className="block text-xs text-muted-foreground">
-                      {x.count} {x.count === 1 ? 'candidate' : 'candidates'}:{' '}
-                      {x.reasons.map((reason) => REASON[reason]).join(', ')} ·{' '}
-                      {formatDateTime(x.last_at)}
+                      {x.reasons.map((reason) => REASON[reason]).join(', ')}
+                      {x.count > 1 ? ` · ${x.count} candidates` : ''}
                     </span>
                   </span>
                   {x.hidden ? (
@@ -261,18 +248,13 @@ export function CandidateAccess({ jobId, pack }: { jobId: string; pack: PrepPack
                 </li>
               ))}
             </ul>
-            {open.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Hiding removes it for every candidate on this job, also after a refresh.
-              </p>
-            )}
           </section>
         )}
 
         {pack.hidden.length > 0 && (
           <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground">
-              Hidden from candidates ({pack.hidden.length})
+              Hidden ({pack.hidden.length})
             </summary>
             <ul className="mt-2 space-y-2">
               {pack.hidden.map((item) => (

@@ -38,6 +38,7 @@ from app.db.models import (
     PrepReport,
     PrepResource,
     PrepVisit,
+    Program,
     User,
 )
 from app.schemas.engagement import (
@@ -58,7 +59,7 @@ from app.schemas.engagement import (
     VideoActivity,
     VisitView,
 )
-from app.services import prep_service
+from app.services import practice_service, prep_service
 
 log = get_logger(__name__)
 
@@ -446,6 +447,8 @@ async def briefs(
             )
         ).all()
     }
+    practised = await practice_service.practised_counts(session, job_candidate_ids)
+    practice_totals = await practice_service.totals_for(session, job_candidate_ids)
     out: dict[UUID, EngagementBrief] = {}
     for jc_id in job_candidate_ids:
         invite = invites.get(jc_id)
@@ -460,6 +463,9 @@ async def briefs(
             brief.videos_watched = i.videos
             brief.video_seconds = int(i.video_seconds)
             brief.articles_opened = i.articles
+        brief.practice_total = practice_totals.get(jc_id)
+        # A tick on a question from an older set must not read "12 of 10".
+        brief.practised = min(practised.get(jc_id, 0), brief.practice_total or 0)
         out[jc_id] = brief
     return out
 
@@ -661,9 +667,10 @@ async def job_engagement(session: AsyncSession, owner: User, job_id: UUID) -> Jo
         raise NotFoundError("Job not found")
     apps = (
         await session.execute(
-            select(JobCandidate.id, Candidate.name, User.email, User.program)
+            select(JobCandidate.id, Candidate.name, User.email, Program.name.label("program"))
             .join(Candidate, Candidate.id == JobCandidate.candidate_id)
             .outerjoin(User, User.id == Candidate.user_id)
+            .outerjoin(Program, Program.id == User.program_id)
             .where(JobCandidate.job_id == job_id)
         )
     ).all()

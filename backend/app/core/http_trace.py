@@ -24,7 +24,19 @@ from app.core.timing import elapsed_ms
 log = get_logger(__name__)
 
 # Parameters safe and useful to keep (never "key", tokens, ...).
-_KEEP_PARAMS = ("q", "part", "action", "search", "srsearch", "titles", "type", "maxResults")
+_KEEP_PARAMS = (
+    "q",
+    "part",
+    "action",
+    "search",
+    "srsearch",
+    "titles",
+    "type",
+    "maxResults",
+    "query",  # JSearch
+    "date_posted",
+    "country",
+)
 YOUTUBE_PATHS = {
     # path -> (operation, quota units). Both cost 1 unit (search from its own daily bucket);
     # a refused call still costs it (YouTube's quota docs, read 2026-11-26).
@@ -58,6 +70,9 @@ def describe(request: httpx.Request) -> Described:
     if host.endswith(("wikidata.org", "wikipedia.org")):
         operation = params.get("action") or url.path.rsplit("/", 2)[-2] or url.path
         return Described("wikimedia", f"{host.split('.')[-2]}:{operation}", None, detail)
+    if host == "api.openwebninja.com" and url.path.startswith("/jsearch/"):
+        # 1 credit a page (num_pages=1 always); the ledger is jsearch_calls (ADR-0017).
+        return Described("jsearch", url.path.removeprefix("/jsearch/"), 1, detail)
     if host.endswith("openrouter.ai"):
         return Described("openrouter", url.path, None, detail)
     return Described(host, f"{request.method} {url.path[:100]}", None, detail)

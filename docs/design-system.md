@@ -10,7 +10,7 @@ Simple, calm, readable. Every page is built from the shared pieces below; a new 
 2. **One accent.** Indigo is the only "brand" colour: primary buttons, the active nav item, focus rings.
 3. **Score colours are reserved for scores.** Green / amber / red appear only on scores, outcomes and verdicts, never as decoration.
 4. **Content first.** Generous spacing, short labels, numbers in `tabular-nums`, nothing that isn't needed to decide.
-5. **Mobile first.** Every view works at 390 px with no horizontal scrolling; wide tables become stacked cards below `md`.
+5. **Mobile first.** Every view works at 360 and 390 px with no horizontal scrolling; wide tables become stacked cards below `md`.
 6. **No admin data on user pages.** Cost and model live in the ledger / CLI / a future admin view.
 
 ## Tokens (`frontend/src/styles/globals.css`)
@@ -71,6 +71,35 @@ Brand (`src/components/brand/`): `Logo` (mark + name) in the header.
 
 Interview prep (`src/features/prep/`): `PrepPackView` (company news, role videos, then one card per key skill) is shared by the job page and, later, the candidate portal. `VideoCard` is a 16:9 thumbnail with a duration chip and "channel · views". `NewsList` is `divide-y` rows of "publisher · date". `CompanySection` is "About {company}": the description, the Wikipedia lead, a `<dl>` of facts in 2–4 columns where every figure ends in a muted "(as of YYYY)", a source line (Wikipedia CC BY-SA · Wikidata), then the key-results news under small uppercase theme headings. The recruiter-only "Not this company? Hide" control appears only when the page passes `onHideProfile`. Every outside link opens in a new tab with `rel="noopener noreferrer nofollow"`, and text from the internet is shown as text only.
 
+Interview practice (`src/features/practice/`):
+- **`PracticeList`** (candidate, the job's **Practice** tab):
+  - "Practised N of M" with a `ProgressBar`.
+  - Three groups that reuse the match page's words: **To work on**, **Strengths**, **Always asked**.
+  - Each row: a round tick, the question, the requirement muted, and a chevron. Opening it shows "A good answer shows", "Your resume:" (only when there is evidence) and the private notes `Textarea` with **Save**.
+- **`TeamPracticeCard`** (team, the job's Interview prep tab): "Practice questions" with "N questions" collapsed, a "Not shown" badge when switched off, and each question with its requirement or "Always asked". When writing failed, the reason and a **Retry** button (the candidate list's Retry pattern).
+- **Candidate list and Analytics → job:** the prep line adds "Practised N of M" (counts only, never the notes).
+- **Tabs in the URL:** both job pages keep the open tab in `?tab=` (replace, not push), so a refresh or a shared link opens the same tab.
+
+## Words (one name per action)
+
+Use these exact labels; don't add a second name for the same thing.
+
+| Action / thing | Label |
+|---|---|
+| Put an opening on the candidates' list (and in Jobs) | **Publish** |
+| Take a job off it (team only, job page) | **Archive** |
+| Go to a job / candidate | **Open job** · **Open** (in a list row) |
+| Return to the list | **All jobs** (or the `BackLink` label) |
+| Search the resume database for a job | **Find in database** (once per page) |
+| Company's site | **Careers page** · **Apply page** (added by hand) |
+| Candidate applies | **Apply** (opens the company's site) |
+| Candidate scores themselves | **Check my match** |
+| Recruiter hides an item / brings it back | **Hide** · **Show again** |
+| Nothing published | **Nothing published yet** |
+| Candidate rehearses a question | **Practised** (a tick) · **Practice** (the tab) |
+
+Page titles match the nav: **Jobs**, **Openings**, **Search**, **Analytics**; inner pages use the name the back link shows (**Companies**). A count is shown once (in the tab, or one line), never repeated.
+
 ## Patterns
 
 - **Recruiter language, not engine language.** Strengths / Concerns (not pros / cons), "Questions for the screening call", "Meets / Partly meets / Does not meet". Engine details (points, weights, run id, engine version) live in the collapsed **Scoring details** section.
@@ -79,6 +108,8 @@ Interview prep (`src/features/prep/`): `PrepPackView` (company news, role videos
 - **Long work shows honest progress:** `WorkInProgress` with a real count when one is known (sync: "34 of 70 companies"; scoring: "3 of 8 scored"), a sliding bar when it isn't (reading a job description, scoring one resume, a company's Check now, gathering prep material, uploading). Never a made-up percentage.
 - **State changes look the same everywhere:** the button that started it shows `pending`; the result replaces the old state on screen (React Query `setQueryData` / invalidate), and a refusal is shown next to the control in `role="alert"` text. Optimistic flips (Publish) are corrected from the server when it answers.
 - **Page:** `PageHeader` → content `Card`s, `space-y-6` (`space-y-8` on the score page).
+- **Header (every role):** logo, main nav, then Score/Fit and sign out. Below `md`, a nav with more than one link gets its own row with the links spread evenly, so none is hidden; the user's name and role badges show from `lg`.
+- **Phone layouts:** a responsive grid always starts with `grid-cols-1` (`grid grid-cols-1 gap-6 lg:grid-cols-2`), or one long word widens the whole column off screen. Row actions (Hide / Block, counts next to a name) go on their own line below `sm` so the title keeps the width.
 - **Result (scorecard):** summary card (`ScoreRing`, title, `VerdictBadge`, one-line summary, `Stat`s) → Strengths / Concerns → screening questions → requirements grouped by type with `RatingIcon`s → collapsed Scoring details.
 - **Lists:** a `Card` with `divide-y` rows; each row is one link with a `ScoreRing size="sm"`, title + muted meta line, a badge, and a chevron.
 - **Expandable groups:** a full-width button with `aria-expanded` and a rotating chevron.
@@ -91,7 +122,7 @@ Interview prep (`src/features/prep/`): `PrepPackView` (company news, role videos
 - **Destructive actions** are ghost icon buttons with an `aria-label` and a `window.confirm` naming what goes and what stays.
 - **Query keys** shared between features live in `src/lib/api/query-keys.ts`; dates go through `formatDateTime()` in `src/lib/format.ts`.
 
-Job openings (`src/features/openings/parts.tsx`): `PublishButton` (outline "Publish" / accent "Published", `aria-pressed`, flips at once and shows the server's refusal under it), `OpeningBadges` (Closed in danger, "Added by team" accent, role family, level outline, "MBA / PGDM" accent), `OpeningDates` (the one dates line: "Posted today · Apply by 3 Dec (6 days left) · Full time"), `OpeningRow` (a list row: title link, "company · place · posted N days ago · N days left", badges, careers-page link, Publish), `SyncLine` (when openings were gathered, Refresh, or honest progress while gathering), `BoardPanel` (the candidate page link with Copy / Open and its heading). Posting dates use `formatDaysAgo()`; sync times `formatAgo()`. The public candidate page (`BoardPage`) has the portal's bare header (logo only), filters on the client, and an **Apply** primary button per opening that opens the company's careers page in a new tab.
+Job openings (`src/features/openings/parts.tsx`): `PublishButton` (the one action on an opening: a primary "Publish", or once published a quiet "✓ Published" plus an "Open job" link, not a toggle; **Archive** (team only) is on the job page; a refusal shows under it), `OpeningBadges` (Closed in danger, "Added by team" accent, role family, level outline, "MBA / PGDM" accent), `OpeningDates` (the one dates line: "Posted today · Apply by 3 Dec (6 days left) · Full time"), `OpeningRow` (a list row: title link, "company · place · posted N days ago · N days left", badges, careers-page link, Publish), `SyncLine` (when openings were gathered, Refresh, or honest progress while gathering), `BoardPanel` (the candidate page link with Copy / Open and its heading). Posting dates use `formatDaysAgo()`; sync times `formatAgo()`. The public candidate page (`BoardPage`) has the portal's bare header (logo only), filters on the client, and an **Apply** primary button per opening that opens the company's careers page in a new tab.
 
 `OpeningForm` (add or edit an opening by hand) uses the same `Field`s as `CompanyForm`. Why an opening is closed is worded once in `closedText()` (`opening-fields.ts`): a team version ("Gone from the company’s careers site") and a candidate version ("No longer open").
 

@@ -150,7 +150,9 @@ async def test_job_with_candidates_is_parsed_and_scored_in_the_background(env: E
         assert detail["run"]["score"] == "90" and detail["job_title"] == job["title"]
         await ok(await http.get(f"/api/v1/runs/{item['run_id']}"))
 
-        listed = await ok(await http.get("/api/v1/jobs"))
+        # Not from a published opening: archived, not on the Jobs list (docs/adr/0015).
+        assert await ok(await http.get("/api/v1/jobs")) == []
+        listed = await ok(await http.get("/api/v1/jobs", params={"archived": "true"}))
         assert [j["id"] for j in listed] == [job["id"]]
         preview = await http.get(f"/api/v1/jobs/{job['id']}/document")
         assert preview.headers["content-type"] == "application/pdf"
@@ -160,7 +162,7 @@ async def test_job_with_candidates_is_parsed_and_scored_in_the_background(env: E
 
     # Another account sees none of it.
     async with signed_in(env.db, "bob@example.com") as other:
-        assert await ok(await other.get("/api/v1/jobs")) == []
+        assert await ok(await other.get("/api/v1/jobs", params={"archived": "true"})) == []
         for path in (
             f"/api/v1/jobs/{job['id']}",
             f"/api/v1/jobs/{job['id']}/candidates",

@@ -6,13 +6,14 @@ The running history of this project: each major change, the decision behind it, 
 
 Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md) (score math) · [design-system.md](design-system.md) (UI) · [adr/](adr/) (architecture decisions).
 
-## Where things stand (2026-11-26)
+## Where things stand (2026-12-01)
 
 - **Working end to end:**
   - **Jobs and scoring:** sign in (or use the demo account), add jobs (PDF or pasted text, previewed first), drop many resumes on a job and watch them get scored in the background and ranked, and open a candidate for the scorecard next to the resume.
   - **Search:** search the whole resume database by keywords or pasted text and add results to a job.
+  - **Interview practice:** likely questions per job requirement, ordered by each candidate's own gaps, with ticks and private notes; the team sees counts ([ADR-0016](adr/0016-interview-practice.md)).
   - **Interview prep:** a prep pack per job (company profile, news, videos), approved by the team, then a private prep link per candidate with engagement tracking ([ADR-0008](adr/0008-interview-prep-packs.md) to [ADR-0010](adr/0010-prep-content-safety.md)).
-  - **Openings:** about 2,000 recent India openings from 76 companies' careers sites, plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list and start gatherings; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
+  - **Openings:** about 2,000 recent India openings from 76 companies' careers sites, job-board openings through Global search (scheduled, within a monthly credit budget, [ADR-0017](adr/0017-global-search-jsearch.md)), plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list and start gatherings; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
 - **Roles:** admin, recruiter and candidate. Candidates sign up at `/signup` and see published jobs, their match and approved prep ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md)).
 - **Demo candidates:** `make demo-candidates` adds 12 candidate accounts with analytics (run again once scoring and prep finish).
 - **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
@@ -21,7 +22,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 472 backend + 67 frontend, plus browser walk-throughs (desktop and a 390 px phone).
+- **Tests:** 487 backend + 72 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -38,6 +39,260 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-03 · Global search: job-board openings through JSearch, scheduled, within a credit budget (uncommitted)
+- **What** ([ADR-0017](adr/0017-global-search-jsearch.md)):
+  - **The feed:** a **Global search** entry in the company list (`source = "jsearch"`) runs its searches through JSearch, which reads Google for Jobs (LinkedIn, Naukri, Shine, Apna, …).
+    - Admins edit the searches (one per line), pages per search, how often it runs, and experience / job-type filters, and can Test it.
+    - Default: "fresher jobs in India", 1 page, every 24 h (≤ 30 credits a month).
+  - **Storing:** each job is stored under its real employer, with `publisher` and `feed_key` (migration 0022). A job from a company whose careers site we read is dropped. Nothing is auto-closed.
+  - **Credits:** a `jsearch_calls` ledger with one row per real call. The credit is held before the call, the amount charged is taken from `x-rapidapi-billing`, and a refused key costs 0.
+    - Hard limit `JSEARCH_MONTHLY_CREDITS=200`; a run with none left is "skipped", not failed.
+    - Cache `JSEARCH_CACHE_HOURS=12`: the same search again is free.
+    - A recent search asks for the last 3 days only. Paging stops at a short page; no retries.
+  - **Schedule:** the worker's upkeep starts due syncs every 5 min under the sync lock:
+    - careers sites every `OPENINGS_AUTO_SYNC_HOURS` (12; the old setting was gone, now it is real);
+    - each feed every `every_hours`.
+    - A full sync reads a feed only when it's due. "Check now" runs it at once (cache and limit still apply). `OPENINGS_SCHEDULE_ENABLED=false` turns the schedule off.
+  - **UI:**
+    - Openings has a **Source** filter (Careers sites / Global search / Added by hand), a "Global search" badge, "via LinkedIn" and "Apply page".
+    - Admin pages show credits used / limit, the next run, credits and saved pages per run, and "At most N credits a month" while editing.
+    - The vendor is never named in the app.
+  - `make timings` has a Global search section.
+- **Why:** careers sites miss the Indian fresher market (Naukri / LinkedIn-only employers). You asked for it scheduled and triggerable, editable searches, tracked credits (200 a month), caching, a visible source, and very few real calls.
+- **Checked:**
+  - **API:** read from the search-v2 OpenAPI spec (the docs site is client-rendered). Then **one** real call (1 credit), whose answer is now the test fixture: `job_uid` as id, the en-dash job type, the billing header, field coverage.
+  - **Live:** the dev server's scheduler ran the feed on its own: 10 jobs, 9 stored (S&P Global dropped as a careers-site company), 1 credit, cities and roles derived. Screenshots of the list (Source filter, badges) and the feed's admin page were checked.
+  - **Tests:** 8 unit tests on the real answer. 9 integration tests:
+    - employers as companies; nothing closed; the key in no `api_calls` / `jsearch_calls` row or URL;
+    - cache hits cost 0; a full sync skips a feed that isn't due;
+    - the monthly limit is never passed; no key means no call; a 401 costs 0;
+    - paging stops at a short page; `3days` on re-runs;
+    - the schedule starts due feeds and careers syncs, once;
+    - query editing is cleaned and validated; Test hits the cache.
+  - Suite: 504 backend + 72 frontend pass. Migration up 0022 / down 0021 / up 0022 with explicit ids; `alembic check` clean.
+- **Found:**
+  - The `db` test fixture builds its own settings from `.env`. Before it blanked `JSEARCH_API_KEY` and turned the schedule off, worker tests started real background syncs: those were the deadlocks and duplicate-seed errors in that run. Earlier test runs may have spent a few real credits.
+  - The first scheduled full sync on dev failed only because the server reloaded the new model a minute before the migration ran.
+- **Then, the same day (you: "companies job search and global search should be different"):**
+  - Global search has its own page and API. It left the company list, can't be added as a company, and isn't counted as one.
+  - The Openings page has three tabs: Company openings | Global search | Published. The Source dropdown is gone.
+  - For maintainability, shared pieces got their own files: `FetchHistory` and `TestOutcome` (frontend), and `global_search_service` owns credit usage and Test.
+  - For debugging:
+    - a failed call keeps the API's error text;
+    - `make global-search` shows credits, schedule and recent calls;
+    - the fetch returns a named `FeedResult`.
+  - Checked in a real browser at 1280, 390 and 360 px. The phones overflowed with three tabs, so the tabs use short labels there and the tab row scrolls; no page scrolls sideways now. 504 backend and 74 frontend tests pass.
+- **2026-12-04, search wording for MBA and engineering students** (you: "make it real data, not junk; you can use credits, but the conclusion must be concrete"):
+  - **What:**
+    - the default is now 4 role titles: "graduate engineer trainee", "software engineer fresher", "management trainee", "entry level analyst";
+    - runs every 72 h asking for the last 3 days, at most 40 credits a month;
+    - the experience / job-type filters are removed (API, form, config);
+    - undated jobs get the time they were found, and keep their earliest date;
+    - placeholder employers are left out; the same job from two boards is kept once;
+    - per-search notes: `left_out`, `undated`, `duplicates`.
+  - **Why:** 39 real calls (39 credits, recorded in `jsearch_calls` as feed "experiment"). The table is in ADR-0017.
+    - The old search brought ~2 relevant jobs per credit; the filters, OR, "via linkedin" and `exclude_job_publishers` gave 0–5.
+    - Each chosen role title fills its page with ~7–10 relevant jobs.
+  - **Found:** JSearch stopped sending posted dates (185 of 195 jobs). The parser dropped undated jobs, so a scheduled run would have paid and stored nothing. It is fixed and tested on the real undated answer (new fixture `search_get_undated.json`).
+  - **Checked:**
+    - the dev feed was switched to the new searches and run end to end from the cache (0 credits): 40 jobs → 32 stored, about 27 of them fitting MBA / engineering graduates;
+    - the existing Track filter splits them (18 engineering, 12 MBA);
+    - 507 backend + 74 frontend tests pass; ruff, mypy, typecheck, lint and prettier are clean.
+  - Credits this month: 40 of 200.
+- **Follow-ups:**
+  - A Freshers filter for all sources (plan Phase 3). Seniority is title-based, so "Software Developer (Freshers Can apply)" shows as Mid level.
+  - roles.toml tags a mechanical "Graduate Engineer Trainee" as software engineering (its track, engineering, is right).
+  - Check OpenWeb Ninja's terms on showing descriptions on the candidate page.
+
+### 2026-12-01 · Manual-mode prompts answered automatically; plain-text demo accounts (uncommitted)
+- **What:**
+  - **`scripts/llm_answerer.py`** (`make answerer`): watches `backend/var/manual_llm/`. Each waiting prompt goes to headless Claude Code: `claude -p` with the request's own system prompt, no tools, and the request's JSON schema enforced by `--json-schema`. Up to 3 run at once. The answer is written atomically, so the API never reads a half-written file. A failed answer is retried after 2 min. Each answer's duration and cost are logged to `var/logs/llm-answerer.jsonl`. `ANTHROPIC_API_KEY` is removed from its environment, so it runs on the Claude Code sign-in, not the API. The model is `MANUAL_ANSWER_MODEL` (default `sonnet`).
+  - `demo-ready.sh` and `start.sh` start it in manual mode; `stop.sh` stops it. The demo app's LLM row checks that Claude Code is installed and signed in (`claude auth status`), then turns green.
+  - **Demo accounts in plain text:** the app's Accounts window has **Copy all** (aligned email / password / what it shows, grouped) and **Where to look** as plain sentences with full emails. There's no markdown anywhere in the app.
+- **Why:** you asked for manual mode to answer on its own, and for account details you can read and paste easily.
+- **Checked:**
+  - Offline: the three prompts from the earlier live run (jd_parse, evaluate, practice) were answered in 13 s in parallel. Each validated against `RubricOutput`, `EvaluationOutput` and `PracticeOutput`, and matched the hand-written answers closely (Strong / Clear, same picture).
+  - Live, nobody answering by hand: a new JD PDF was ready in 12 s; a new resume PDF was scored in 12 s (73, Possible fit, name read); practice was ready; nothing was left waiting. The test job was deleted. The candidate "Arjun Testcandidate" stays in the resume database (no delete API).
+  - The .exe `--check` is now all green (exit 0), and the answerer kept running after the .exe's WSL session closed.
+  - The accounts text was checked through the .exe: 16 accounts, and every "Where to look" sign-in is a full email.
+
+### 2026-12-01 · Windows demo app: one click to get the demo ready (uncommitted)
+- **What:**
+  - **`scripts/demo-ready.sh`** (`make demo-ready`): checks and starts, in order, tools, `.env` and packages, Docker (starts Docker Desktop), Postgres, migrations, API, web. It then signs in as the admin and 5 demo candidates, and counts LLM prompts waiting in manual mode. Each failure names the step and says what to do, with the last lines of that step's log. `stop` and `rebuild` (`make demo` + `make demo-candidates`) are sub-commands. Output is also saved to `var/logs/demo-ready.log`.
+  - **`windows/DemoLauncher.cs`**: a WinForms app built with the C# compiler that ships with Windows (no installs). It checks WSL, the distro and the project first, then runs the script and shows each step as OK / Check / Failed with timings. It has buttons for Get demo ready, Open app, Accounts (shows `docs/demo-accounts.md`), Rebuild demo data, Stop and Copy report. While open it holds a `wsl.exe` process so Ubuntu stays up. `--check report.txt` runs it without a window.
+  - **`make demo-app`** builds it into `%LOCALAPPDATA%\JDScorerDemo` with a `.ini` (distro and project path), copies `JD Scorer Demo.exe` to the Desktop (it reads that `.ini`) and adds a Start menu shortcut.
+- **Why:** you asked for a Windows app that gets everything ready for a demo and says what's wrong if anything fails.
+- **Checked:**
+  - The script with an empty environment (as `wsl.exe` gives): warm run 4 s. After `stop`, a cold run brought up Postgres, API and web in about 12 s; all steps OK.
+  - The real `.exe` from Windows, `--check`: all 10 steps OK, exit 0. With a missing project path: fails at the WSL step with the setup hint, exit 1.
+  - The window, from screenshots at the display's scaling: the ready state, and a simulated API failure (a fake script) that shows the red step, "What to do", and the log opened on its own.
+- **Accounts:** the app's **Accounts** window lists every sign-in from `docs/demo-accounts.md` (16: admin, 12 candidates, 3 test), with Copy email / Copy password, and the admin sign-in shows under the result. A parser test read all 16.
+- **Manual mode is a warning, not OK:** the loaded demo data works as is, but a new JD or resume waits until Claude Code answers its prompt (up to 15 min). The .exe can't answer prompts.
+- **Cold start with Docker Desktop closed** (quit with `docker.exe desktop stop`): the first run brought everything up but never finished. The `Docker Desktop.exe` launch kept the script's output pipe open, so the app still thought it was busy and Stop / Get demo ready did nothing. Fixed in `demo-ready.sh` and `start.sh` (detached launch with all output closed), and the app stops reading once it sees the result. Re-run: everything up in 19 s, a clean exit, nothing left running.
+- **Live run, as the demo admin, with new fictional PDFs** (a "Product Analyst" JD and a resume, never seen before): JD PDF read → jd_parse prompt (10 requirements, company found) → resume PDF read, name and email replaced before the prompt → evaluate prompt → **95, Strong fit** → practice (11 questions) → prep pack ready. The prompts were answered in this session and checked against `RubricOutput`, `EvaluationOutput` and `PracticeOutput`. The test job was deleted afterwards. The candidate "Ritu Demoprofile" stays in the resume database, because the API has no delete for it.
+- **Not checked:** a real port conflict (that test was blocked by a permission check), and a full Windows reboot.
+
+### 2026-12-01 · Review of interview practice, a UI pass, and demo video v3 (uncommitted)
+- **What:**
+  - **Retry for failed practice:** a set that failed (provider error, or a prompt left unanswered in manual mode) used to stay failed with no way back, and the team saw no reason. The team's Practice questions card now shows the reason and a **Retry** button (`POST /jobs/{id}/practice/retry`; 422 `PRACTICE_NOT_FAILED` for anything else). The worker writes it again.
+  - **Practice on Analytics → job:** the per-candidate line adds "Practised N of M". A candidate who practised without opening prep no longer reads "Prep not opened".
+  - **Counts can't overflow:** "Practised" is capped at the set's total, so a tick left from an older set can't show "12 of 10".
+  - **Candidate job page tab in the URL** (`?tab=practice`), like the team's job page: a refresh or a shared link opens the same tab.
+  - **Company page on phones:** a long careers URL pushed the page 15 px sideways at 390 px. It's now truncated.
+  - **Demo video v3** ([demo/README.md](../demo/README.md)): 1:50, with a new opening and resume. It adds the practice questions (team), the Practice tab (candidate: open, draft, tick) and "Practised 2 of 15" (Analytics). `record.py` has the new steps and a `PRACTICE_NOTE` setting.
+- **Why:** you asked for a review of the changes, a demo that includes practice, and a UI that is clean, unbroken and easy to debug.
+- **Checked:**
+  - **Browser sweep:** every team and candidate page (18 pages, including each job tab and an opened practice question) at 1280 and 390 px. No console errors, no failed API calls, no sideways scrolling after the two fixes. The one 401 is `/auth/me` on the sign-in page, which is expected.
+  - **Tests:** the failed-set test now retries and gets 15 questions; a second retry gets 422. A new `TeamPracticeCard` test covers the reason and Retry.
+  - **The demo ran on real data in manual mode:** 1 jd_parse (14 requirements), 1 practice (13 questions, 0 dropped; location gets none), 1 evaluate (50, Possible fit; 1 of 14 met). These were answered truthfully from the JD and resume. The video frames were checked at each step.
+  - `make check` passes.
+- **Demo data left in place:** Diageo "Assistant Manager - Unit Supply Chain" is now published. Siobhán has a match on it, with 2 questions practised and one drafted answer. `docs/demo-accounts.md` points at them.
+- **Checked, not a bug:** the sync before recording found 752 new openings, far more than usual. None repeat an external id, and all were posted Nov 30–Dec 1 (the last sync was Nov 30 morning). Accenture alone had 188. 188 of them share a title and city with an older opening, because large employers repost the same role, but each has its own id.
+
+### 2026-12-01 · Interview practice: likely questions per requirement, the candidate's gaps first (uncommitted)
+- **What:**
+  - **Research first:** a teardown of Elevatescape, a placement-prep content library, in [research/elevatescape.md](research/elevatescape.md). Their content is generic (PDFs per sector); nothing reads the student's resume or a job.
+  - **Practice questions per job:** after a JD is read, the worker writes one likely interview question per requirement, with 2–3 points a good answer shows. It uses one LLM call per JD (prompt `practice.v1`), shared by every candidate. Two general questions ("Tell me about yourself", "Why {company}?") are added in code.
+  - **Candidate (new Practice tab):**
+    - Questions are grouped by their own match: **To work on** (the resume doesn't show it, key requirements first), then **Strengths**, then **Always asked**.
+    - Each question has a tick, "A good answer shows", "Your resume:" (only when there is evidence) and private notes.
+  - **Team:**
+    - The job's Interview prep tab lists the questions.
+    - A new "Practice questions" section switch hides them from candidates.
+    - The candidate list adds "Practised N of M". Counts only; notes are never sent to the team.
+  - **Plumbing:**
+    - Migration 0021 (`practice_sets`, `practice_answers`, plus 'practice' as an LLM purpose and call trigger).
+    - `PRACTICE_ENABLED` setting and `python -m app.cli practice backfill`.
+    - A practice section in `make timings`.
+  - Decisions: [ADR-0016](adr/0016-interview-practice.md).
+- **Why:** you asked to build what adds real value, plan it, and check that it does. After a match, candidates had a gap list but no next step, and the team saw "opened prep", not readiness. This uses what only we have (the rubric and each candidate's per-requirement result) at one LLM call per job.
+- **Not built, and why:**
+  - **Company quiz:** only 13 company profiles exist (8 with revenue).
+  - **AI-graded answers:** one LLM call per answer. The saved notes are its future input.
+  - **Aptitude tests:** commodity content.
+- **Checked:**
+  - **Real data:** `practice backfill` queued 25 sets, one per parsed JD. This session answered them in manual mode: 291 questions, 0 dropped by the checks, 6–14 per job. The location requirement ("based in Ranchi") correctly got no question.
+  - **API, live:** Siobhán (38 on Diageo's Customer Marketing job) gets 9 "To work on" (key requirements first), 1 "Strengths" (budget) and 2 "Always asked". Ticks, notes, untick, unknown key (404), not applied (404), team on `/me` (403) and candidate on the team endpoint (403) were all checked.
+  - **Browser:** 1280 and 390 px with no page errors and no sideways scroll. A tick showed on the team's list as "Practised 1 of 12".
+  - **Found in the browser:** "Your resume: none" on missing requirements, because the evaluator stores the word "none" or "not stated". The line now needs evidence (`evidenced` / `partial_evidence`), with a test.
+  - **Tests:** 487 backend (8 new: 5 unit, 3 integration covering order, privacy, the switch, a failed set and the setting off) and 71 frontend (3 new). Lint and types pass.
+  - **Demo data:** my test ticks and notes were removed afterwards.
+- **Incident while testing the migration:** my first `upgrade` failed on a constraint name. The `downgrade -1` I had chained after it then rolled back **0020 (programmes)**, not 0021. I re-applied it at once. All 9 programmes and their 12 candidates are back, because the downgrade had kept the names as text. Two things changed: the programmes got new ids and lost "created by", and a programme with no members (if any existed) would not have come back. Migration 0021 now round-trips on its own.
+- **Open:**
+  - The generate time in `make timings` (p50 42 s) is manual-mode answering, not the model.
+  - The public prep link (`/prep/{token}`) has no Practice: there's no account to save against.
+  - There is no "write new questions" button yet. A new prompt version re-queues through `practice backfill`.
+  - Pure eligibility requirements ("graduating in 2027") still get a question. It's harmless, but could be skipped later.
+
+### 2026-11-29 · Demo videos and their recording code kept in the repo (uncommitted)
+- **What:** a new [`demo/`](../demo/README.md) folder.
+  - **`videos/`:** one file per version, named `<date>_v<N>.mp4`: v1 (2026-11-27, 1:31) and v2 (2026-11-29, 1:35, with the Companies tour).
+  - **`recording/record.py`:** records the five clips in a headless browser, with a cursor and captions. It finds the demo opening by title and company, so no ids are needed.
+  - **`recording/build.py`:** joins the clips into the next dated version and warns if it runs over 2 minutes.
+  - **`recording/setup-libs.sh`:** unpacks Chromium's libraries on WSL without sudo.
+  - **`README.md`:** the version table, the steps, and the rules a re-recording must respect (an unused resume, an opening that isn't published yet, a candidate who hasn't checked it).
+- **Why:** you asked to keep the video, dated and versioned, and to keep the code for future demos.
+- **Checked:**
+  - `record.py` clips 4 and 5 were run from the repo.
+  - `build.py` was run on real clips into a temporary folder: blank frames dropped, the speed-up applied (31.8 s became 27.9 s), and no blank or frozen frames in the output.
+  - Lint passes.
+- **Fixed in the builder:** the bundled ffmpeg (4.2) pads trimmed or sped-up video with a frozen last frame. `build.py` cuts by exact frame count instead.
+- **Note:** the videos are about 5–6 MB each and will go into git when committed.
+
+### 2026-11-29 · Company "open now" count matches the Openings list (uncommitted)
+- **What:** a company's "Open now" on Companies now leaves out openings past their apply-by date, as the Openings list and its company filter already did.
+- **Why:** found while recording the demo. Companies said Diageo 25, Mondelez 17 and Unilever 17, while the Openings filter said 23, 15 and 16. The gap was openings whose closing date had passed but which were still on the careers site.
+- **Checked:** a new integration test sets one opening's closing date in the past, then checks that the company count equals the Openings list total (1 = 1). The companies tests (5) and the 386 unit tests pass.
+- **Also seen:** editing backend code while the API runs with `--reload` restarts it, and that kills a careers-site refresh in progress. The refresh stays "running" until the 30-minute stale rule marks it failed. Use `uv run python -m app.cli openings sync` (its own process) when you need a refresh during development.
+
+### 2026-11-27 · One name per action across the UI (uncommitted)
+- **What:**
+  - **One label per action:**
+    - "Open job" (was also "View job")
+    - one "Find in database" per job page (an empty-state copy was removed)
+    - "Show again" (was also "Show it again")
+    - "Apply" for candidates (was also "Apply on their site")
+    - "Apply page" (was also "Application page")
+    - "All jobs" (was also "Back to jobs")
+    - "Check my match" (was also "Check match")
+    - "Nothing published yet" in both Jobs and Openings
+  - **Page titles match the nav or back link:** Openings, Companies, Search.
+  - **Published count shown once:** in the Openings Published tab only (it was also in the link panel and a count line).
+  - **Wording list:** added to the [design system](design-system.md) so new screens use the same words.
+- **Why:** you asked to remove repeated or differently worded buttons and make wording consistent everywhere.
+- **Checked:** every button and link label was listed from the source and compared. 68 frontend tests pass (two updated to the new labels), with no type or lint errors, and all 31 pages fit a 390 px phone.
+
+### 2026-11-27 · Jobs = published openings; one Publish button (uncommitted)
+- **What:**
+  - **Jobs list:** shows exactly the published jobs, with an Archived tab for the rest. "Published" is derived from the candidates' list, not stored, so the two can't disagree.
+  - **Openings:** one **Publish** button. Once published it shows "✓ Published · Open job". "In Jobs", "Open in Jobs" and "Add to Jobs" are gone.
+  - **Job page:** **Archive** (named that at your request, not "Unpublish") takes the job off the candidates' list and out of Jobs, keeping candidates and scores. It's team only: candidates get 403 on publish and archive, which is now covered by the roles test. An archived job shows a note, Publish and Delete; only archived jobs can be deleted.
+  - **New job:** now **Add opening**. The New job page, its form and `POST /openings/{id}/job` are removed ([ADR-0015 amendment](adr/0015-candidate-accounts-and-prep-controls.md)).
+- **Why:** you saw Jobs and Published with different counts. Real data: Jobs had 24 = 17 from published openings + 7 made with New job (the demo jobs). Published had 8, because 9 openings were unpublished in the hour before (the "Published" control unpublishes on click) and their jobs stayed in Jobs. You chose: unpublish archives, and New job becomes Add opening.
+- **Checked:**
+  - **Live API:** `/jobs` returns 8 and `/openings?published=true` returns 8; Archived holds 16 (the 9 unpublished + the 7 demo jobs).
+  - **Browser:** desktop and 390 px. Jobs shows "Published 8 · Archived 16" and Openings shows "Published 8". Published rows have 8 "Open job" links; the job page shows Unpublish, or the archived note with Publish.
+  - **Tests:** 92 backend integration tests pass. The new test walks through publish, unpublish (archived, data kept) and republish (same job back), plus the removed endpoint. 68 frontend tests pass; the removed New job form took its 2.
+- **Open:** `make demo` still makes 7 jobs without an opening, so they land in Archived. They could be seeded as published openings instead.
+
+### 2026-11-27 · Phone layout the same for every role (uncommitted)
+- **What:**
+  - **Header:** on phones the staff nav gets its own row with Jobs, Openings, Search and Analytics spread evenly. Before, Analytics was pushed off the right edge by Score/Fit. Candidates (one link) keep it next to the logo. The single-row header starts at `md`; name and badges at `lg`.
+  - **Overflow fixes:**
+    - Job → Description was 505 px wide on a 390 px phone (one long word widened the grid column). Every responsive grid now starts at `grid-cols-1`, and document text breaks long words.
+    - `Tabs` are tighter below `sm`, so Analytics' three counted tabs fit at 360 px.
+  - **Stacked rows:** prep news puts Hide / Block under the headline (as video cards do). A company's careers-page reads stack date, result and timing. Programme names show in full, with the student count below.
+  - **"• undefined":** some careers sites leave a placeholder list item. `html_to_text` drops it, and the 12 stored openings with it were cleaned. Three more have "undefined" glued to real text and were left as they are.
+- **Why:** you said phone views and sections were not consistent or visible, for every role.
+- **Checked:**
+  - **Browser:** a headless browser screenshotted 30 pages at 390 and 360 px (staff, candidate and public: lists, details, every tab, forms, the public board) and measured overflow; none is left. The header was also checked at 640, 767, 768, 900, 1023, 1024 and 1280 px, for staff and candidate.
+  - **Tests:** 70 frontend and 386 backend unit tests, including a new one for the placeholder bullet.
+- **Open:** the public prep page (`/prep/{token}`) wasn't screenshotted, because tokens are stored hashed. It uses the same prep components as the candidate's Prep tab, which was checked.
+
+### 2026-11-27 · Publish = add to Jobs; programmes as a list with per-job analytics (uncommitted)
+- **What:**
+  - **Publishing:** publishing an opening now makes its job, so the JD is read and prep gathered before candidates arrive. A new `openings publish-jobs` CLI command backfills openings published before this change.
+  - **Programmes:**
+    - Programmes are a list the team keeps (`/programs`). Candidates pick one at sign-up; it's required while the list has any.
+    - Migration 0020 moved the typed values into the list.
+    - Analytics gained a Programmes tab, and each job has an analytics page (`/analytics/jobs/{id}`) showing applicants by programme, where picking a programme narrows the list ([ADR-0015 amendment](adr/0015-candidate-accounts-and-prep-controls.md)).
+- **Why:** you asked for publishing and applying to be the same thing, with the JD parsed and prep made, and for each student to belong to a programme so analytics can show which groups engage with a job, with a drill-down.
+- **Checked:**
+  - **Real data:**
+    - The migration moved 12 demo students into 9 programmes; the 3 `live-*` test accounts had none.
+    - 12 of 17 published openings had no job. The backfill made 12 jobs: all JDs were read (answered in manual mode by the other Claude session's watcher) and prep finished for all 17.
+    - Only 5 of 2,347 open openings have a description too short to publish.
+  - **Per-job numbers:** checked against students. On Business Operations Analyst, MBA 2027 · Operations shows avg 91 (93 and 89) and 1 of 2 opened (Elena, 15 min).
+  - **Tests:** 476 backend and 70 frontend. New tests cover: publish makes the job (twice gives the same job), the backfill, the programme list (public read, team-only changes, duplicates, in use), a required pick at sign-up, programme totals and the per-job breakdown, the Programmes tab drill-down, the job page filter and the manage page.
+  - **Browser:** desktop and 390 px with no errors. On phones, programme names were being cut off; rows now stack.
+- **Found on the way:** last round's `PrepPackView` had a type error that my check missed, because I ran `tsc -p .` instead of `npm run typecheck`. Fixed, and I use `npm run typecheck` from now on.
+- **Open:**
+  - Publishing an opening with a too-short description is refused. The workaround is adding it by hand with the full text.
+  - The `live-*` accounts sit under "No programme".
+
+### 2026-11-27 · Simpler screens for every role; accurate prep news (uncommitted)
+- **What:**
+  - **Every role:** page and card subtitles that explained the obvious are removed, and labels are shorter. Dates read "3 days ago", and "Apply by Dec 17 (closes Dec 17)" is now "Apply by Dec 17".
+  - **Candidate:**
+    - The jobs page shows one resume line, with the full library and programme behind "Manage".
+    - Job rows are three lines, with "Check match" where no match has been checked.
+    - A match shows the score and one line, then "To work on" and "Strengths". All requirements are behind "Requirements: 8 of 10 met".
+    - "Use another resume" opens the picker.
+  - **Team, job prep tab:**
+    - Engagement is four numbers, with details on request. The per-candidate list is dropped because the Candidates tab already shows it.
+    - "What candidates see" comes first: share, approval and sections, with a one-line status.
+  - **Team, analytics:** the to-do list is one row per action (short title · job, then names, then a button), and the totals are four numbers.
+  - **Accurate data:**
+    - Skill news only for named tools ([ADR-0010 amendment](adr/0010-prep-content-safety.md)).
+    - Demo prep time is split unevenly across sections; before, every section showed the same 21 min.
+- **Why:** you asked for a simple experience with accurate data and fewer words, for all roles.
+- **Checked:**
+  - **Word counts before → after:** candidate match page 319 → 110, candidate prep 273 → 120, candidate jobs 541 → 372, team prep tab 702 → 209, analytics 620 → 524.
+  - **Browser:** 12 screens at 1280 and 390 px, with no errors and no sideways scroll.
+  - **Tests:** 474 backend and 67 frontend. Tests were updated to the new wording, and a `news_worthy` unit test was added.
+  - **Found on the way:** Vite served a stale module after the edits and every page rendered blank. Touching the files fixed it; this was a dev-server cache problem, not a code problem.
+- **Open:** "Opened prep 10 of 17" counts applications whose prep isn't shared yet (waiting for approval).
 
 ### 2026-11-27 · Resumes per job, candidate identity, actionable analytics, demo candidates, better videos (`447175f`)
 - **What:**
@@ -611,4 +866,5 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Points rounding:** per-criterion points are stored at 2 dp, so the scoring-details column can differ from the score by 0.01. Fixing it needs a migration.
 - **Cost in API responses:** user-facing responses still include cost; needs admin endpoints and auth (Phase 6).
 - **Demo:** use `make demo` (synthetic data). Older one-shot runs remain in the database but are no longer shown anywhere.
+- **Practice, next step:** grade a written practice answer against its requirement (one LLM call per answer), using the notes candidates already save ([ADR-0016](adr/0016-interview-practice.md)).
 - **Semantic search:** keyword search is live; add embeddings (pgvector) behind the same endpoint if recruiters need synonym matching (React vs Vue).

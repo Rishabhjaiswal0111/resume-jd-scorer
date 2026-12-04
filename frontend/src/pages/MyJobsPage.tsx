@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
+import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMyJobs } from '@/features/me/api'
-import { MatchSummary, ProfileCard, ResumesCard } from '@/features/me/parts'
-import { OpeningBadges, OpeningDates } from '@/features/openings/parts'
+import { AccountBar, MatchSummary } from '@/features/me/parts'
+import { OpeningDates } from '@/features/openings/parts'
 import { useFromHere } from '@/lib/navigation'
 
 /** A candidate's start page: their resume and the jobs the hiring team published. */
@@ -25,14 +26,8 @@ export function MyJobsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Jobs for you"
-        description="Shared by your placement / hiring team. Check how your resume matches, then prepare for the interview."
-      />
-      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <ProfileCard />
-        <ResumesCard />
-      </div>
+      <PageHeader title="Jobs for you" />
+      <AccountBar />
       {jobs.isPending && <Skeleton className="h-64" />}
       {jobs.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -42,7 +37,7 @@ export function MyJobsPage() {
       {jobs.data && jobs.data.jobs.length === 0 && (
         <EmptyState
           title="No jobs shared yet"
-          description="When the hiring team publishes jobs, they appear here."
+          description="Jobs appear here when the hiring team shares them."
         />
       )}
       {jobs.data && jobs.data.jobs.length > 0 && (
@@ -80,16 +75,11 @@ export function MyJobsPage() {
                         postedAt={j.posted_at}
                         closesAt={j.closed ? null : j.closes_at}
                       />
-                      <OpeningBadges
-                        family={j.role_family_label}
-                        seniority={j.seniority_label}
-                        mentionsMba={j.mentions_mba}
-                        closed={j.closed}
-                      />
+                      {j.closed && <Badge tone="danger">Closed</Badge>}
                     </div>
-                    <div className="shrink-0">
+                    <Link to={`/my/jobs/${j.id}`} state={linkState} className="shrink-0">
                       <MatchSummary match={j.match} />
-                    </div>
+                    </Link>
                   </li>
                 ))}
               </ul>

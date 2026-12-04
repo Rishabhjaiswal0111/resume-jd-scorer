@@ -60,7 +60,7 @@ from app.db.models import (
 from app.prep.company import CompanyFacts, Wikimedia, company_key
 from app.prep.content import RULES_VERSION, quality, unsafe_reason, video_reason
 from app.prep.providers import Found, GoogleNews, ProviderError, YouTube
-from app.prep.queries import PrepQuery, build_queries
+from app.prep.queries import PrepQuery, build_queries, news_worthy
 from app.schemas.prep import (
     BlockedItem,
     CompanyFigure,
@@ -98,8 +98,7 @@ NOTE_TEXT = {
     "missing. Refresh later.",
     "no_company": "Add the company name to include news about the company.",
     "no_topics": "No key skills were found in the job description to search for.",
-    "company_not_found": "No public company profile (Wikipedia / Wikidata) matched this "
-    "company's name exactly, so none is shown.",
+    "company_not_found": "No company profile found for this name.",
     "wikimedia:rate_limited": "Wikipedia / Wikidata asked us to slow down; the company "
     "profile will be added on the next refresh.",
     "youtube:budget": "Today's YouTube search allowance is used up; refresh tomorrow for videos.",
@@ -424,6 +423,12 @@ async def _content(
                 )
             ).scalars()
         )
+    # Packs gathered before the rule: their business-phrase skill news isn't shown.
+    rows = [
+        r
+        for r in rows
+        if not (r.section == "skill" and r.kind == "news" and not news_worthy(r.topic))
+    ]
     blocked = blocked or set()
     # Blocked items are dropped before `visible`, so the next result of the same search
     # takes their place (news is capped at MAX_NEWS) and a later gathering can't bring

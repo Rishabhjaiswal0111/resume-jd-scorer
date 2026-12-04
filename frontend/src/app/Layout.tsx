@@ -30,16 +30,16 @@ function UserMenu() {
   if (!me.data) return null
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden min-w-0 text-sm text-muted-foreground sm:block">
+      <span className="hidden min-w-0 text-sm text-muted-foreground lg:block">
         <span className="truncate">{me.data.name}</span>
       </span>
       {me.data.is_demo && (
-        <Badge tone="accent" className="hidden sm:inline-flex">
+        <Badge tone="accent" className="hidden lg:inline-flex">
           Demo
         </Badge>
       )}
       {ROLE_LABEL[me.data.role] && (
-        <Badge tone="outline" className="hidden sm:inline-flex">
+        <Badge tone="outline" className="hidden lg:inline-flex">
           {ROLE_LABEL[me.data.role]}
         </Badge>
       )}
@@ -61,28 +61,37 @@ function UserMenu() {
 
 export function Layout({ area }: { area: 'staff' | 'candidate' }) {
   const home = area === 'staff' ? '/jobs' : '/my/jobs'
+  // A single link fits next to the logo on a phone; several wrap onto their own row
+  // below md, evenly spread, so none is hidden off the edge.
+  const ownRow = NAV[area].length > 1
   return (
     <div className="flex min-h-screen flex-col">
       {/* New pages open at the top; Back returns to where you were on the page. */}
       <ScrollRestoration />
       <header className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-6">
-          <NavLink to={home} aria-label="Home" className="shrink-0">
-            <span className="hidden sm:inline">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 md:h-14 md:flex-nowrap md:gap-x-6">
+          <NavLink to={home} aria-label="Home" className="flex h-14 shrink-0 items-center">
+            <span className="hidden md:inline">
               <Logo />
             </span>
-            <span className="sm:hidden">
+            <span className="md:hidden">
               <Logo showName={false} />
             </span>
           </NavLink>
-          <nav className="flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto text-sm whitespace-nowrap sm:gap-1">
+          <nav
+            aria-label="Main"
+            className={cn(
+              'flex gap-1 text-sm whitespace-nowrap',
+              ownRow && 'order-last basis-full pb-2 md:order-none md:basis-auto md:pb-0',
+            )}
+          >
             {NAV[area].map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:text-foreground sm:px-2',
+                    'flex-1 rounded-md px-2 py-1.5 text-center text-muted-foreground transition-colors hover:text-foreground md:flex-none md:py-1',
                     isActive &&
                       'bg-accent font-medium text-accent-foreground hover:text-accent-foreground',
                   )
@@ -92,7 +101,7 @@ export function Layout({ area }: { area: 'staff' | 'candidate' }) {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex h-14 shrink-0 items-center gap-2">
             <HealthBadge />
             {area === 'staff' && <ScoreDisplayToggle />}
             <UserMenu />

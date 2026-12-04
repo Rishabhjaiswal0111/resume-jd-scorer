@@ -862,3 +862,17 @@ name = "HackerRank"
 sector = "Technology"
 source = "greenhouse"
 board = "hackerrank"
+
+# Global search: jobs from job boards (LinkedIn, Naukri, Indeed, ...) through JSearch,
+# which reads Google for Jobs (docs/adr/0017). Paid: each page of each query is one
+# credit (10 jobs), within JSEARCH_MONTHLY_CREDITS. Needs JSEARCH_API_KEY; without it
+# the feed is skipped and nothing is called. Each job is stored under its real employer.
+[[company]]
+key = "global-search"
+name = "Global search"
+sector = "Global search"
+source = "jsearch"
+# Defaults chosen by real calls, see app/openings/jsearch.py DEFAULT_QUERIES.
+queries = ["graduate engineer trainee", "software engineer fresher", "management trainee", "entry level analyst"]
+pages_per_query = 1
+every_hours = 72

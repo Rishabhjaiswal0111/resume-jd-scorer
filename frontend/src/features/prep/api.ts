@@ -71,6 +71,8 @@ export function useUpdateCompany(jobId: string) {
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.job(jobId), job)
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobPrep(jobId) })
+      // Show nothing / the practice switch change what candidates see of practice too.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobPractice(jobId) })
     },
   })
 }

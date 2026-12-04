@@ -1,6 +1,6 @@
 import { Newspaper, PlayCircle } from 'lucide-react'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 
 import { hasContent, type PackContent } from './api'
@@ -14,6 +14,13 @@ function SubHeading({ icon: Icon, children }: { icon: typeof Newspaper; children
       {children}
     </h4>
   )
+}
+
+/** "consumer insights" -> "Consumer insights"; "SQL", "iOS" stay as they are. */
+function sentenceCase(text: string): string {
+  return /^[a-z]/.test(text) && !/[A-Z]/.test(text)
+    ? text.charAt(0).toUpperCase() + text.slice(1)
+    : text
 }
 
 /** The material itself: company news, role videos, then each key skill's videos and news.
@@ -34,7 +41,7 @@ export function PrepPackView({
     return (
       <EmptyState
         title="Nothing found yet"
-        description="No videos or recent news matched this role's key skills or company."
+        description="No videos or news matched this role yet."
       />
     )
   return (
@@ -44,7 +51,6 @@ export function PrepPackView({
         <Card data-track-section="role">
           <CardHeader>
             <CardTitle>{roleTitle} interviews</CardTitle>
-            <CardDescription>Questions often asked for this kind of role.</CardDescription>
           </CardHeader>
           <CardContent>
             <VideoGrid videos={pack.role_videos} />
@@ -54,19 +60,18 @@ export function PrepPackView({
       {pack.topics.map((topic) => (
         <Card key={topic.topic} data-track-section="skill" data-track-topic={topic.topic}>
           <CardHeader>
-            <CardTitle>{topic.topic}</CardTitle>
-            <CardDescription>A key skill for this role.</CardDescription>
+            <CardTitle>{sentenceCase(topic.topic)}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             {topic.videos.length > 0 && (
               <section className="space-y-3">
-                <SubHeading icon={PlayCircle}>Interview questions</SubHeading>
+                {topic.news.length > 0 && <SubHeading icon={PlayCircle}>Videos</SubHeading>}
                 <VideoGrid videos={topic.videos} />
               </section>
             )}
             {topic.news.length > 0 && (
               <section className="space-y-3">
-                <SubHeading icon={Newspaper}>In the news</SubHeading>
+                {topic.videos.length > 0 && <SubHeading icon={Newspaper}>News</SubHeading>}
                 <NewsList items={topic.news} />
               </section>
             )}

@@ -32,13 +32,15 @@ export function formatDaysAgo(iso: string, now: Date = new Date()): string {
   return formatDate(iso)
 }
 
-/** "just now", "12 min ago", "3 h ago", then the date and time. */
+/** "just now", "12 min ago", "3 h ago", "yesterday", "5 days ago", then the date. */
 export function formatAgo(iso: string, now: Date = new Date()): string {
   const minutes = Math.round((now.getTime() - new Date(iso).getTime()) / 60_000)
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
   if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`
-  return formatDateTime(iso)
+  const days = Math.round(minutes / (24 * 60))
+  if (days < 30) return days === 1 ? 'yesterday' : `${days} days ago`
+  return formatDate(iso)
 }
 
 /** How long something took: "850 ms", "4.3 s", "3 min 38 s". */

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { ScoreRing } from '@/components/score/score-ring'
 import { VerdictBadge } from '@/components/score/verdict-badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -16,13 +17,16 @@ import {
   useTeamAnalytics,
   type CandidateRow,
   type JobRow,
+  type ProgramRow,
   type TeamAnalytics,
 } from '@/features/analytics/api'
+import { ProgramTable } from '@/features/analytics/ProgramTable'
 import { ActionList, PrepStateBadge } from '@/features/analytics/parts'
 import { formatAgo, formatSeconds } from '@/lib/format'
 import { useFromHere, type NavState } from '@/lib/navigation'
 
-type View = 'candidates' | 'jobs'
+type View = 'candidates' | 'programs' | 'jobs'
+const VIEWS: View[] = ['candidates', 'programs', 'jobs']
 type Sort = 'match' | 'activity' | 'recent' | 'name'
 
 const SORTS: Record<Sort, (a: CandidateRow, b: CandidateRow) => number> = {
@@ -37,16 +41,10 @@ function Totals({ t }: { t: TeamAnalytics['totals'] }) {
     <Card>
       <CardContent className="pt-4 sm:pt-6">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat
-            label="Candidates"
-            value={`${t.candidate_accounts} (${t.with_resume} with a resume)`}
-          />
+          <Stat label="Candidates" value={t.candidate_accounts} />
           <Stat label="Matches checked" value={t.applications} />
-          <Stat label="Good matches" value={`${t.good_fits} (${t.strong_fits} strong)`} />
-          <Stat label="Average match" value={t.avg_score ?? '–'} />
+          <Stat label="Good matches" value={t.good_fits} />
           <Stat label="Opened prep" value={`${t.prep_opened} of ${t.applications}`} />
-          <Stat label="Watched or read" value={t.engaged} />
-          <Stat label="Active last 7 days" value={t.active_7d} />
         </dl>
       </CardContent>
     </Card>
@@ -66,21 +64,25 @@ function Prep({ c }: { c: CandidateRow }) {
 function CandidatesView({
   rows,
   programs,
+  program,
+  setProgram,
   linkState,
 }: {
   rows: CandidateRow[]
-  programs: string[]
+  programs: ProgramRow[]
+  /** A programme id, "none" (without one) or "" (all): kept in the URL. */
+  program: string
+  setProgram: (program: string) => void
   linkState: NavState
 }) {
   const [q, setQ] = useState('')
-  const [program, setProgram] = useState('')
   const [sort, setSort] = useState<Sort>('match')
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return rows
       .filter(
         (c) =>
-          (!program || c.program === program) &&
+          (!program || (c.program_id ?? 'none') === program) &&
           words.every((w) => `${c.name} ${c.email} ${c.program ?? ''}`.toLowerCase().includes(w)),
       )
       .sort(SORTS[sort])
@@ -93,7 +95,7 @@ function CandidatesView({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search name, email, programme…"
+          placeholder="Search"
           aria-label="Search candidates"
           className="min-w-0 flex-1"
         />
@@ -106,8 +108,8 @@ function CandidatesView({
           >
             <option value="">All programmes</option>
             {programs.map((p) => (
-              <option key={p} value={p}>
-                {p}
+              <option key={p.program_id ?? 'none'} value={p.program_id ?? 'none'}>
+                {p.name}
               </option>
             ))}
           </Select>
@@ -118,17 +120,14 @@ function CandidatesView({
           onChange={(e) => setSort(e.target.value as Sort)}
           className="w-full sm:w-48"
         >
-          <option value="match">Best match first</option>
-          <option value="activity">Most prep time first</option>
-          <option value="recent">Recently active first</option>
+          <option value="match">Best match</option>
+          <option value="activity">Most prep time</option>
+          <option value="recent">Recently active</option>
           <option value="name">Name A–Z</option>
         </Select>
       </div>
       {shown.length === 0 ? (
-        <EmptyState
-          title="No candidates match"
-          description="Try other words or another programme."
-        />
+        <EmptyState title="No candidates match" description="Try other words." />
       ) : (
         <Card>
           <ul className="divide-y">
@@ -240,19 +239,13 @@ function JobsView({ rows, linkState }: { rows: JobRow[]; linkState: NavState }) 
               )
               return (
                 <li key={j.job_id}>
-                  {j.mine ? (
-                    <Link
-                      to={`/jobs/${j.job_id}`}
-                      state={linkState}
-                      className="flex flex-col gap-3 px-4 py-3 hover:bg-muted/40 md:flex-row md:items-center md:gap-4"
-                    >
-                      {body}
-                    </Link>
-                  ) : (
-                    <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-4">
-                      {body}
-                    </div>
-                  )}
+                  <Link
+                    to={`/analytics/jobs/${j.job_id}`}
+                    state={linkState}
+                    className="flex flex-col gap-3 px-4 py-3 hover:bg-muted/40 md:flex-row md:items-center md:gap-4"
+                  >
+                    {body}
+                  </Link>
                 </li>
               )
             })}
@@ -267,15 +260,20 @@ function JobsView({ rows, linkState }: { rows: JobRow[]; linkState: NavState }) 
 export function AnalyticsPage() {
   const data = useTeamAnalytics()
   const [params, setParams] = useSearchParams()
-  const view: View = params.get('view') === 'jobs' ? 'jobs' : 'candidates'
+  const asked = params.get('view') as View | null
+  const view: View = asked && VIEWS.includes(asked) ? asked : 'candidates'
+  const program = params.get('program') ?? ''
+  function go(next: View, programId = '') {
+    const p: Record<string, string> = {}
+    if (next !== 'candidates') p.view = next
+    if (programId) p.program = programId
+    setParams(p, { replace: true })
+  }
   const linkState = useFromHere('Analytics')
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Analytics"
-        description="What needs doing, then how candidates are matching and preparing, across every job."
-      />
+      <PageHeader title="Analytics" />
       {data.isPending && <Skeleton className="h-64" />}
       {data.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -286,7 +284,7 @@ export function AnalyticsPage() {
         <>
           <section className="space-y-3" aria-labelledby="actions-heading">
             <h2 id="actions-heading" className="text-lg font-semibold">
-              Needs attention
+              To do
             </h2>
             <ActionList actions={data.data.actions} linkState={linkState} />
           </section>
@@ -294,9 +292,14 @@ export function AnalyticsPage() {
           <Tabs<View>
             label="Analytics view"
             value={view}
-            onChange={(v) => setParams(v === 'jobs' ? { view: 'jobs' } : {}, { replace: true })}
+            onChange={(v) => go(v)}
             tabs={[
               { value: 'candidates', label: 'Candidates', count: data.data.candidates.length },
+              {
+                value: 'programs',
+                label: 'Programmes',
+                count: data.data.programs.filter((p) => p.program_id).length,
+              },
               {
                 value: 'jobs',
                 label: 'Jobs',
@@ -309,8 +312,30 @@ export function AnalyticsPage() {
               <CandidatesView
                 rows={data.data.candidates}
                 programs={data.data.programs}
+                program={program}
+                setProgram={(p) => go('candidates', p)}
                 linkState={linkState}
               />
+            ) : view === 'programs' ? (
+              <div className="space-y-3">
+                <div className="flex justify-end">
+                  <Link
+                    to="/programs"
+                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                  >
+                    Manage programmes
+                  </Link>
+                </div>
+                {data.data.programs.length ? (
+                  <ProgramTable
+                    rows={data.data.programs}
+                    people="students"
+                    onSelect={(id) => go('candidates', id ?? 'none')}
+                  />
+                ) : (
+                  <EmptyState title="No programmes yet" />
+                )}
+              </div>
             ) : (
               <JobsView rows={data.data.jobs} linkState={linkState} />
             )}

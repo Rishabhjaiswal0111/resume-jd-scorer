@@ -20,6 +20,7 @@ from app.schemas.me import (
     MyResume,
     ProfileUpdate,
 )
+from app.schemas.practice import PracticeUpdate, PracticeView
 from app.services import applicant_service
 from app.services.worker import get_worker
 from app.storage import get_storage
@@ -145,3 +146,26 @@ async def prep_report(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await applicant_service.prep_flag(session, user, opening_id, body)
+
+
+@router.get("/jobs/{opening_id}/practice", response_model=PracticeView)
+async def practice(
+    opening_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> PracticeView:
+    """Likely interview questions for this job, what your resume doesn't show first
+    (docs/adr/0016). 404 before your match is checked or when the team turned it off."""
+    return await applicant_service.practice(session, user, opening_id)
+
+
+@router.patch("/jobs/{opening_id}/practice/{key}", response_model=PracticeView)
+async def save_practice(
+    opening_id: UUID,
+    key: str,
+    body: PracticeUpdate,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> PracticeView:
+    """Tick a question practised and/or keep notes on it (only you see the notes)."""
+    return await applicant_service.save_practice(session, user, opening_id, key, body)

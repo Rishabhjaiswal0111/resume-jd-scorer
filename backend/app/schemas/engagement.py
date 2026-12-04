@@ -113,6 +113,10 @@ class EngagementBrief(BaseModel):
     videos_watched: int  # distinct videos played
     video_seconds: int
     articles_opened: int  # distinct articles
+    # Interview practice (ADR-0016): questions ticked practised, of those the job offers
+    # (None: the job has no ready question set). Counts only; notes stay private.
+    practised: int = 0
+    practice_total: int | None = None
 
 
 class SectionTime(BaseModel):

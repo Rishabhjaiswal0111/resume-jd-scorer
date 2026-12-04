@@ -165,13 +165,7 @@ function AllCandidates(props: {
         {all.error.message}
       </p>
     )
-  if (all.data.length === 0)
-    return (
-      <EmptyState
-        title="Your database is empty"
-        description="Resumes you upload to jobs, or below, are kept here and searchable."
-      />
-    )
+  if (all.data.length === 0) return <EmptyState title="Your database is empty" />
   return (
     <section className="space-y-3">
       {props.heading}
@@ -272,10 +266,7 @@ export function SearchPage() {
   return (
     <div className="space-y-6 pb-36 sm:pb-24">
       <BackLink />
-      <PageHeader
-        title="Search candidates"
-        description="Find people already in your database and add them to a job, where they're scored against it."
-      />
+      <PageHeader title="Search" />
       <Card>
         <CardContent className="space-y-5 pt-4 sm:pt-6">
           <div className="space-y-2">
@@ -401,7 +392,7 @@ export function SearchPage() {
                     state={fromHere}
                     className="font-medium text-primary"
                   >
-                    View job
+                    Open job
                   </Link>
                 </p>
                 <Button

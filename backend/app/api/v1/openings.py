@@ -41,6 +41,7 @@ async def list_openings(
     company: str | None = None,
     city: str | None = None,
     seniority: str | None = None,
+    origin: str | None = None,
     mba: bool = False,
     published: bool = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -50,9 +51,10 @@ async def list_openings(
     settings: Settings = Depends(get_settings),
 ) -> OpeningList:
     """Recent openings (the last `openings_max_age_days`), newest first, with counts for
-    every filter. `published=true` lists your board instead (any age). Opening this starts a
-    gathering in the background when the last one is older than openings_auto_sync_hours."""
-    await openings_service.maybe_auto_sync(session, settings)
+    every filter. `published=true` lists your board instead (any age). `origin`:
+    companies (careers sites and added by hand) | global (Global search). Gathering runs
+    on a schedule (the worker), when an admin asks (POST /openings/sync) or with
+    `make openings`."""
     filters = Filters(
         q=q,
         track=track or None,
@@ -61,6 +63,7 @@ async def list_openings(
         company=company or None,
         city=city or None,
         seniority=seniority or None,
+        origin=origin or None,
         mba=mba,
         published=published,
         limit=limit,
@@ -78,7 +81,9 @@ async def add_opening(
 ) -> OpeningDetail:
     """Add an opening by hand (one not on a careers site we read): any team member.
     Published on your candidate page too unless `publish` is false."""
-    return await openings_service.create_manual(session, settings, user, body)
+    detail = await openings_service.create_manual(session, get_storage(), settings, user, body)
+    get_worker().wake()
+    return detail
 
 
 @router.get("/sync", response_model=SyncStatus | None)
@@ -165,37 +170,31 @@ async def reopen_opening(
     return await openings_service.reopen_manual(session, settings, user, opening_id)
 
 
-@router.put("/{opening_id}/publish", status_code=204)
+@router.put("/{opening_id}/publish", response_model=OpeningJob)
 async def publish(
-    opening_id: UUID,
-    user: User = Depends(current_user),
-    session: AsyncSession = Depends(get_session),
-) -> None:
-    """Publish the opening on your candidate jobs page (everyone with its link sees it).
-    409 OPENING_CLOSED when it no longer takes applications."""
-    await openings_service.set_published(session, user, opening_id, published=True)
-
-
-@router.delete("/{opening_id}/publish", status_code=204)
-async def unpublish(
-    opening_id: UUID,
-    user: User = Depends(current_user),
-    session: AsyncSession = Depends(get_session),
-) -> None:
-    await openings_service.set_published(session, user, opening_id, published=False)
-
-
-@router.post("/{opening_id}/job", response_model=OpeningJob, status_code=201)
-async def create_job(
     opening_id: UUID,
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> OpeningJob:
-    """Add the opening to Jobs, so candidates in your database can be scored against it."""
-    job = await openings_service.create_job(session, get_storage(), settings, user, opening_id)
+    """Publish the opening to candidates. It is added to your Jobs at the same time, so
+    the JD is read and interview prep gathered before anyone applies.
+    409 OPENING_CLOSED when it no longer takes applications; 422 when the careers site
+    gave no description."""
+    job = await openings_service.publish(session, get_storage(), settings, user, opening_id)
     get_worker().wake()
     return OpeningJob(job_id=job.id)
+
+
+@router.delete("/{opening_id}/publish", status_code=204)
+async def archive(
+    opening_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Archive: take it off the candidates' list and out of Jobs. Its job, candidates and
+    scores are kept; publishing again brings the same job back. Team only (router)."""
+    await openings_service.set_published(session, user, opening_id, published=False)
 
 
 # ---------------------------------------------------------------- public board

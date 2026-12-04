@@ -45,7 +45,7 @@ function PointCard(props: {
 /** Key takeaways, scorecard style: strengths and concerns side by side. */
 export function Takeaways({ pros, cons }: { pros: Point[]; cons: Point[] }) {
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <PointCard
         title="Strengths"
         points={pros}

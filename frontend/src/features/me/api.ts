@@ -79,7 +79,7 @@ export function useMyProfile() {
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: { name?: string; program?: string | null }) =>
+    mutationFn: (body: { name?: string; program_id?: string | null }) =>
       apiFetch<MyProfile>('/me/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -114,7 +114,12 @@ export function useCheckMatch(openingId: string) {
 export function useSignup() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: { name: string; email: string; password: string; program?: string }) =>
+    mutationFn: (body: {
+      name: string
+      email: string
+      password: string
+      program_id?: string | null
+    }) =>
       apiFetch<components['schemas']['UserView']>('/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.call_context import calls_for
 from app.core.config import Settings
 from app.core.errors import (
+    AppError,
     ForbiddenError,
     NotFoundError,
     OpeningClosedError,
@@ -62,7 +63,7 @@ from app.db.models import (
 )
 from app.db.session import get_sessionmaker
 from app.openings import config as openings_config
-from app.openings import normalize, sources
+from app.openings import jsearch, normalize, sources
 from app.openings.classify import classify
 from app.openings.config import Company, OpeningsConfig, Region, RolesFile
 from app.openings.text import http_url, parse_closing, slug
@@ -82,12 +83,13 @@ from app.schemas.openings import (
     SyncCompany,
     SyncStatus,
 )
-from app.services import job_service
+from app.services import job_service, jsearch_service
 from app.storage.base import Storage
 
 log = get_logger(__name__)
 
 DEFAULT_BOARD_TITLE = "Job openings for you"
+JSEARCH = "jsearch"  # Global search feeds: one feed, many employers (docs/adr/0017)
 PAGE_MAX = 100
 _SYNC_LOCK = 7_211_002  # pg advisory lock: one "start a sync" decision at a time
 
@@ -212,6 +214,14 @@ class OpeningsSyncer:
                 scope = sync.company_key if sync else None
                 listed = await companies_repo.companies(session, self._settings)
             companies = [c for c in listed if (c.key == scope if scope else c.enabled)]
+            if not scope:
+                # Global search costs credits: a full sync reads a feed only when it's due.
+                async with self._sessionmaker() as session:
+                    due = await due_feeds(session, companies)
+                companies = [c for c in companies if c.source != JSEARCH or c.key in due]
+            # A job board job from a company whose careers site is read already is left
+            # out: the careers-site copy is fuller and closes when the job does.
+            careers = {slug(c.name) for c in listed if c.enabled and c.source != JSEARCH}
             # How many it will read, so progress ("34 of 70") shows while it runs.
             async with self._sessionmaker() as session:
                 await session.execute(
@@ -240,6 +250,7 @@ class OpeningsSyncer:
                             cfg.roles,
                             workday if c.source == "workday" else general,
                             http,
+                            careers,
                         )
                         for c in companies
                     )
@@ -296,23 +307,33 @@ class OpeningsSyncer:
         roles: RolesFile,
         gate: asyncio.Semaphore,
         client: httpx.AsyncClient,
+        careers: set[str] | None = None,
     ) -> _CompanyResult:
         async with gate:
             started = time.perf_counter()
             http = sources.PoliteClient(client, self._settings.openings_request_gap_seconds)
             fetched: sources.Fetched | None = None
             error: tuple[str, str] | None = None
+            skipped = False
             try:
-                fetched = await sources.fetch(company, http, window)
-                if self._settings.openings_fetch_descriptions:
-                    await self._add_descriptions(company, http, fetched)
+                if company.source == JSEARCH:
+                    fetched = await self._global_search(
+                        sync_id, company, window, client, careers or set()
+                    )
+                    http.requests = fetched.requests
+                else:
+                    fetched = await sources.fetch(company, http, window)
+                    if self._settings.openings_fetch_descriptions:
+                        await self._add_descriptions(company, http, fetched)
+            except jsearch_service.FeedSkippedError as exc:
+                error, skipped = (exc.code, exc.message), True
             except sources.SourceError as exc:
                 error = (exc.code, exc.message)
             except Exception as exc:  # a bug in one connector must not stop the rest
                 log.exception("openings_company_failed", company=company.key)
                 error = ("internal", f"{type(exc).__name__}: {exc}"[:300])
             fetch_ms = elapsed_ms(started)
-            result = _CompanyResult(requests=http.requests, failed=fetched is None)
+            result = _CompanyResult(requests=http.requests, failed=fetched is None and not skipped)
             async with self._sessionmaker() as session:
                 if fetched is not None:
                     result.found = len(fetched.postings)
@@ -324,11 +345,11 @@ class OpeningsSyncer:
                         sync_id=sync_id,
                         company_key=company.key,
                         source=company.source,
-                        status="ok" if fetched is not None else "failed",
+                        status="ok" if fetched is not None else "skipped" if skipped else "failed",
                         found=result.found,
                         added=result.added,
                         closed=result.closed,
-                        complete=bool(fetched and fetched.complete),
+                        complete=bool(fetched is not None and fetched.complete),
                         requests=http.requests,
                         duration_ms=fetch_ms,
                         notes=(fetched.notes if fetched else {}),
@@ -338,6 +359,23 @@ class OpeningsSyncer:
                 )
                 await session.commit()
             return result
+
+    async def _global_search(
+        self,
+        sync_id: UUID,
+        company: Company,
+        window: sources.Window,
+        client: httpx.AsyncClient,
+        careers: set[str],
+    ) -> sources.Fetched:
+        """A Global search feed: its queries through the credit ledger and cache. A search
+        never sees every job, so the read is never complete (nothing is auto-closed: jobs
+        leave the list when they pass the age window)."""
+        feed = jsearch_service.JSearchFeed(self._settings, self._sessionmaker, client)
+        found = await feed.fetch(company, window.region, since=window.since, sync_id=sync_id)
+        kept = [p for p in found.postings if slug(p.employer or "") not in careers]
+        notes = {**found.notes, "dropped_careers_site": len(found.postings) - len(kept)}
+        return sources.Fetched(kept, found.calls, False, notes)
 
     async def _add_descriptions(
         self, company: Company, http: sources.PoliteClient, fetched: sources.Fetched
@@ -407,6 +445,16 @@ def derive(opening: Opening, roles: RolesFile, region: Region) -> None:
     opening.mentions_mba = c.mentions_mba
 
 
+async def _feed_jobs(session: AsyncSession, feed_key: str) -> dict[tuple[str, str], str]:
+    """A feed's open jobs: (company_key, title words) -> external_id."""
+    rows = await session.execute(
+        select(Opening.company_key, Opening.title, Opening.external_id).where(
+            Opening.feed_key == feed_key, Opening.closed_at.is_(None)
+        )
+    )
+    return {(r.company_key, jsearch.words(r.title)): r.external_id for r in rows}
+
+
 async def store(
     session: AsyncSession,
     company: Company,
@@ -423,12 +471,23 @@ async def store(
     list saying "Posted 3 Days Ago" never overwrites the page's exact date."""
     now = datetime.now(UTC)
     added = 0
+    feed = company.source == JSEARCH
+    stored = await _feed_jobs(session, company.key) if feed else {}
+    keys: list[str] = []
     for p in fetched.postings:
+        # A Global search feed has many employers: each is its own company.
+        company_key = employer_key(p.employer or company.name) if feed else company.key
+        # The same job from another board (another job_uid) is stored already.
+        if stored.get((company_key, jsearch.words(p.title)), p.external_id) != p.external_id:
+            continue
+        keys.append(company_key)
         values: dict[str, Any] = {
-            "company_key": company.key,
-            "company": company.name,
+            "company_key": company_key,
+            "company": (p.employer or company.name) if feed else company.name,
             "sector": company.sector,
             "source": company.source,
+            "publisher": p.publisher,
+            "feed_key": company.key if feed else None,
             "external_id": p.external_id,
             "title": p.title or "Untitled opening",
             "location_raw": " ".join((p.location or "").split())[:500],
@@ -466,12 +525,18 @@ async def store(
                 "company": new.company,
                 "sector": new.sector,
                 "source": new.source,
+                "publisher": new.publisher,
+                "feed_key": new.feed_key,
                 "title": new.title,
                 "department": new.department,
                 "detail_ref": new.detail_ref,
                 "raw": new.raw,
                 "raw_detail": func.coalesce(new.raw_detail, Opening.raw_detail),
-                "posted_at": page_wins("posted_at"),
+                # A feed's date may be when it was first found (no date sent): keep the
+                # earliest, so a job found again doesn't look newer.
+                "posted_at": (
+                    func.least(Opening.posted_at, new.posted_at) if feed else page_wins("posted_at")
+                ),
                 "closes_at": page_wins("closes_at"),
                 "location_raw": page_wins("location_raw"),
                 "employment_type": func.coalesce(
@@ -495,7 +560,7 @@ async def store(
     if fetched.postings:
         rows = await session.execute(
             select(Opening).where(
-                Opening.company_key == company.key,
+                Opening.company_key.in_(set(keys)),
                 Opening.external_id.in_([p.external_id for p in fetched.postings]),
             )
         )
@@ -504,7 +569,7 @@ async def store(
         await session.flush()
 
     closed = 0
-    if fetched.complete:
+    if fetched.complete and not feed:
         # Seen before, should have been in this read (still inside the window), but wasn't.
         res = await session.execute(
             update(Opening)
@@ -518,6 +583,57 @@ async def store(
         )
         closed = res.rowcount or 0  # type: ignore[attr-defined]
     return added, closed
+
+
+def employer_key(employer: str) -> str:
+    return f"{JSEARCH}:{slug(employer)}"[:64]
+
+
+async def due_feeds(session: AsyncSession, companies: list[Company]) -> set[str]:
+    """The Global search feeds whose last read (of any outcome) is `every_hours` old."""
+    feeds = {c.key: c for c in companies if c.source == JSEARCH and c.enabled}
+    if not feeds:
+        return set()
+    last = dict(
+        (
+            await session.execute(
+                select(OpeningFetch.company_key, func.max(OpeningFetch.created_at))
+                .where(OpeningFetch.company_key.in_(feeds))
+                .group_by(OpeningFetch.company_key)
+            )
+        ).all()
+    )
+    now = datetime.now(UTC)
+    return {
+        k
+        for k, c in feeds.items()
+        if last.get(k) is None
+        or last[k] <= now - timedelta(hours=c.every_hours or jsearch.EVERY_HOURS)
+    }
+
+
+async def start_due(session: AsyncSession, settings: Settings) -> OpeningSync | None:
+    """The schedule (the worker asks every `openings_schedule_poll_minutes`): a full
+    careers-site sync when the last is `openings_auto_sync_hours` old (it reads due Global
+    search feeds too), else a due Global search feed on its own. None when nothing is due
+    or a sync is running. Decided under the sync lock, so two processes start one."""
+    if not (settings.openings_enabled and settings.openings_schedule_enabled):
+        return None
+    await session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _SYNC_LOCK})
+    hours = settings.openings_auto_sync_hours
+    try:
+        if hours > 0:
+            last = await latest_sync(session)
+            if last is None or last.started_at <= datetime.now(UTC) - timedelta(hours=hours):
+                return await start_sync(session, settings, trigger="auto")
+        due = await due_feeds(session, await companies_repo.companies(session, settings))
+        if due:
+            return await start_sync(session, settings, trigger="auto", company_key=min(due))
+    except OpeningsSyncRunningError:
+        await session.rollback()
+        return None
+    await session.commit()
+    return None
 
 
 _RUNNING: set[asyncio.Task[None]] = set()
@@ -539,21 +655,6 @@ async def wait_for_background() -> None:
     """Tests: let background syncs finish."""
     while _RUNNING:
         await asyncio.gather(*list(_RUNNING), return_exceptions=True)
-
-
-async def maybe_auto_sync(session: AsyncSession, settings: Settings) -> None:
-    """Opening the page gathers again when the last gathering is old (or there was none)."""
-    if not settings.openings_enabled or settings.openings_auto_sync_hours <= 0:
-        return
-    last = await latest_sync(session)
-    age = timedelta(hours=settings.openings_auto_sync_hours)
-    if last is not None and (last.status == "running" or last.started_at > datetime.now(UTC) - age):
-        return
-    try:
-        sync = await start_sync(session, settings, trigger="auto")
-    except (OpeningsSyncRunningError, OpeningsSyncTooSoonError):
-        return
-    launch(settings, sync.id)
 
 
 async def sync_status(
@@ -626,6 +727,7 @@ class Filters:
     company: str | None = None
     city: str | None = None
     seniority: str | None = None
+    origin: str | None = None  # careers | global | manual (ORIGINS)
     mba: bool = False
     published: bool = False
     limit: int = 50
@@ -648,10 +750,28 @@ async def get_or_create_board(session: AsyncSession, owner: User) -> OpeningBoar
     ).scalar_one()
 
 
+# The Openings page's two lists: company openings (careers sites and ones added by hand)
+# and Global search (job boards through JSearch; the vendor is never named in the app).
+ORIGINS = {"companies": "Company openings", "global": "Global search"}
+
+
+def origin(source: str) -> str:
+    """An opening's own origin: careers | manual | global (OpeningItem.origin)."""
+    return "manual" if source == MANUAL else "global" if source == JSEARCH else "careers"
+
+
+def _list_of(source: str) -> str:
+    return "global" if source == JSEARCH else "companies"
+
+
+def _origin_is(key: str) -> ColumnElement[bool]:
+    return Opening.source == JSEARCH if key == "global" else Opening.source != JSEARCH
+
+
 def _visible(settings: Settings, enabled: list[str]) -> ColumnElement[bool]:
     """Open (on the site and before its closing date), and either recent and from a
-    company still enabled in the company list, or added by hand (those stay until their
-    closing date or until closed)."""
+    company (or Global search feed) still enabled in the company list, or added by hand
+    (those stay until their closing date or until closed)."""
     now = datetime.now(UTC)
     since = now - timedelta(days=settings.openings_max_age_days)
     return and_(
@@ -659,7 +779,13 @@ def _visible(settings: Settings, enabled: list[str]) -> ColumnElement[bool]:
         or_(Opening.closes_at.is_(None), Opening.closes_at >= now),
         or_(
             Opening.source == MANUAL,
-            and_(Opening.posted_at >= since, Opening.company_key.in_(enabled)),
+            and_(
+                Opening.posted_at >= since,
+                or_(
+                    and_(Opening.source != JSEARCH, Opening.company_key.in_(enabled)),
+                    and_(Opening.source == JSEARCH, Opening.feed_key.in_(enabled)),
+                ),
+            ),
         ),
     )
 
@@ -688,6 +814,8 @@ def _conditions(f: Filters, *, skip: str | None = None) -> list[ColumnElement[bo
         out.append(literal(f.city) == any_(Opening.cities))
     if f.seniority and skip != "seniority":
         out.append(Opening.seniority == f.seniority)
+    if f.origin in ORIGINS and skip != "origin":
+        out.append(_origin_is(f.origin))
     if f.mba and skip != "mba":
         out.append(Opening.mentions_mba.is_(True))
     return out
@@ -744,6 +872,8 @@ def _item(
         "mentions_mba": o.mentions_mba,
         "published": o.id in published,
         "manual": o.source == MANUAL,
+        "origin": origin(o.source),
+        "publisher": o.publisher,
         "closes_at": o.closes_at,
         "closed": _is_closed(o),
         "closed_reason": closed_reason(o),
@@ -772,6 +902,10 @@ async def _facets(
     companies = await counts(Opening.company_key, "company")
     cities = await counts(func.unnest(Opening.cities), "city")
     levels = await counts(Opening.seniority, "seniority")
+    sources_ = await counts(Opening.source, "origin")
+    origins: dict[str, int] = {}
+    for source, n in sources_.items():
+        origins[_list_of(source)] = origins.get(_list_of(source), 0) + n
     mba = (
         await session.execute(
             select(func.count()).where(
@@ -805,6 +939,10 @@ async def _facets(
             if levels.get(s.key)
         ],
         mba=int(mba),
+        # Both lists always, so their tabs can show a count (0 too).
+        origins=[
+            FacetOption(key=k, label=label, count=origins.get(k, 0)) for k, label in ORIGINS.items()
+        ],
     )
 
 
@@ -814,6 +952,7 @@ async def list_openings(
     cfg = load_config(settings)
     companies = await companies_repo.companies(session, settings)
     enabled = [c.key for c in companies if c.enabled]
+    companies_on = sum(c.enabled and c.source != JSEARCH for c in companies)
     board = await get_or_create_board(session, owner)
     published = await _published_ids(session, board)
     # The published view is the board as candidates see it: every published opening, any age.
@@ -841,7 +980,7 @@ async def list_openings(
         (
             await session.execute(
                 select(Opening.company_key, Opening.company)
-                .where(Opening.source == MANUAL)
+                .where(Opening.source.in_((MANUAL, JSEARCH)))
                 .distinct()
             )
         ).all()
@@ -854,7 +993,7 @@ async def list_openings(
         total=int(total),
         facets=facets,
         max_age_days=settings.openings_max_age_days,
-        companies_enabled=len(enabled),
+        companies_enabled=companies_on,
         sync=status,
         board=BoardInfo(token=board.token, title=board.title, count=len(published)),
     )
@@ -964,6 +1103,60 @@ async def set_published(
     await session.commit()
 
 
+async def publish(
+    session: AsyncSession, storage: Storage, settings: Settings, owner: User, opening_id: UUID
+) -> Job:
+    """Publish = add to Jobs + show on the candidate page (docs/adr/0015): the job is made
+    first, so its JD is read and its interview prep gathered before candidates arrive.
+    422 when the careers site gives no description (nothing to score against), 409 when
+    the opening is closed. Publishing again changes nothing."""
+    opening = await _get(session, opening_id)
+    if _is_closed(opening):
+        raise OpeningClosedError("This opening no longer takes applications")
+    try:
+        job = await create_job(session, storage, settings, owner, opening_id)
+    except ValidationFailedError as error:
+        # e.g. "too short": said in terms of the opening, not of pasted text.
+        raise ValidationFailedError(
+            "This opening's description is too short or missing on the careers site, so it "
+            "can't be read or scored. Add it by hand with the full description instead."
+        ) from error
+    await set_published(session, owner, opening_id, published=True)
+    log.info("opening_published", opening_id=str(opening_id), job_id=str(job.id))
+    return job
+
+
+async def jobs_for_published(
+    session: AsyncSession, storage: Storage, settings: Settings
+) -> tuple[int, list[str]]:
+    """Openings published before "publish = add to Jobs": make each publisher's job now
+    (JD read and prep gathered by the worker). Returns (jobs made, openings skipped with
+    why). Closed openings are left as they are."""
+    rows = (
+        await session.execute(
+            select(OpeningShare.opening_id, OpeningBoard.owner_id)
+            .join(OpeningBoard, OpeningBoard.id == OpeningShare.board_id)
+            .order_by(OpeningShare.created_at)
+        )
+    ).all()
+    made, skipped = 0, []
+    for opening_id, owner_id in rows:
+        owner = await session.get(User, owner_id)
+        opening = await _get(session, opening_id)
+        if owner is None or _is_closed(opening):
+            continue
+        if (await _jobs_by_opening(session, owner, [opening_id])).get(opening_id) is not None:
+            continue
+        label = f"{opening.title} ({opening.company})"
+        try:
+            await create_job(session, storage, settings, owner, opening_id)
+            made += 1
+        except AppError as error:
+            await session.rollback()
+            skipped.append(f"{label}: {error}")
+    return made, skipped
+
+
 # ====================================================================== added by hand
 
 MANUAL = "manual"
@@ -1003,7 +1196,7 @@ def _apply_manual(opening: Opening, body: OpeningInput, cfg: OpeningsConfig) -> 
 
 
 async def create_manual(
-    session: AsyncSession, settings: Settings, user: User, body: OpeningCreate
+    session: AsyncSession, storage: Storage, settings: Settings, user: User, body: OpeningCreate
 ) -> OpeningDetail:
     """An opening the team heard of directly. Shared like every opening; published on
     your candidate page too unless `publish` is false."""
@@ -1020,10 +1213,10 @@ async def create_manual(
     session.add(opening)
     await session.flush()
     opening_id = opening.id
-    if body.publish:
-        await set_published(session, user, opening_id, published=True)
     await session.commit()
     log.info("opening_added", opening_id=str(opening_id), user_id=str(user.id))
+    if body.publish:
+        await publish(session, storage, settings, user, opening_id)
     return await opening_detail(session, settings, user, opening_id)
 
 

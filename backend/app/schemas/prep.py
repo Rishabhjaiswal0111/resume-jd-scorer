@@ -13,8 +13,8 @@ PrepStatus = Literal["none", "queued", "fetching", "ready", "failed"]
 
 
 # The parts of a pack a recruiter can switch off for candidates (PREP_CONTROL_SECTIONS):
-# company profile, company news, role videos, skill topics.
-PrepSection = Literal["company", "updates", "role", "skill"]
+# company profile, company news, role videos, skill topics, practice questions (ADR-0016).
+PrepSection = Literal["company", "updates", "role", "skill", "practice"]
 
 
 class PrepItem(BaseModel):
@@ -117,7 +117,7 @@ class JobCompanyUpdate(BaseModel):
     company_profile_hidden: bool | None = None
     prep_review_required: bool | None = None
     prep_shown: bool | None = None  # false: candidates see no prep at all
-    prep_hidden_sections: list[PrepSection] | None = Field(default=None, max_length=4)
+    prep_hidden_sections: list[PrepSection] | None = Field(default=None, max_length=5)
 
 
 class BlockedItem(BaseModel):

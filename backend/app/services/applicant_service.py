@@ -39,6 +39,7 @@ from app.db.models import (
     OpeningBoard,
     OpeningShare,
     PrepInvite,
+    Program,
     ScoringRun,
     User,
 )
@@ -56,7 +57,14 @@ from app.schemas.me import (
     SignupRequest,
 )
 from app.schemas.openings import BoardOpening
-from app.services import candidate_service, engagement_service, openings_service
+from app.schemas.practice import PracticeUpdate, PracticeView
+from app.services import (
+    candidate_service,
+    engagement_service,
+    openings_service,
+    practice_service,
+    program_service,
+)
 from app.services.auth_service import get_user_by_email
 from app.services.document_service import ingest_pdf, load_text
 from app.services.run_view import display_verdict, run_detail, whole_score
@@ -94,26 +102,36 @@ async def signup(session: AsyncSession, body: SignupRequest) -> User:
         raise ValidationFailedError("Enter a valid email address")
     if await get_user_by_email(session, email) is not None:
         raise EmailTakenError("An account with this email already exists. Sign in instead.")
+    program_id = await _program_id(session, body.program_id)
     user = User(
         email=email,
         name=" ".join(body.name.split()),
         password_hash=hash_password(body.password),
         is_demo=False,
         role="candidate",
-        program=_program(body.program),
+        program_id=program_id,
     )
     session.add(user)
     await session.commit()
+    await session.refresh(user, ["program_ref"])
     log.info("candidate_signed_up", user_id=str(user.id))
     return user
 
 
-def _program(value: str | None) -> str | None:
-    return " ".join((value or "").split()) or None
+async def _program_id(session: AsyncSession, program_id: UUID | None) -> UUID | None:
+    """A programme from the team's list: required while the list has any."""
+    if program_id is not None:
+        await program_service.get(session, program_id)
+        return program_id
+    if (await session.execute(select(Program.id).limit(1))).first() is not None:
+        raise ValidationFailedError("Pick your programme")
+    return None
 
 
 def profile(user: User) -> MyProfile:
-    return MyProfile(name=user.name, email=user.email, program=user.program)
+    return MyProfile(
+        name=user.name, email=user.email, program_id=user.program_id, program=user.program
+    )
 
 
 async def update_profile(session: AsyncSession, user: User, body: ProfileUpdate) -> MyProfile:
@@ -122,13 +140,14 @@ async def update_profile(session: AsyncSession, user: User, body: ProfileUpdate)
     sent = body.model_fields_set
     if "name" in sent and body.name:
         account.name = " ".join(body.name.split())
-    if "program" in sent:
-        account.program = _program(body.program)
+    if "program_id" in sent:
+        account.program_id = await _program_id(session, body.program_id)
     # Applications show the account's name to the team.
     await session.execute(
         update(Candidate).where(Candidate.user_id == account.id).values(name=account.name)
     )
     await session.commit()
+    await session.refresh(account, ["program_ref"])
     return profile(account)
 
 
@@ -557,3 +576,18 @@ async def prep_events(
 async def prep_flag(session: AsyncSession, user: User, opening_id: UUID, body: ItemFlag) -> None:
     _, jc, job = await _prep_application(session, user, opening_id)
     await engagement_service.flag_for(session, jc, job, body)
+
+
+# ---------------------------------------------------------------- practice (docs/adr/0016)
+
+
+async def practice(session: AsyncSession, user: User, opening_id: UUID) -> PracticeView:
+    _, jc, job = await _prep_application(session, user, opening_id)
+    return await practice_service.candidate_view(session, jc, job)
+
+
+async def save_practice(
+    session: AsyncSession, user: User, opening_id: UUID, key: str, body: PracticeUpdate
+) -> PracticeView:
+    _, jc, job = await _prep_application(session, user, opening_id)
+    return await practice_service.save(session, jc, job, key, body)

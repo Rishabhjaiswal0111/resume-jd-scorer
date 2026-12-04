@@ -6,7 +6,7 @@ import { VerdictBadge } from '@/components/score/verdict-badge'
 import { BackLink } from '@/components/ui/back-link'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stat } from '@/components/ui/stat'
@@ -121,7 +121,7 @@ export function AnalyticsCandidatePage() {
                           className: 'shrink-0',
                         })}
                       >
-                        Scorecard & activity
+                        Open
                         <ArrowRight aria-hidden />
                       </Link>
                     )}
@@ -136,9 +136,6 @@ export function AnalyticsCandidatePage() {
       <Card>
         <CardHeader>
           <CardTitle>Resumes</CardTitle>
-          <CardDescription>
-            What they uploaded; each job can be checked with a different one.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {p.resumes.length === 0 ? (

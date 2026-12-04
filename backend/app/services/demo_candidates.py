@@ -37,7 +37,13 @@ from app.db.models import (
 )
 from app.schemas.openings import OpeningCreate
 from app.schemas.prep import PrepItem
-from app.services import applicant_service, auth_service, openings_service, prep_service
+from app.services import (
+    applicant_service,
+    auth_service,
+    openings_service,
+    prep_service,
+    program_service,
+)
 from app.services.scoring_service import PdfInput
 from app.storage.base import Storage
 
@@ -141,7 +147,7 @@ def _opening_body(spec: DemoOpening, corpus: Path) -> OpeningCreate:
 
 
 async def _openings(
-    session: AsyncSession, settings: Settings, demo: User, corpus: Path
+    session: AsyncSession, storage: Storage, settings: Settings, demo: User, corpus: Path
 ) -> dict[str, Opening]:
     out: dict[str, Opening] = {}
     for spec in OPENINGS:
@@ -152,7 +158,7 @@ async def _openings(
             )
         ).scalar_one_or_none()
         if existing is None:
-            detail = await openings_service.create_manual(session, settings, demo, body)
+            detail = await openings_service.create_manual(session, storage, settings, demo, body)
             existing = await session.get(Opening, detail.id)
         assert existing is not None  # noqa: S101 - just made
         out[spec.key] = existing
@@ -168,8 +174,9 @@ async def _account(session: AsyncSession, spec: DemoCandidate, password: str) ->
         is_demo=True,
         role="candidate",
     )
-    user.program = spec.program
+    user.program_id = (await program_service.find_or_create(session, spec.program)).id
     await session.commit()
+    await session.refresh(user, ["program_ref"])
     return user
 
 
@@ -238,8 +245,16 @@ async def _activity(
 
         event("open")
         event("active", seconds=seconds)
-        for section in ("skill", "updates", "role"):
-            event("section", section=section, seconds=seconds // 3)
+        # An uneven split, as real visits are: mostly videos, some news, a glance at the rest.
+        weights = {
+            "role": rng.uniform(2, 5),
+            "skill": rng.uniform(1, 4),
+            "updates": rng.uniform(0.3, 1.5),
+            "company": rng.uniform(0.1, 0.6),
+        }
+        total = sum(weights.values())
+        for section, weight in weights.items():
+            event("section", section=section, seconds=max(1, round(seconds * weight / total)))
         for item, section, topic in rng.sample(vids, min(len(vids), max(videos - n, 0))):
             watched = rng.randint(90, max(91, (item.duration_seconds or 600) - 30))
             share = dict(
@@ -282,7 +297,7 @@ async def seed(
     if demo is None:
         raise RuntimeError("Run `make demo` first: the demo account publishes the jobs")
     password = settings.demo_password.get_secret_value()
-    openings = await _openings(session, settings, demo, corpus)
+    openings = await _openings(session, storage, settings, demo, corpus)
     resumes = _manifest_resumes(corpus)
 
     accounts: dict[str, User] = {}

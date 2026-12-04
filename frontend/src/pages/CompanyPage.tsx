@@ -11,51 +11,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { WorkInProgress } from '@/components/ui/progress'
 import { Stat } from '@/components/ui/stat'
 import {
-  errorText,
   SOURCE_LABELS,
-  TRIGGER_LABELS,
   useCheckNow,
   useCompanies,
   useCompany,
   useUpdateCompany,
-  type FetchSummary,
 } from '@/features/openings/companies-api'
 import { CompanyForm } from '@/features/openings/CompanyForm'
+import { FetchHistory } from '@/features/openings/FetchHistory'
 import { OUTSIDE } from '@/features/openings/parts'
 import { isNotFound } from '@/lib/api/client'
 import { formatAgo, formatDateTime, formatDuration } from '@/lib/format'
-
-function History(props: { rows: FetchSummary[] }) {
-  if (props.rows.length === 0) return <p className="text-sm text-muted-foreground">Not read yet.</p>
-  return (
-    <ul className="divide-y text-sm">
-      {props.rows.map((r) => (
-        <li key={r.at} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
-          <span className="w-48 shrink-0 whitespace-nowrap">{formatDateTime(r.at)}</span>
-          <span className="w-28 shrink-0 text-muted-foreground">
-            {TRIGGER_LABELS[r.trigger] ?? r.trigger}
-          </span>
-          {r.status === 'ok' ? (
-            <span className="flex-1 tabular-nums">
-              <Badge tone="strong">OK</Badge> {r.found} found · {r.added} new
-              {r.closed > 0 && ` · ${r.closed} closed`}
-              {!r.complete && <span className="text-muted-foreground"> · newest only</span>}
-            </span>
-          ) : (
-            <span className="flex-1">
-              <Badge tone="danger">Failed</Badge>{' '}
-              <span className="text-destructive">{errorText(r.error_code)}</span>
-            </span>
-          )}
-          <span className="text-muted-foreground tabular-nums">
-            {formatDuration(r.duration_ms)} · {r.requests} req
-            {r.details ? ` · ${r.details} descriptions (${formatDuration(r.details_ms ?? 0)})` : ''}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 export function CompanyPage() {
   const { companyKey = '' } = useParams()
@@ -99,7 +65,7 @@ export function CompanyPage() {
     <div className="space-y-6">
       <BackLink fallback={{ to: '/openings/companies', label: 'Companies' }} />
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold sm:text-3xl">
             {c.name}
             {!c.enabled && <Badge tone="outline">Off</Badge>}
@@ -111,9 +77,9 @@ export function CompanyPage() {
           <a
             href={c.careers_url}
             {...OUTSIDE}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            className="inline-flex max-w-full items-center gap-1 text-sm text-primary hover:underline"
           >
-            {c.careers_url}
+            <span className="truncate">{c.careers_url}</span>
             <ExternalLink className="size-3" aria-hidden />
           </a>
         </div>
@@ -219,7 +185,7 @@ export function CompanyPage() {
           <CardTitle>Reads of the careers page</CardTitle>
         </CardHeader>
         <CardContent>
-          <History rows={c.history} />
+          <FetchHistory rows={c.history} />
         </CardContent>
       </Card>
 

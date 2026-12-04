@@ -38,6 +38,10 @@ class JobSummary(BaseModel):
     best_score: str | None
     best_verdict: str | None  # the best-scoring candidate's verdict ("Not eligible", ...)
     created_at: datetime
+    # The opening it was published from; None for a job made before every job was one.
+    opening_id: UUID | None = None
+    # On the candidates' list. Jobs lists published jobs; the rest are archived.
+    published: bool = False
 
 
 class JobDetail(JobSummary):

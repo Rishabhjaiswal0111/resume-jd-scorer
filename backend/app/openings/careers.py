@@ -32,6 +32,8 @@ def careers_page(company: Company) -> str:
             return "https://www.amazon.jobs/en/search?country=IND"
         case "successfactors":
             return f"https://{company.host}/"
+        case _:  # jsearch: no single page
+            return ""
 
 
 @dataclass(frozen=True)

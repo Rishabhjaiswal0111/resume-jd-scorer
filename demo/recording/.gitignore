@@ -1,0 +1,3 @@
+# Raw recordings and unpacked browser libraries: rebuilt on demand.
+clips/
+.libs/

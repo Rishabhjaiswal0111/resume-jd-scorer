@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -18,6 +19,7 @@ from app.core.config import Settings
 from app.core.http_trace import traced_client
 from app.main import create_app
 from app.services import auth_service, openings_service
+from app.storage import get_storage
 from tests.conftest import DbContext
 
 NOW = datetime.now(UTC)
@@ -65,7 +67,8 @@ board = "down"
 BRAND_JD = (
     "<p>Own the brand plan for a 500-crore portfolio: consumer insight, media and trade"
     " spends, new launches and P&L. Work with sales, supply chain and agencies to grow"
-    " share in modern trade and e-commerce.</p>"
+    " share in modern trade and e-commerce. Lead the annual brand plan, track Nielsen"
+    " data and present the quarterly review to the leadership team.</p>"
 )
 
 
@@ -75,8 +78,24 @@ class FakeSites:
 
     def __init__(self) -> None:
         self.acme_jobs: list[dict[str, Any]] = [
-            self.gh(1, "Business Analyst", "Mumbai", 1, "<p>MBA from a top school</p>"),
-            self.gh(2, "Software Engineer", "Bengaluru", 2, "<p>Java</p>"),
+            self.gh(
+                1,
+                "Business Analyst",
+                "Mumbai",
+                1,
+                "<p>MBA from a top school. Gather requirements from business teams, write"
+                " user stories, model processes and work with engineering on delivery. SQL"
+                " and Excel for analysis; clear writing for stakeholders.</p>",
+            ),
+            self.gh(
+                2,
+                "Software Engineer",
+                "Bengaluru",
+                2,
+                "<p>Java services for payments: design APIs, write tests, review code and run"
+                " what you build in production. Three years with Java and Spring, SQL"
+                " databases and cloud deployment; on call one week in six.</p>",
+            ),
             self.gh(3, "Credit Analyst", "Mumbai", 20, "<p>old</p>"),
             self.gh(4, "Business Analyst", "London", 1, "<p>UK</p>"),
         ]
@@ -150,7 +169,6 @@ def sites(db: DbContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fak
     path.write_text(COMPANIES)
     db.settings.openings_companies_file = path
     db.settings.openings_request_gap_seconds = 0
-    db.settings.openings_auto_sync_hours = 0
     fake = FakeSites()
 
     def make_http(_: Settings) -> httpx.AsyncClient:
@@ -277,9 +295,14 @@ async def test_sync_list_filter_publish_and_the_candidate_page(
         )
 
         # Publish two; the candidate page shows exactly those, with apply links.
-        for item in listing["items"][:2]:
-            await http.put(f"/api/v1/openings/{item['id']}/publish")
-        await http.put(f"/api/v1/openings/{listing['items'][0]['id']}/publish")  # twice: fine
+        # Publishing adds each to Jobs too (its JD read, prep gathered: docs/adr/0015).
+        jobs = [
+            ok(await http.put(f"/api/v1/openings/{i['id']}/publish")) for i in listing["items"][:2]
+        ]
+        again = ok(await http.put(f"/api/v1/openings/{listing['items'][0]['id']}/publish"))
+        assert again == jobs[0]  # twice: the same job
+        listed = {j["id"] for j in ok(await http.get("/api/v1/jobs"))}
+        assert {j["job_id"] for j in jobs} <= listed and len(set(map(str, jobs))) == 2
         published = ok(await http.get("/api/v1/openings", params={"published": "true"}))
         assert published["total"] == 2 and all(i["published"] for i in published["items"])
         board = published["board"]
@@ -384,22 +407,17 @@ async def test_refresh_limits(db: DbContext, sites: FakeSites) -> None:
         assert statuses == ["done", "failed", "done"]
 
 
-async def test_opening_the_page_starts_a_sync_when_the_last_is_old(
-    db: DbContext, sites: FakeSites
-) -> None:
-    db.settings.openings_auto_sync_hours = 12
+async def test_opening_the_page_never_starts_a_sync(db: DbContext, sites: FakeSites) -> None:
     async with signed_in(db) as http:
         first = ok(await http.get("/api/v1/openings"))
-        assert first["sync"]["status"] == "running" and first["sync"]["trigger"] == "auto"
-        await openings_service.wait_for_background()
-        ok(await http.get("/api/v1/openings"))  # recent: no new sync
+        assert first["sync"] is None
         async with db.sessionmaker() as session:
             assert (
                 await session.execute(text("SELECT count(*) FROM opening_syncs"))
-            ).scalar_one() == 1
+            ).scalar_one() == 0
 
 
-async def test_add_an_opening_as_a_job(db: DbContext, sites: FakeSites) -> None:
+async def test_publishing_an_opening_makes_its_job(db: DbContext, sites: FakeSites) -> None:
     db.settings.openings_fetch_descriptions = False  # read when needed instead
     async with signed_in(db, role="admin") as http:
         await sync(http)
@@ -407,9 +425,11 @@ async def test_add_an_opening_as_a_job(db: DbContext, sites: FakeSites) -> None:
         brand = listing["items"][0]
         assert brand["mentions_mba"] is None  # description not read yet
 
-        made = ok(await http.post(f"/api/v1/openings/{brand['id']}/job"), 201)
-        again = ok(await http.post(f"/api/v1/openings/{brand['id']}/job"), 201)
+        made = ok(await http.put(f"/api/v1/openings/{brand['id']}/publish"))
+        again = ok(await http.put(f"/api/v1/openings/{brand['id']}/publish"))
         assert made["job_id"] == again["job_id"]
+        # Publish is the only way an opening becomes a job.
+        assert (await http.post(f"/api/v1/openings/{brand['id']}/job")).status_code in (404, 405)
 
         job = ok(await http.get(f"/api/v1/jobs/{made['job_id']}"))
         assert job["title"].startswith("Assistant Brand Manager")
@@ -589,7 +609,7 @@ async def test_team_adds_an_opening_by_hand_and_candidates_see_it(
         # Reopen is its own step.
         reopened = ok(await ada.post(f"{url}/reopen"))
         assert (reopened["closed"], reopened["closed_reason"]) == (False, None)
-        ok(await ada.put(f"{url}/publish"), 204)
+        ok(await ada.put(f"{url}/publish"))  # publishing makes the job too
         ok(await ada.post(f"{url}/close"))
     async with anonymous(db) as public:
         assert [
@@ -634,3 +654,55 @@ async def test_rederive_and_show_work_from_what_is_stored(db: DbContext, sites: 
         assert (await openings_service.describe(session, url))["opening"]["id"] == brand  # type: ignore[index]
         assert await openings_service.describe(session, "nothing") is None
     assert sites.calls == calls  # no site was read
+
+
+async def test_jobs_are_the_published_openings(db: DbContext, sites: FakeSites) -> None:
+    """Jobs lists exactly what candidates see; unpublishing archives the job (its data
+    kept) and publishing again brings the same job back."""
+    async with signed_in(db, role="admin") as http:
+        await sync(http)
+        items = ok(await http.get("/api/v1/openings"))["items"][:2]
+        jobs = [ok(await http.put(f"/api/v1/openings/{i['id']}/publish"))["job_id"] for i in items]
+
+        def ids(rows: list[dict[str, object]]) -> set[object]:
+            return {r["id"] for r in rows}
+
+        listed = ok(await http.get("/api/v1/jobs"))
+        board = ok(await http.get("/api/v1/openings", params={"published": "true"}))
+        assert ids(listed) == set(jobs) and board["board"]["count"] == len(listed)
+        assert all(j["published"] and j["opening_id"] for j in listed)
+
+        ok(await http.delete(f"/api/v1/openings/{items[0]['id']}/publish"), 204)
+        assert ids(ok(await http.get("/api/v1/jobs"))) == {jobs[1]}
+        archived = ok(await http.get("/api/v1/jobs", params={"archived": "true"}))
+        assert ids(archived) == {jobs[0]} and not archived[0]["published"]
+        assert ok(await http.get(f"/api/v1/jobs/{jobs[0]}"))["published"] is False
+
+        back = ok(await http.put(f"/api/v1/openings/{items[0]['id']}/publish"))
+        assert back["job_id"] == jobs[0]
+        assert ids(ok(await http.get("/api/v1/jobs"))) == set(jobs)
+        assert ok(await http.get("/api/v1/jobs", params={"archived": "true"})) == []
+
+
+async def test_openings_published_before_get_their_job(db: DbContext, sites: FakeSites) -> None:
+    """Backfill (CLI `openings publish-jobs`): an opening published the old way gets its
+    publisher's job; running it again makes nothing new."""
+    async with signed_in(db, "ada@example.com", role="admin") as http:
+        await sync(http)
+        item = ok(await http.get("/api/v1/openings"))["items"][0]
+        # The old way: shown on the board without a job.
+        async with db.sessionmaker() as session:
+            owner = await auth_service.get_user_by_email(session, "ada@example.com")
+            assert owner is not None
+            await openings_service.set_published(session, owner, UUID(item["id"]), published=True)
+        assert ok(await http.get("/api/v1/jobs")) == []
+        async with db.sessionmaker() as session:
+            made, skipped = await openings_service.jobs_for_published(
+                session, get_storage(), db.settings
+            )
+        assert (made, skipped) == (1, [])
+        [job] = ok(await http.get("/api/v1/jobs"))
+        assert job["title"]
+        async with db.sessionmaker() as session:
+            again = await openings_service.jobs_for_published(session, get_storage(), db.settings)
+        assert again == (0, [])

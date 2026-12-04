@@ -55,6 +55,9 @@ def html_to_text(value: str | None, limit: int = MAX_DESCRIPTION_CHARS) -> str:
     lines = [" ".join(line.split()) for line in "".join(parser.parts).split("\n")]
     out: list[str] = []
     for line in lines:
+        # Some sites leave a script's placeholder in an empty list item ("undefined").
+        if line in ("• undefined", "• null"):
+            continue
         if line in ("", "•"):
             if out and out[-1] != "":
                 out.append("")

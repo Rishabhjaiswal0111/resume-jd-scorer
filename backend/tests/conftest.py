@@ -28,6 +28,9 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settin
     """Test settings: isolated storage dir, test env. Caches are reset around each test."""
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("STORAGE_LOCAL_ROOT", str(tmp_path / "storage"))
+    # Never start a scheduled sync or spend Global search credits from a test.
+    monkeypatch.setenv("OPENINGS_SCHEDULE_ENABLED", "false")
+    monkeypatch.setenv("JSEARCH_API_KEY", "")
     get_settings.cache_clear()
     get_storage.cache_clear()
     yield get_settings()
@@ -112,9 +115,15 @@ async def db(
     monkeypatch.setenv("MANUAL_LLM_WAIT_SECONDS", "0")
     # Prep packs call Google News / YouTube: off unless a test turns it on with a fake.
     monkeypatch.setenv("PREP_ENABLED", "false")
+    # Practice questions are one more LLM call per JD: off unless a test turns it on.
+    monkeypatch.setenv("PRACTICE_ENABLED", "false")
     # An empty variable beats the .env file, so tests never see a real key (and so never
     # spend real quota); tests that need one set a fake key with a fake transport.
     monkeypatch.setenv("YOUTUBE_API_KEY", "")
+    # The same for Global search credits; and no scheduled sync starting from the worker
+    # mid-test (it would read real careers sites and race the TRUNCATE below).
+    monkeypatch.setenv("JSEARCH_API_KEY", "")
+    monkeypatch.setenv("OPENINGS_SCHEDULE_ENABLED", "false")
     for cached in (get_settings, get_storage, get_engine, get_sessionmaker):
         cached.cache_clear()
     try:

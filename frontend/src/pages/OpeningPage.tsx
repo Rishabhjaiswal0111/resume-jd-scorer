@@ -1,6 +1,6 @@
-import { Briefcase, ExternalLink, Pencil, RotateCcw, XCircle } from 'lucide-react'
+import { ExternalLink, Pencil, RotateCcw, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { BackLink } from '@/components/ui/back-link'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  useAddAsJob,
   useCloseOpening,
   useEditOpening,
   useOpening,
@@ -16,7 +15,7 @@ import {
   type OpeningDetail,
 } from '@/features/openings/api'
 import { useCompanies } from '@/features/openings/companies-api'
-import { closedText, openingFields } from '@/features/openings/opening-fields'
+import { closedText, linkLabel, openingFields } from '@/features/openings/opening-fields'
 import { OpeningForm } from '@/features/openings/OpeningForm'
 import { OpeningBadges, OpeningDates, OUTSIDE, PublishButton } from '@/features/openings/parts'
 import { isNotFound } from '@/lib/api/client'
@@ -57,10 +56,8 @@ function EditCard(props: { opening: OpeningDetail; onDone: () => void }) {
 export function OpeningPage() {
   const { openingId = '' } = useParams()
   const opening = useOpening(openingId)
-  const addAsJob = useAddAsJob()
   const close = useCloseOpening(openingId)
   const reopen = useReopenOpening(openingId)
-  const navigate = useNavigate()
   const fromHere = useFromHere(opening.data?.title ?? 'Opening')
   const [editing, setEditing] = useState(false)
 
@@ -82,7 +79,7 @@ export function OpeningPage() {
     )
 
   const o = opening.data
-  const error = addAsJob.error ?? close.error ?? reopen.error
+  const error = close.error ?? reopen.error
   return (
     <Shell>
       <div className="space-y-3">
@@ -94,7 +91,12 @@ export function OpeningPage() {
         <OpeningDates
           postedAt={o.posted_at}
           closesAt={o.closes_at}
-          extra={[o.employment_type, o.department, o.sector]}
+          extra={[
+            o.employment_type,
+            o.department,
+            o.origin === 'global' ? null : o.sector,
+            o.publisher && `via ${o.publisher}`,
+          ]}
         />
         <OpeningBadges
           family={o.role_family_label}
@@ -102,6 +104,7 @@ export function OpeningPage() {
           mentionsMba={o.mentions_mba}
           closed={o.closed}
           manual={o.manual}
+          global={o.origin === 'global'}
         />
       </div>
 
@@ -118,36 +121,19 @@ export function OpeningPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {!o.closed && <PublishButton openingId={o.id} published={o.published} size="default" />}
-        <a href={o.url} {...OUTSIDE} className={buttonVariants({ variant: 'outline' })}>
-          <ExternalLink aria-hidden />
-          {o.manual ? 'Application page' : 'Careers page'}
-        </a>
-        {o.job_id ? (
-          <Link
-            to={`/jobs/${o.job_id}`}
-            state={fromHere}
-            className={buttonVariants({ variant: 'ghost' })}
-          >
-            <Briefcase aria-hidden />
-            Open in Jobs
-          </Link>
-        ) : (
-          <Button
-            variant="ghost"
-            pending={addAsJob.isPending}
-            pendingText="Adding…"
-            title="Score candidates in your database against this opening"
-            onClick={() =>
-              addAsJob.mutate(o.id, {
-                onSuccess: (r) => navigate(`/jobs/${r.job_id}`, { state: fromHere }),
-              })
-            }
-          >
-            <Briefcase aria-hidden />
-            Add to Jobs
-          </Button>
+        {(!o.closed || o.published) && (
+          <PublishButton
+            openingId={o.id}
+            published={o.published}
+            jobId={o.job_id}
+            linkState={fromHere}
+            size="default"
+          />
         )}
+        <a href={o.url} {...OUTSIDE} className={buttonVariants({ variant: 'ghost' })}>
+          <ExternalLink aria-hidden />
+          {linkLabel(o)}
+        </a>
         {o.can_edit && !editing && (
           <>
             <Button variant="ghost" onClick={() => setEditing(true)}>

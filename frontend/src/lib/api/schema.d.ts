@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job
+         * @description One job's applicants by programme (who matched, who prepared), then each one.
+         */
+        get: operations["job_api_v1_analytics_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/demo": {
         parameters: {
             query?: never;
@@ -252,7 +272,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Jobs */
+        /**
+         * List Jobs
+         * @description Your published jobs (the ones candidates see); `archived=true` lists the others.
+         */
         get: operations["list_jobs_api_v1_jobs_get"];
         put?: never;
         /**
@@ -455,6 +478,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Practice
+         * @description The likely interview questions this job's candidates practise (docs/adr/0016).
+         */
+        get: operations["get_practice_api_v1_jobs__job_id__practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/practice/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Practice
+         * @description Write a failed question set again. 422 PRACTICE_NOT_FAILED otherwise.
+         */
+        post: operations["retry_practice_api_v1_jobs__job_id__practice_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}/prep": {
         parameters: {
             query?: never;
@@ -625,13 +688,55 @@ export interface paths {
          * Check Match
          * @description Check one of your resumes (default unless `resume_id`) against this job, scored in
          *     the background (poll the job).
-         *     422 RESUME_MISSING without a resume, 409 OPENING_CLOSED for a closed job.
+         *     422 RESUME_MISSING without a resume, 409 OPENING_CLOSED for a closed job, 409
+         *     RESUME_IN_USE when the identical PDF is another account's application.
          */
         post: operations["check_match_api_v1_me_jobs__opening_id__match_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Practice
+         * @description Likely interview questions for this job, what your resume doesn't show first
+         *     (docs/adr/0016). 404 before your match is checked or when the team turned it off.
+         */
+        get: operations["practice_api_v1_me_jobs__opening_id__practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/practice/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Save Practice
+         * @description Tick a question practised and/or keep notes on it (only you see the notes).
+         */
+        patch: operations["save_practice_api_v1_me_jobs__opening_id__practice__key__patch"];
         trace?: never;
     };
     "/api/v1/me/jobs/{opening_id}/prep": {
@@ -761,8 +866,10 @@ export interface paths {
         /**
          * List Openings
          * @description Recent openings (the last `openings_max_age_days`), newest first, with counts for
-         *     every filter. `published=true` lists your board instead (any age). Opening this starts a
-         *     gathering in the background when the last one is older than openings_auto_sync_hours.
+         *     every filter. `published=true` lists your board instead (any age). `origin`:
+         *     companies (careers sites and added by hand) | global (Global search). Gathering runs
+         *     on a schedule (the worker), when an admin asks (POST /openings/sync) or with
+         *     `make openings`.
          */
         get: operations["list_openings_api_v1_openings_get"];
         put?: never;
@@ -908,6 +1015,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/openings/global-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Global Search
+         * @description The searches, the schedule, credits this month and the latest runs.
+         */
+        get: operations["get_global_search_api_v1_openings_global_search_get"];
+        /**
+         * Update Global Search
+         * @description Admin: change the searches, how deep and how often (enabled=false stops it).
+         */
+        put: operations["update_global_search_api_v1_openings_global_search_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/global-search/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Global Search
+         * @description Admin: run every search now, in the background. 409 while any sync runs.
+         */
+        post: operations["run_global_search_api_v1_openings_global_search_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/openings/global-search/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Global Search
+         * @description Admin: run the first search, 1 page, saving no openings (1 credit, or 0 if cached).
+         */
+        post: operations["try_global_search_api_v1_openings_global_search_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/openings/sync": {
         parameters: {
             query?: never;
@@ -980,26 +1151,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/openings/{opening_id}/job": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Job
-         * @description Add the opening to Jobs, so candidates in your database can be scored against it.
-         */
-        post: operations["create_job_api_v1_openings__opening_id__job_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/openings/{opening_id}/publish": {
         parameters: {
             query?: never;
@@ -1010,13 +1161,19 @@ export interface paths {
         get?: never;
         /**
          * Publish
-         * @description Publish the opening on your candidate jobs page (everyone with its link sees it).
-         *     409 OPENING_CLOSED when it no longer takes applications.
+         * @description Publish the opening to candidates. It is added to your Jobs at the same time, so
+         *     the JD is read and interview prep gathered before anyone applies.
+         *     409 OPENING_CLOSED when it no longer takes applications; 422 when the careers site
+         *     gave no description.
          */
         put: operations["publish_api_v1_openings__opening_id__publish_put"];
         post?: never;
-        /** Unpublish */
-        delete: operations["unpublish_api_v1_openings__opening_id__publish_delete"];
+        /**
+         * Archive
+         * @description Archive: take it off the candidates' list and out of Jobs. Its job, candidates and
+         *     scores are kept; publishing again brings the same job back. Team only (router).
+         */
+        delete: operations["archive_api_v1_openings__opening_id__publish_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1126,6 +1283,48 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Programs */
+        get: operations["list_programs_api_v1_programs_get"];
+        put?: never;
+        /**
+         * Create
+         * @description 409 PROGRAM_EXISTS when the name (ignoring case) is taken.
+         */
+        post: operations["create_api_v1_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete
+         * @description 409 PROGRAM_IN_USE while students belong to it.
+         */
+        delete: operations["delete_api_v1_programs__program_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename */
+        patch: operations["rename_api_v1_programs__program_id__patch"];
         trace?: never;
     };
     "/api/v1/readyz": {
@@ -1559,6 +1758,8 @@ export interface components {
             name: string;
             /** Program */
             program: string | null;
+            /** Program Id */
+            program_id: string | null;
             /** Resumes */
             resumes: number;
             /** Scored */
@@ -1811,6 +2012,31 @@ export interface components {
             /** Run Llm Cost Usd */
             run_llm_cost_usd: string | null;
         };
+        /**
+         * CreditUsage
+         * @description Global search credits this calendar month (UTC): 1 credit = 1 page of 10 jobs.
+         */
+        CreditUsage: {
+            /** Cache Hours */
+            cache_hours: number;
+            /** Key Set */
+            key_set: boolean;
+            /** Left */
+            left: number;
+            /** Limit */
+            limit: number;
+            /** Next Run At */
+            next_run_at?: string | null;
+            /** Planned */
+            planned?: number | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Used */
+            used: number;
+        };
         /** CriterionView */
         CriterionView: {
             /** Candidate Value */
@@ -1882,6 +2108,13 @@ export interface components {
             last_active_at: string | null;
             /** Opened At */
             opened_at: string | null;
+            /** Practice Total */
+            practice_total?: number | null;
+            /**
+             * Practised
+             * @default 0
+             */
+            practised: number;
             /** Video Seconds */
             video_seconds: number;
             /** Videos Watched */
@@ -1910,10 +2143,14 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Cached Pages */
+            cached_pages?: number | null;
             /** Closed */
             closed: number;
             /** Complete */
             complete: boolean;
+            /** Credits */
+            credits?: number | null;
             /** Details */
             details: number | null;
             /** Details Ms */
@@ -1932,6 +2169,52 @@ export interface components {
             status: string;
             /** Trigger */
             trigger: string;
+        };
+        /** GlobalSearchDetail */
+        GlobalSearchDetail: {
+            /** Can Edit */
+            can_edit: boolean;
+            credits: components["schemas"]["CreditUsage"];
+            fields: components["schemas"]["GlobalSearchFields"];
+            /** History */
+            history: components["schemas"]["FetchSummary"][];
+            last: components["schemas"]["FetchSummary"] | null;
+            /** Max Age Days */
+            max_age_days: number;
+            /** Open Openings */
+            open_openings: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /**
+         * GlobalSearchFields
+         * @description What Global search runs (docs/adr/0017): each search, each page of it, costs one
+         *     credit (10 jobs). No experience / job-type filters: on Indian searches JSearch's own
+         *     ones emptied or shrank the page (tested 2026-12-04, ADR-0017).
+         */
+        GlobalSearchFields: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Every Hours
+             * @default 72
+             */
+            every_hours: number;
+            /**
+             * Pages Per Query
+             * @default 1
+             */
+            pages_per_query: number;
+            /** Queries */
+            queries: string[];
         };
         /** GroupAdjustment */
         GroupAdjustment: {
@@ -2047,6 +2330,45 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * JobAnalytics
+         * @description One job: its applicants by programme (who matched, who prepared), then each one.
+         */
+        JobAnalytics: {
+            /** Applicants */
+            applicants: components["schemas"]["JobApplicant"][];
+            job: components["schemas"]["JobRow"];
+            /** Programs */
+            programs: components["schemas"]["ProgramRow"][];
+        };
+        /** JobApplicant */
+        JobApplicant: {
+            /** Email */
+            email: string;
+            engagement: components["schemas"]["EngagementBrief"];
+            /**
+             * Job Candidate Id
+             * Format: uuid
+             */
+            job_candidate_id: string;
+            /** Name */
+            name: string;
+            /** Program */
+            program: string | null;
+            /** Program Id */
+            program_id: string | null;
+            /** Score */
+            score: string | null;
+            /** Status */
+            status: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Verdict */
+            verdict: string | null;
+        };
         /** JobCandidateDetail */
         JobCandidateDetail: {
             candidate: components["schemas"]["CandidateBrief"];
@@ -2134,7 +2456,7 @@ export interface components {
             /** Company Profile Hidden */
             company_profile_hidden?: boolean | null;
             /** Prep Hidden Sections */
-            prep_hidden_sections?: ("company" | "updates" | "role" | "skill")[] | null;
+            prep_hidden_sections?: ("company" | "updates" | "role" | "skill" | "practice")[] | null;
             /** Prep Review Required */
             prep_review_required?: boolean | null;
             /** Prep Shown */
@@ -2184,6 +2506,13 @@ export interface components {
             industry: string | null;
             /** Jd Text */
             jd_text: string;
+            /** Opening Id */
+            opening_id?: string | null;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
             /** Requirements */
             requirements: components["schemas"]["JobRequirement"][];
             /** Role Summary */
@@ -2293,6 +2622,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Opening Id */
+            opening_id?: string | null;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
             /** Source */
             source: string;
             /** Status */
@@ -2472,6 +2808,8 @@ export interface components {
             name: string;
             /** Program */
             program: string | null;
+            /** Program Id */
+            program_id: string | null;
         };
         /** MyResume */
         MyResume: {
@@ -2562,6 +2900,8 @@ export interface components {
             manual: boolean;
             /** Mentions Mba */
             mentions_mba: boolean | null;
+            /** Origin */
+            origin: string;
             /**
              * Posted At
              * Format: date-time
@@ -2569,6 +2909,8 @@ export interface components {
             posted_at: string;
             /** Published */
             published: boolean;
+            /** Publisher */
+            publisher: string | null;
             /** Role Family */
             role_family: string;
             /** Role Family Label */
@@ -2600,6 +2942,8 @@ export interface components {
             families: components["schemas"]["FacetOption"][];
             /** Mba */
             mba: number;
+            /** Origins */
+            origins: components["schemas"]["FacetOption"][];
             /** Sectors */
             sectors: components["schemas"]["FacetOption"][];
             /** Seniorities */
@@ -2662,6 +3006,8 @@ export interface components {
             manual: boolean;
             /** Mentions Mba */
             mentions_mba: boolean | null;
+            /** Origin */
+            origin: string;
             /**
              * Posted At
              * Format: date-time
@@ -2669,6 +3015,8 @@ export interface components {
             posted_at: string;
             /** Published */
             published: boolean;
+            /** Publisher */
+            publisher: string | null;
             /** Role Family */
             role_family: string;
             /** Role Family Label */
@@ -2806,6 +3154,52 @@ export interface components {
             off: boolean;
             pack: components["schemas"]["PortalPack"];
         };
+        /** PracticeQuestion */
+        PracticeQuestion: {
+            /**
+             * Focus
+             * @enum {string}
+             */
+            focus: "prepare" | "show" | "general";
+            /** Found */
+            found: string | null;
+            /** Good Answer */
+            good_answer: string[];
+            /** Key */
+            key: string;
+            /** Notes */
+            notes: string | null;
+            /** Practised */
+            practised: boolean;
+            /** Question */
+            question: string;
+            /** Requirement */
+            requirement: string | null;
+        };
+        /**
+         * PracticeUpdate
+         * @description Only the fields sent are changed.
+         */
+        PracticeUpdate: {
+            /** Notes */
+            notes?: string | null;
+            /** Practised */
+            practised?: boolean | null;
+        };
+        /** PracticeView */
+        PracticeView: {
+            /** Practised */
+            practised: number;
+            /** Questions */
+            questions: components["schemas"]["PracticeQuestion"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "generating" | "ready" | "failed";
+            /** Total */
+            total: number;
+        };
         /** PrepItem */
         PrepItem: {
             /** Duration Seconds */
@@ -2856,7 +3250,7 @@ export interface components {
             /** Hidden */
             hidden: components["schemas"]["PrepItem"][];
             /** Hidden Sections */
-            hidden_sections: ("company" | "updates" | "role" | "skill")[];
+            hidden_sections: ("company" | "updates" | "role" | "skill" | "practice")[];
             /** Next Refresh At */
             next_refresh_at: string | null;
             /** Notes */
@@ -2918,8 +3312,50 @@ export interface components {
         ProfileUpdate: {
             /** Name */
             name?: string | null;
-            /** Program */
-            program?: string | null;
+            /** Program Id */
+            program_id?: string | null;
+        };
+        /** ProgramInput */
+        ProgramInput: {
+            /** Name */
+            name: string;
+        };
+        /** ProgramItem */
+        ProgramItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProgramRow
+         * @description One programme's students (program_id None: those without one) and how their
+         *     applications went: matched, then prepared.
+         */
+        ProgramRow: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Applications */
+            applications: number;
+            /** Avg Score */
+            avg_score: string | null;
+            /** Engaged */
+            engaged: number;
+            /** Good Fits */
+            good_fits: number;
+            /** Name */
+            name: string;
+            /** Opened */
+            opened: number;
+            /** Program Id */
+            program_id: string | null;
+            /** Scored */
+            scored: number;
+            /** Students */
+            students: number;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -3038,8 +3474,8 @@ export interface components {
             name: string;
             /** Password */
             password: string;
-            /** Program */
-            program?: string | null;
+            /** Program Id */
+            program_id?: string | null;
         };
         /** SyncCompany */
         SyncCompany: {
@@ -3151,8 +3587,36 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["JobRow"][];
             /** Programs */
-            programs: string[];
+            programs: components["schemas"]["ProgramRow"][];
             totals: components["schemas"]["TeamTotals"];
+        };
+        /**
+         * TeamPractice
+         * @description What candidates of this job practise (the team sees the questions, never notes).
+         */
+        TeamPractice: {
+            /** Error Message */
+            error_message?: string | null;
+            /** Questions */
+            questions: components["schemas"]["TeamPracticeQuestion"][];
+            /** Shown */
+            shown: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "generating" | "ready" | "failed";
+        };
+        /** TeamPracticeQuestion */
+        TeamPracticeQuestion: {
+            /** Good Answer */
+            good_answer: string[];
+            /** Key */
+            key: string;
+            /** Question */
+            question: string;
+            /** Requirement */
+            requirement: string | null;
         };
         /** TeamTotals */
         TeamTotals: {
@@ -3368,6 +3832,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidateProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_api_v1_analytics_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAnalytics"];
                 };
             };
             /** @description Validation Error */
@@ -3716,7 +4211,9 @@ export interface operations {
     };
     list_jobs_api_v1_jobs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3730,6 +4227,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4209,6 +4715,68 @@ export interface operations {
             };
         };
     };
+    get_practice_api_v1_jobs__job_id__practice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPractice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_practice_api_v1_jobs__job_id__practice_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPractice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_prep_api_v1_jobs__job_id__prep_get: {
         parameters: {
             query?: never;
@@ -4522,6 +5090,73 @@ export interface operations {
             };
         };
     };
+    practice_api_v1_me_jobs__opening_id__practice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_practice_api_v1_me_jobs__opening_id__practice__key__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     prep_api_v1_me_jobs__opening_id__prep_get: {
         parameters: {
             query?: never;
@@ -4766,6 +5401,7 @@ export interface operations {
                 company?: string | null;
                 city?: string | null;
                 seniority?: string | null;
+                origin?: string | null;
                 mba?: boolean;
                 published?: boolean;
                 limit?: number;
@@ -5079,6 +5715,112 @@ export interface operations {
             };
         };
     };
+    get_global_search_api_v1_openings_global_search_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlobalSearchDetail"];
+                };
+            };
+        };
+    };
+    update_global_search_api_v1_openings_global_search_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlobalSearchFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlobalSearchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_global_search_api_v1_openings_global_search_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    try_global_search_api_v1_openings_global_search_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlobalSearchFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_sync_api_v1_openings_sync_get: {
         parameters: {
             query?: never;
@@ -5216,7 +5958,7 @@ export interface operations {
             };
         };
     };
-    create_job_api_v1_openings__opening_id__job_post: {
+    publish_api_v1_openings__opening_id__publish_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -5228,7 +5970,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5247,36 +5989,7 @@ export interface operations {
             };
         };
     };
-    publish_api_v1_openings__opening_id__publish_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                opening_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unpublish_api_v1_openings__opening_id__publish_delete: {
+    archive_api_v1_openings__opening_id__publish_delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -5470,6 +6183,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_programs_api_v1_programs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramItem"][];
+                };
+            };
+        };
+    };
+    create_api_v1_programs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_programs__program_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_api_v1_programs__program_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramItem"];
+                };
             };
             /** @description Validation Error */
             422: {

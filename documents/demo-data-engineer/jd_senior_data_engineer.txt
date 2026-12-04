@@ -1,0 +1,45 @@
+Senior Data Engineer
+LumenPay &middot; Bengaluru, India (Hybrid, 3 days in office) &middot; Full-time
+
+
+About LumenPay
+
+LumenPay is a payments platform for small and mid-sized businesses in India. We process about 40 million transactions a month across UPI, cards and net banking, and our data powers fraud detection, settlement reconciliation and the analytics our merchants see every day.
+
+About the role
+
+You will own the batch and streaming pipelines that feed our risk models, finance reporting and merchant analytics. You will work closely with data scientists, the finance team and product engineers, and you will be on the on-call rotation for the data platform.
+
+What you will do
+
+- Design, build and operate batch and streaming data pipelines that move transaction data from Kafka and PostgreSQL into our Snowflake warehouse
+- Own core data models in Snowflake using dbt, including tests and documentation
+- Deliver low-latency features for the fraud and risk models together with the risk team
+- Improve data quality with data contracts, automated tests and alerting
+- Review designs and mentor two to three data engineers
+
+Requirements
+
+- 5+ years of experience in data engineering, or in backend engineering with substantial data work
+- Strong Python and advanced SQL (window functions, query tuning, data modelling)
+- Production experience with Apache Spark (PySpark) or a similar distributed processing engine
+- Workflow orchestration with Apache Airflow (Dagster or Prefect also fine)
+- Hands-on experience with a cloud data warehouse: Snowflake, BigQuery or Redshift
+- Experience running data infrastructure on AWS or GCP
+
+Nice to have
+
+- Streaming with Kafka or Kinesis, using Flink or Spark Structured Streaming
+- dbt in production
+- Payments, fintech or other regulated-domain data (PCI DSS, handling of personal data)
+- Infrastructure as code with Terraform
+- Experience as a tech lead or mentor
+
+Not a fit
+
+- Roles focused only on BI dashboards and reporting, with no pipeline engineering
+- Candidates looking for a fully remote position
+
+What we offer
+
+Competitive salary and ESOPs, health insurance for you and your family, a yearly learning budget and a modern data stack you can help shape.

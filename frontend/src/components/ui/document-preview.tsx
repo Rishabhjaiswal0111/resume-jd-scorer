@@ -57,7 +57,7 @@ export function DocumentPreview(props: {
       ) : (
         <pre
           aria-label={props.title}
-          className="max-h-[70vh] overflow-auto rounded-lg border bg-muted/30 p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap sm:p-4"
+          className="max-h-[70vh] overflow-auto rounded-lg border bg-muted/30 p-3 font-sans text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap sm:p-4"
         >
           {props.text}
         </pre>

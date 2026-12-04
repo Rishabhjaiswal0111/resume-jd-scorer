@@ -66,13 +66,7 @@ export function PortalContent({
     [active, tracker],
   )
 
-  if (view.off)
-    return (
-      <EmptyState
-        title="No prep material for this job"
-        description="The hiring team hasn’t shared interview prep for this role."
-      />
-    )
+  if (view.off) return <EmptyState title="No prep for this job yet" />
 
   return (
     <>
@@ -83,31 +77,20 @@ export function PortalContent({
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Prepare for your {view.job_title} interview
             </h1>
-            <p className="text-muted-foreground">
-              {view.company
-                ? `Recent news about ${view.company}, and videos on the questions this role often gets.`
-                : 'Recent news and videos on the questions this role often gets.'}
-            </p>
           </div>
         )}
         <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            Your activity on this page (what you open, click and watch, and for how long) is shared
-            with the hiring team.
-          </span>
+          <span>The hiring team sees what you open and watch here.</span>
         </p>
       </section>
       {reported.size > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
-          Thanks for reporting. It&apos;s hidden for you, and the hiring team will review it.
+          Thanks. It&apos;s hidden, and the team will review it.
         </p>
       )}
       {!pack.fetched_at && !hasContent(pack) ? (
-        <EmptyState
-          title="Your material is being put together"
-          description="The hiring team is preparing it. Check back later."
-        />
+        <EmptyState title="Being prepared" description="Check back later." />
       ) : (
         <VideoPlayerContext.Provider value={player}>
           <ItemActionsContext.Provider value={report}>

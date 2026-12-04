@@ -1,4 +1,4 @@
-import { Building2, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
+import { Building2, ChevronLeft, ChevronRight, Globe, Plus, Search, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
@@ -18,11 +18,13 @@ import {
   PAGE_SIZE,
   paramsToFilters,
   useOpenings,
+  viewOf,
   type FacetOption,
   type OpeningFilters,
+  type OpeningsView,
 } from '@/features/openings/api'
 import { isAdmin, useMe } from '@/features/auth/api'
-import { BoardPanel, OpeningRow, SyncLine } from '@/features/openings/parts'
+import { BoardPanel, OpeningRow, SyncButton, SyncProgress } from '@/features/openings/parts'
 import { useFromHere } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
@@ -63,7 +65,10 @@ export function OpeningsPage() {
   const openings = useOpenings(filters)
   const me = useMe()
   const data = openings.data
-  const fromHere = useFromHere(filters.published ? 'Published openings' : 'Openings')
+  const view = viewOf(filters)
+  const fromHere = useFromHere(
+    view === 'published' ? 'Published openings' : view === 'global' ? 'Global search' : 'Openings',
+  )
 
   useEffect(() => setDraft(filters.q), [filters.q])
 
@@ -80,6 +85,18 @@ export function OpeningsPage() {
   }
 
   const facets = data?.facets
+  // Tab counts follow the search and filters; the Published tab has its own list.
+  const tabCount = (key: string) =>
+    view === 'published' ? undefined : facets?.origins.find((o) => o.key === key)?.count
+
+  function show(next: OpeningsView) {
+    update({
+      ...EMPTY_FILTERS,
+      published: next === 'published',
+      origin: next === 'global' ? 'global' : '',
+    })
+  }
+
   const filtered =
     filters.q ||
     filters.track ||
@@ -95,8 +112,7 @@ export function OpeningsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Job openings"
-        description="Publish the openings your candidates should see. They apply on the company’s own page."
+        title="Openings"
         actions={
           <>
             <Link
@@ -106,6 +122,14 @@ export function OpeningsPage() {
             >
               <Building2 aria-hidden />
               Companies
+            </Link>
+            <Link
+              to="/openings/global-search"
+              state={fromHere}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <Globe aria-hidden />
+              Global search
             </Link>
             <Link
               to="/openings/new"
@@ -122,23 +146,38 @@ export function OpeningsPage() {
       <div className="space-y-4">
         <Tabs
           label="Which openings"
-          value={filters.published ? 'published' : 'all'}
-          onChange={(v) => update({ ...EMPTY_FILTERS, published: v === 'published' })}
+          value={view}
+          onChange={(v) => show(v as OpeningsView)}
           tabs={[
-            { value: 'all', label: 'All openings' },
+            {
+              value: 'companies',
+              label: 'Company openings',
+              shortLabel: 'Companies',
+              count: tabCount('companies'),
+            },
+            {
+              value: 'global',
+              label: 'Global search',
+              shortLabel: 'Global',
+              count: tabCount('global'),
+            },
             { value: 'published', label: 'Published', count: data?.board.count },
           ]}
+          end={
+            view === 'companies' &&
+            data && (
+              <SyncButton
+                sync={data.sync}
+                companies={data.companies_enabled}
+                maxAgeDays={data.max_age_days}
+                canStart={isAdmin(me.data)}
+              />
+            )
+          }
         />
 
         {filters.published && data && <BoardPanel board={data.board} />}
-        {!filters.published && data && (
-          <SyncLine
-            sync={data.sync}
-            companies={data.companies_enabled}
-            maxAgeDays={data.max_age_days}
-            canStart={isAdmin(me.data)}
-          />
-        )}
+        {view === 'companies' && data && <SyncProgress sync={data.sync} />}
 
         <form onSubmit={submit} role="search" className="relative">
           <Search
@@ -183,13 +222,16 @@ export function OpeningsPage() {
                 options={facets.cities}
                 onChange={(city) => update({ city })}
               />
-              <FacetSelect
-                label="Sector"
-                all="All sectors"
-                value={filters.sector}
-                options={facets.sectors}
-                onChange={(sector) => update({ sector })}
-              />
+              {/* Global search jobs have no sector of their own. */}
+              {view !== 'global' && (
+                <FacetSelect
+                  label="Sector"
+                  all="All sectors"
+                  value={filters.sector}
+                  options={facets.sectors}
+                  onChange={(sector) => update({ sector })}
+                />
+              )}
               <FacetSelect
                 label="Company"
                 all="All companies"
@@ -215,11 +257,7 @@ export function OpeningsPage() {
               Asks for MBA / PGDM ({facets.mba})
             </label>
             {filtered && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => update({ ...EMPTY_FILTERS, published: filters.published })}
-              >
+              <Button variant="ghost" size="sm" onClick={() => show(view)}>
                 <X aria-hidden />
                 Clear filters
               </Button>
@@ -240,34 +278,39 @@ export function OpeningsPage() {
           {filters.published && !filtered ? (
             <EmptyState
               title="Nothing published yet"
-              description="Publish openings from All openings; they appear here and on the candidate jobs page."
-              action={
-                <Button onClick={() => update({ published: false })}>See all openings</Button>
-              }
+              description="Publish openings from Company openings or Global search."
+              action={<Button onClick={() => show('companies')}>See company openings</Button>}
             />
           ) : syncing && !filtered ? (
             <EmptyState
               title="Gathering openings…"
-              description="Reading each company’s careers site. Openings appear here as they come in."
+              description="Openings appear as they come in."
             />
           ) : filtered ? (
             <EmptyState
               title="No openings match"
               description="Try fewer filters or other words."
               action={
-                <Button
-                  variant="outline"
-                  onClick={() => update({ ...EMPTY_FILTERS, published: filters.published })}
-                >
+                <Button variant="outline" onClick={() => show(view)}>
                   Clear filters
                 </Button>
               }
             />
-          ) : (
+          ) : view === 'global' ? (
             <EmptyState
-              title="No openings yet"
-              description="Use Refresh above to gather openings from the companies’ careers sites."
+              title="No Global search openings yet"
+              action={
+                <Link
+                  to="/openings/global-search"
+                  state={fromHere}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  Open Global search
+                </Link>
+              }
             />
+          ) : (
+            <EmptyState title="No openings yet" description="Use Sync latest data above." />
           )}
         </>
       )}
@@ -277,14 +320,22 @@ export function OpeningsPage() {
           aria-label="Openings"
           className={cn('space-y-3', openings.isPlaceholderData && 'opacity-60')}
         >
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {data.total.toLocaleString()} {data.total === 1 ? 'opening' : 'openings'}
-            {filters.published ? ' published' : ''}, newest first
-          </p>
+          {/* The Published tab already shows its count. */}
+          {!filters.published && (
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {data.total.toLocaleString()} {data.total === 1 ? 'opening' : 'openings'}, newest
+              first
+            </p>
+          )}
           <Card>
             <ul className="divide-y">
               {data.items.map((item) => (
-                <OpeningRow key={item.id} item={item} linkState={fromHere} />
+                <OpeningRow
+                  key={item.id}
+                  item={item}
+                  linkState={fromHere}
+                  showOrigin={view === 'published'}
+                />
               ))}
             </ul>
           </Card>

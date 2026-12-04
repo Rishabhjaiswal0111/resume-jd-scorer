@@ -1,4 +1,4 @@
-import { RotateCcw, Search, Trash2 } from 'lucide-react'
+import { Archive, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -28,12 +28,81 @@ import {
 import { CandidateList } from '@/features/jobs/CandidateList'
 import { Requirements } from '@/features/jobs/Requirements'
 import { JobStatusBadge } from '@/features/jobs/StatusBadge'
+import { usePublish } from '@/features/openings/api'
+import { TeamPracticeCard } from '@/features/practice/TeamPracticeCard'
 import { PrepPanel } from '@/features/prep/PrepPanel'
 import { isNotFound } from '@/lib/api/client'
 import { formatDate } from '@/lib/format'
 import { useFromHere } from '@/lib/navigation'
 
 type Tab = 'candidates' | 'description' | 'prep'
+
+/**
+ * Published = on the candidates' list and in Jobs. Archive takes it off both (its
+ * candidates and scores are kept); publishing again brings it back. Only an archived
+ * job can be deleted, so Jobs and the candidates' list never disagree.
+ */
+function PublishControls({ job }: { job: JobDetail }) {
+  const publish = usePublish()
+  const remove = useDeleteJob()
+  const navigate = useNavigate()
+  const openingId = job.opening_id
+  if (job.published && openingId)
+    return (
+      <Button
+        variant="ghost"
+        pending={publish.isPending}
+        pendingText="Archiving…"
+        onClick={() => {
+          if (
+            window.confirm(
+              `Archive "${job.title}"? Candidates stop seeing it. Its candidates and scores are kept.`,
+            )
+          )
+            publish.mutate({ openingId, publish: false })
+        }}
+      >
+        <Archive aria-hidden />
+        Archive
+      </Button>
+    )
+  return (
+    <>
+      {openingId && (
+        <Button
+          pending={publish.isPending}
+          pendingText="Publishing…"
+          onClick={() => publish.mutate({ openingId, publish: true })}
+        >
+          <Plus aria-hidden />
+          Publish
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        aria-label="Delete job"
+        title="Delete job"
+        pending={remove.isPending}
+        onClick={() => {
+          if (
+            window.confirm(
+              `Delete "${job.title}"? Its scores go too; the candidates stay in your database.`,
+            )
+          )
+            // Replace: Back must not land on the deleted job's "not found" page.
+            remove.mutate(job.id, { onSuccess: () => navigate('/jobs', { replace: true }) })
+        }}
+      >
+        <Trash2 aria-hidden />
+      </Button>
+      {publish.isError && (
+        <p role="alert" className="basis-full text-sm text-destructive">
+          {publish.error.message}
+        </p>
+      )}
+    </>
+  )
+}
 const TABS: Tab[] = ['candidates', 'description', 'prep']
 
 function JobState({ job }: { job: JobDetail }) {
@@ -99,17 +168,7 @@ function CandidatesPanel({ job }: { job: JobDetail }) {
         (candidates.data.length === 0 ? (
           <EmptyState
             title="No candidates yet"
-            description="Drop resumes above, or find people already in your database."
-            action={
-              <Link
-                to={`/search?job=${job.id}`}
-                state={fromHere}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                <Search aria-hidden />
-                Find in your database
-              </Link>
-            }
+            description="Drop resumes above, or use Find in database."
           />
         ) : (
           <div className="space-y-3">
@@ -137,8 +196,6 @@ function CandidatesPanel({ job }: { job: JobDetail }) {
 export function JobPage() {
   const { jobId = '' } = useParams()
   const job = useJob(jobId)
-  const remove = useDeleteJob()
-  const navigate = useNavigate()
   const location = useLocation()
   // The tab lives in the URL (replace, not push), so Back from a candidate returns to it.
   const [params, setParams] = useSearchParams()
@@ -198,25 +255,20 @@ export function JobPage() {
             <Search aria-hidden />
             Find in database
           </Link>
-          <Button
-            variant="ghost"
-            aria-label="Delete job"
-            title="Delete job"
-            pending={remove.isPending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Delete "${data.title}"? Its scores go too; the candidates stay in your database.`,
-                )
-              )
-                // Replace: Back must not land on the deleted job's "not found" page.
-                remove.mutate(data.id, { onSuccess: () => navigate('/jobs', { replace: true }) })
-            }}
-          >
-            <Trash2 aria-hidden />
-          </Button>
+          <PublishControls job={data} />
         </div>
       </div>
+      {!data.published && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground"
+        >
+          <Archive className="size-4 shrink-0" aria-hidden />
+          {data.opening_id
+            ? 'Archived: candidates don’t see this job.'
+            : 'Archived: added before every job came from an opening.'}
+        </p>
+      )}
       <JobState job={data} />
       {counts.in_progress > 0 && (
         <WorkInProgress
@@ -257,17 +309,18 @@ export function JobPage() {
         ) : tab === 'prep' ? (
           <div className="space-y-6">
             {/* Who used their links first: the material itself is long. */}
-            <JobEngagementCard jobId={data.id} linkState={fromHere} />
+            <JobEngagementCard jobId={data.id} />
+            {data.status === 'ready' && <TeamPracticeCard jobId={data.id} />}
             <PrepPanel job={data} />
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {data.requirements.length > 0 ? (
               <Requirements job={data} />
             ) : (
               <EmptyState
                 title="Requirements not read yet"
-                description="They appear here once the job description has been read."
+                description="Shown once the job description is read."
               />
             )}
             <Card>

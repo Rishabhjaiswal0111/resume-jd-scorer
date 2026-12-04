@@ -25,6 +25,7 @@ Rules, each from a live check against Google News (2026-11-24, docs/adr/0008):
   newest-first put the sports headlines on top.
 - Google News answers 429 after ~20 quick searches: few news queries per job, cached.
 - YouTube queries ask for interview questions: the material is for interview preparation.
+- Skill news only for named tools (`news_worthy`): business phrases drew unrelated news.
 """
 
 import re
@@ -97,6 +98,15 @@ AMBIGUOUS_TERMS = frozenset({
     "jira", "confluence", "asana", "monday", "trello", "figma", "canva", "marketo",
     "workday", "gusto", "rippling", "netsuite", "quickbooks", "xero", "epic", "cerner",
 })  # fmt: skip
+
+
+def news_worthy(topic: str) -> bool:
+    """Skill news only for a named tool or technology ("SQL", "Apache Spark", "Salesforce").
+    Live check 2026-11-27, 38 stored headlines: named tools 29 of 29 on topic; business
+    phrases 0 of 9 useful ("consumer insights" -> a toenail-fungus review, "P&L" -> a
+    railway strike, "management consulting" -> market-size reports). A business phrase is
+    lower case ("retail sales") or an abbreviation with "&" ("P&L")."""
+    return any(ch.isupper() for ch in topic) and "&" not in topic
 
 
 def is_ambiguous(term: str) -> bool:
@@ -218,7 +228,7 @@ def build_queries(
                 )
             )
     context = context_words(title)
-    for topic in topics[:NEWS_TOPICS]:
+    for topic in [t for t in topics if news_worthy(t)][:NEWS_TOPICS]:
         others = [t for t in topics if t != topic][:3]
         words = [w for w in context if w.casefold() not in topic.casefold()]
         group = _or_group([*words, *others] or ["industry", "trends"])

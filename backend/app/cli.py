@@ -7,6 +7,7 @@ uv run python -m app.cli prices list
 uv run python -m app.cli demo [--reset]
 uv run python -m app.cli timings [--days 30]
 uv run python -m app.cli openings sync | rederive | show <id|url> | check | import
+uv run python -m app.cli openings global-search [--calls 20]
 uv run python -m app.cli users add EMAIL NAME [--admin] | role EMAIL admin|recruiter | list
 """
 
@@ -287,6 +288,31 @@ async def _openings_rederive(_: argparse.Namespace) -> int:
     return 0
 
 
+async def _openings_publish_jobs(_: argparse.Namespace) -> int:
+    from app.services import openings_service
+
+    async with get_sessionmaker()() as session:
+        made, skipped = await openings_service.jobs_for_published(
+            session, get_storage(), get_settings()
+        )
+    print(f"{made} jobs made for published openings (JD read and prep gathered by the worker)")
+    for line in skipped:
+        print(f"  skipped: {line}")
+    return 0
+
+
+async def _practice_backfill(_: argparse.Namespace) -> int:
+    from app.services import practice_service
+
+    if not get_settings().practice_enabled:
+        print("Interview practice is switched off (PRACTICE_ENABLED=false)", file=sys.stderr)
+        return 1
+    async with get_sessionmaker()() as session:
+        queued = await practice_service.backfill(session)
+    print(f"{queued} practice question sets queued (written by the worker in the API process)")
+    return 0
+
+
 async def _openings_show(args: argparse.Namespace) -> int:
     from app.services import openings_service
 
@@ -296,6 +322,40 @@ async def _openings_show(args: argparse.Namespace) -> int:
         print(f"No opening with id or URL {args.opening!r}", file=sys.stderr)
         return 1
     print(json.dumps(found, indent=2, default=str, ensure_ascii=False))
+    return 0
+
+
+async def _openings_global_search(args: argparse.Namespace) -> int:
+    """Global search at a glance, for debugging: credits this month, the searches and
+    schedule, and the latest real calls with what went wrong (docs/adr/0017)."""
+    from app.services import global_search_service, jsearch_service
+
+    settings = get_settings()
+    async with get_sessionmaker()() as session:
+        row = await global_search_service.feed_row(session, settings)
+        credits = await global_search_service.credit_usage(session, settings, row)
+        calls = await jsearch_service.recent_calls(session, args.calls)
+    fields = global_search_service.fields_of(row)
+    print(
+        f"Credits this month: {credits.used} / {credits.limit} (since {credits.since:%Y-%m-%d})"
+        f" · API key {'set' if credits.key_set else 'NOT SET'}"
+        f" · cache {credits.cache_hours:g} h"
+    )
+    print(
+        f"Searches ({'on' if fields.enabled else 'off'}, every {fields.every_hours} h,"
+        f" {fields.pages_per_query} page(s) each, at most {credits.planned} credits a run):"
+    )
+    for q in fields.queries:
+        print(f"  - {q}")
+    print(f"Next run: {credits.next_run_at:%Y-%m-%d %H:%M} UTC" if credits.next_run_at else "Off")
+    print(f"\nLatest {len(calls)} calls (newest first):")
+    for c in calls:
+        why = (c.response or {}).get("error") if c.status != "ok" else None
+        print(
+            f"  {c.created_at:%Y-%m-%d %H:%M} {c.trigger:<5} {c.status:<12} {c.credits} cr"
+            f" {c.jobs:>2} jobs {c.duration_ms:>5} ms  p{c.page} {c.params.get('date_posted')}"
+            f"  {c.query!r}" + (f"\n      {str(why)[:200]}" if why else "")
+        )
     return 0
 
 
@@ -436,6 +496,20 @@ def build_parser() -> argparse.ArgumentParser:
     openings_sub.add_parser(
         "import", help="add companies from companies.toml that the database lacks"
     ).set_defaults(handler=_openings_import)
+    gs = openings_sub.add_parser(
+        "global-search", help="Global search: credits, schedule and the latest calls"
+    )
+    gs.add_argument("--calls", type=int, default=20, help="how many recent calls to list")
+    gs.set_defaults(handler=_openings_global_search)
+    openings_sub.add_parser(
+        "publish-jobs", help="make the job for every published opening that lacks one"
+    ).set_defaults(handler=_openings_publish_jobs)
+
+    practice = sub.add_parser("practice", help="interview practice questions (ADR-0016)")
+    practice_sub = practice.add_subparsers(dest="practice_command", required=True)
+    practice_sub.add_parser(
+        "backfill", help="queue question sets for parsed jobs that have none"
+    ).set_defaults(handler=_practice_backfill)
 
     users = sub.add_parser("users", help="recruiter / admin accounts")
     users_sub = users.add_subparsers(dest="users_command", required=True)
