@@ -42,7 +42,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Demo logins open in a private window; resumes: PDF only, preview, remove (`pending`)
+### 2026-12-11 · Demo logins open in a private window; resumes: PDF only, preview, remove (`7a7c7d2`)
 - **What:**
   - **Private windows:** the demo app's **Open as** buttons open the default browser privately (Edge InPrivate, Chrome / Brave Incognito, Firefox private), already signed in by the sign-in link. Nothing stays signed in after the window closes. The browser is read from Windows' default; Edge is the fallback. **Private window** (ticked by default) switches back to a normal tab. `--browser-command URL OUT` prints the command (here: `msedge.exe --inprivate …`).
   - **Students' resumes ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md) §6, update):**
