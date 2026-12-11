@@ -9,7 +9,8 @@
 # Besides normal output it prints machine-readable lines for the Windows app:
 #   @@step|<id>|<run|ok|warn|fail>|<message>
 #   @@hint|<what to do>
-#   @@info|<one line to show under the result, e.g. the admin sign-in>
+#   @@info|<one line to show under the result>
+#   @@login|<key>|<label>|<email>|<password>|<url that signs in and opens the app>
 #   @@done|<ok|warn|fail>
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -163,32 +164,46 @@ fi
 
 step accounts "Checking demo sign-ins"
 JAR=$(mktemp)
-sign_in() { # email -> 0 if the password demo1234 works
+sign_in() { # email password -> 0 if they sign in
   local code
   code=$(curl -s -m 10 -c "$JAR" -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
-    -d "{\"email\":\"$1\",\"password\":\"demo1234\"}" "$API/api/v1/auth/login")
+    -d "{\"email\":\"$1\",\"password\":\"$2\"}" "$API/api/v1/auth/login")
   curl -s -m 5 -b "$JAR" -o /dev/null -X POST "$API/api/v1/auth/logout" || true
   [ "$code" = 200 ]
 }
-if ! sign_in demo@jdscorer.app; then
-  rm -f "$JAR"
-  fail accounts "demo@jdscorer.app / demo1234 does not sign in" \
-    "Click 'Rebuild demo data' to create the demo accounts."
-fi
+# The four demo logins (ops, demo team, college student, individual student), each with its
+# own password: from the API (backend/app/services/demo_logins.py), the one source.
+LOGINS=$(curl -s -m 10 "$API/api/v1/auth/demo-logins" | python3 -c '
+import json, sys
+for d in json.load(sys.stdin):
+    print("|".join([d["key"], d["label"], d["email"], d["password"], "1" if d["ready"] else "0"]))
+' 2>/dev/null)
+[ -n "$LOGINS" ] || { rm -f "$JAR"; fail accounts "The API didn't list the demo logins" \
+  "Copy the report and paste it to Claude." "$LOGS/api.log"; }
 bad=()
+WEB_HOST=${WEB#http://}
+while IFS='|' read -r key label email password ready; do
+  if [ "$ready" = 1 ] && sign_in "$email" "$password"; then
+    # For the demo app: each login opens on its own host, so all stay signed in at once.
+    echo "@@login|$key|$label|$email|$password|http://$key.$WEB_HOST/api/v1/auth/demo-login/$key"
+    echo "  $label: $email / $password"
+  else
+    bad+=("$label ($email)")
+  fi
+done <<<"$LOGINS"
+# The rest of the demo data: a few candidates and one of each kind from make demo-plans.
 for e in siobhan.o.briain yuki.petrov elena.kowal noah.sutherland fatima.okoye; do
-  sign_in "$e@students.example.edu" || bad+=("$e")
+  sign_in "$e@students.example.edu" demo1234 || bad+=("$e")
 done
-# Institutes, plans and the admin console (make demo-plans): one of each kind.
-for e in admin@jdscorer.app head@hill.demo.jdscorer.app kavya@demo.jdscorer.app meera@demo.jdscorer.app; do
-  sign_in "$e" || bad+=("$e")
+for e in head@hill.demo.jdscorer.app kavya@demo.jdscorer.app meera@demo.jdscorer.app; do
+  sign_in "$e" demo1234 || bad+=("$e")
 done
 rm -f "$JAR"
 if [ ${#bad[@]} -gt 0 ]; then
-  warn accounts "Admin signs in; demo account(s) missing: ${bad[*]}" \
-    "Click 'Rebuild demo data' to add the demo candidates, institutes and students."
+  warn accounts "Demo account(s) missing or with another password: ${bad[*]}" \
+    "Click 'Rebuild demo data' to make every demo account."
 else
-  ok accounts "Team, candidate, institute, student and console accounts sign in"
+  ok accounts "The 4 demo logins and the demo data's accounts sign in"
 fi
 
 step llm "Checking the LLM"
@@ -220,7 +235,6 @@ fi
 echo
 echo "App:      $WEB"
 echo "API docs: $API/docs"
-echo "Admin:    demo@jdscorer.app / demo1234   (candidates: see docs/demo-accounts.md, password demo1234)"
-echo "Console:  admin@jdscorer.app / demo1234   (Admin -> Today)"
-echo "@@info|Sign in as  demo@jdscorer.app  /  demo1234   ·  admin console: admin@jdscorer.app   (Accounts lists every sign-in)"
+echo "Logins:   see above, or docs/demo-accounts.md (Demo logins)"
+echo "@@info|Each opens in a new tab, already signed in   (Accounts lists every sign-in)"
 [ "$WARNED" = 1 ] && echo "@@done|warn" || echo "@@done|ok"

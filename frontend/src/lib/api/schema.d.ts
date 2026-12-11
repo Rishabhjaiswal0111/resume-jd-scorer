@@ -344,6 +344,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo-login/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo Login
+         * @description Sign in as one demo login and open the app (its home page for that role). The demo
+         *     app opens each on its own host (ops.localhost, ...) so they stay signed in side by
+         *     side. Outside prod only; the 4 demo logins only.
+         */
+        get: operations["demo_login_api_v1_auth_demo_login__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo Login List
+         * @description The four demo logins (ops, demo team, college student, individual student) and
+         *     whether each works yet. Outside prod only.
+         */
+        get: operations["demo_login_list_api_v1_auth_demo_logins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -3085,6 +3128,24 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * DemoLoginView
+         * @description One of the four demo logins (app/services/demo_logins.py), outside prod only.
+         */
+        DemoLoginView: {
+            /** Email */
+            email: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Password */
+            password: string;
+            /** Ready */
+            ready: boolean;
+            /** What */
+            what: string;
         };
         /** DetectRequest */
         DetectRequest: {
@@ -6119,6 +6180,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoInfo"];
+                };
+            };
+        };
+    };
+    demo_login_api_v1_auth_demo_login__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_login_list_api_v1_auth_demo_logins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoLoginView"][];
                 };
             };
         };

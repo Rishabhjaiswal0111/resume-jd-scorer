@@ -134,7 +134,8 @@ namespace JDScorerDemo
         public event Action<string> Line;                  // a log line
         public event Action<string, string, string> Step;  // id, state (run/ok/warn/fail), message
         public event Action<string> Hint;                  // what to do
-        public event Action<string> Info;                  // one line to show, e.g. the admin sign-in
+        public event Action<string> Info;                  // one line to show under the result
+        public event Action<string[]> Login;               // key, label, email, password, url
         public event Action<string> Done;                  // ok / warn / fail
 
         readonly Settings settings;
@@ -315,6 +316,11 @@ namespace JDScorerDemo
             }
             else if (line.StartsWith("@@hint|")) { SetHint(line.Substring(7)); Emit("hint: " + line.Substring(7)); }
             else if (line.StartsWith("@@info|")) { if (Info != null) Info(line.Substring(7)); }
+            else if (line.StartsWith("@@login|"))
+            {
+                string[] parts = line.Substring(8).Split('|');
+                if (parts.Length == 5 && Login != null) Login(parts);
+            }
             else if (line.StartsWith("@@done|")) Finish(line.Substring(7).Trim());
             else Emit(line);
         }
@@ -432,6 +438,8 @@ namespace JDScorerDemo
         Process keepAlive;
 
         Label headline, hintLabel, infoLabel;
+        FlowLayoutPanel loginPanel;
+        readonly ToolTip tips = new ToolTip();
         Panel hintPanel;
         ListView list;
         TextBox logBox;
@@ -454,6 +462,7 @@ namespace JDScorerDemo
             runner.Step += delegate(string id, string st, string msg) { Ui(delegate { ShowStep(id, st, msg); }); };
             runner.Hint += delegate(string h) { Ui(delegate { ShowHint(h); }); };
             runner.Info += delegate(string i) { Ui(delegate { infoLabel.Text = i; infoLabel.Visible = true; }); };
+            runner.Login += delegate(string[] l) { Ui(delegate { AddLogin(l); }); };
             runner.Done += delegate(string r) { Ui(delegate { Finished(r); }); };
 
             Text = "JD Scorer Demo";
@@ -490,6 +499,10 @@ namespace JDScorerDemo
             infoLabel = new Label { Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 10.5f), ForeColor = Primary, Visible = false, Cursor = Cursors.Hand };
             infoLabel.Click += delegate { Run("cat:docs/demo-accounts.md"); };
             infoPanel.Controls.Add(infoLabel);
+
+            // "Open as": one button per demo login (from the script), each in a new tab on its
+            // own host (ops.localhost, ...), so they stay signed in side by side.
+            loginPanel = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Px(48), Padding = new Padding(16, 2, 16, 6), WrapContents = false, Visible = false };
 
             // What to do
             hintPanel = new Panel { Dock = DockStyle.Top, Padding = new Padding(20, 10, 20, 10), Visible = false, Height = Px(52) };
@@ -536,6 +549,7 @@ namespace JDScorerDemo
 
             Controls.Add(body);
             Controls.Add(hintPanel);
+            Controls.Add(loginPanel);
             Controls.Add(infoPanel);
             Controls.Add(header);
             Controls.Add(bar);
@@ -633,7 +647,7 @@ namespace JDScorerDemo
             currentMode = mode;
             hintPanel.Visible = false;
             logBox.Clear();
-            if (mode == "ready") ResetRows();
+            if (mode == "ready") { ResetRows(); ClearLogins(); }
             failedStep = null;
             headline.ForeColor = Ink;
             headline.Text = mode == "ready" ? "Getting the demo ready…" :
@@ -698,6 +712,28 @@ namespace JDScorerDemo
             StopKeepAlive();
             FormClosing -= OnClosing;
             Close();
+        }
+
+        void ClearLogins()
+        {
+            loginPanel.Controls.Clear();
+            loginPanel.Visible = false;
+        }
+
+        // parts: key, label, email, password, url (the url signs in and opens the app)
+        void AddLogin(string[] parts)
+        {
+            if (loginPanel.Controls.Count == 0)
+                loginPanel.Controls.Add(new Label { Text = "Open as", AutoSize = true, ForeColor = Muted, Margin = new Padding(6, 12, 6, 0) });
+            string url = parts[4];
+            Button b = MakeButton(parts[1], false, delegate
+            {
+                try { Process.Start(url); }
+                catch (Exception ex) { MessageBox.Show(this, "Could not open the browser: " + ex.Message, Text); }
+            });
+            tips.SetToolTip(b, parts[2] + "  /  " + parts[3] + "\nOpens in a new tab, signed in");
+            loginPanel.Controls.Add(b);
+            loginPanel.Visible = true;
         }
 
         void OpenApp()
@@ -855,8 +891,8 @@ namespace JDScorerDemo
         // Aligned plain text, grouped, ready to paste into a chat or a note.
         static string PlainText(List<Account> list)
         {
-            int w = 0;
-            foreach (Account a in list) w = Math.Max(w, a.Email.Length);
+            int w = 0, pw = 0;
+            foreach (Account a in list) { w = Math.Max(w, a.Email.Length); pw = Math.Max(pw, (a.Password ?? "").Length); }
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("JD Scorer demo accounts    sign in at http://localhost:5173");
             string group = null;
@@ -868,7 +904,7 @@ namespace JDScorerDemo
                     sb.AppendLine();
                     sb.AppendLine(group.ToUpperInvariant());
                 }
-                sb.AppendLine("  " + a.Email.PadRight(w + 3) + (a.Password ?? "").PadRight(13) + a.About);
+                sb.AppendLine("  " + a.Email.PadRight(w + 3) + (a.Password ?? "").PadRight(pw + 3) + a.About);
             }
             return sb.ToString();
         }

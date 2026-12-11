@@ -554,6 +554,8 @@ ISOLATED_PARAMS = (
 SHARED = {
     "/api/v1/analytics",
     "/api/v1/auth/demo",
+    "/api/v1/auth/demo-login/{key}",  # the 4 demo logins (not prod): no institute data
+    "/api/v1/auth/demo-logins",
     "/api/v1/auth/login",
     "/api/v1/auth/logout",
     "/api/v1/auth/me",

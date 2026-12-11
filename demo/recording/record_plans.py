@@ -28,7 +28,7 @@ from record import CLIPS, OVERLAY, SIZE, WEB, api_login, click, move_to, need, s
 
 DOMAIN = "demo.jdscorer.app"
 PAID, FREE = f"kavya@{DOMAIN}", f"meera@{DOMAIN}"
-HEAD, ADMIN = f"head@hill.{DOMAIN}", "admin@jdscorer.app"
+HEAD = f"head@hill.{DOMAIN}"
 FIX_JOB = "Assistant Manager - Unit Supply Chain"  # Kavya's job with fixes
 INSTITUTE = "Hill College of Management"
 
@@ -102,14 +102,23 @@ def p3(pg: Page, pw: str) -> None:
     say(pg, "Checks are pooled: quiet students' checks go to busy ones", 2400)
     move_to(pg, pg.get_by_text("Code").first)
     say(pg, "Students join with the institute's code", 1800)
-    move_to(pg, pg.get_by_label("Checks per student a month (optional)"))
-    say(pg, "An optional cap per student", 1600)
+    move_to(pg, pg.get_by_text("Each student: up to").first)
+    say(pg, "A cap per student, set by our team when the cell asks", 1800)
     scroll(pg, 500)
     say(pg, "The team, and each student's use this month", 2200)
 
 
+def ops_login() -> tuple[str, str]:
+    """The ops demo login's email and password, from the API (one source)."""
+    import urllib.request
+
+    with urllib.request.urlopen(WEB + "/api/v1/auth/demo-logins", timeout=10) as res:  # noqa: S310
+        ops = next(d for d in json.load(res) if d["key"] == "ops")
+    return ops["email"], ops["password"]
+
+
 def p4(pg: Page, pw: str) -> None:
-    api_login(pg, (ADMIN, pw))
+    api_login(pg, ops_login())  # the ops login has its own password
     pg.goto(WEB + "/admin")
     settle(pg)
     say(pg, "The platform admin console: every institute and paying student", 2400)

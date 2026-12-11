@@ -3093,6 +3093,45 @@
         "title": "DemoInfo",
         "type": "object"
       },
+      "DemoLoginView": {
+        "description": "One of the four demo logins (app/services/demo_logins.py), outside prod only.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "email",
+          "password",
+          "what",
+          "ready"
+        ],
+        "title": "DemoLoginView",
+        "type": "object"
+      },
       "DetectRequest": {
         "properties": {
           "url": {
@@ -11508,6 +11547,68 @@
           }
         },
         "summary": "Demo",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/demo-login/{key}": {
+      "get": {
+        "description": "Sign in as one demo login and open the app (its home page for that role). The demo\napp opens each on its own host (ops.localhost, ...) so they stay signed in side by\nside. Outside prod only; the 4 demo logins only.",
+        "operationId": "demo_login_api_v1_auth_demo_login__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Demo Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/demo-logins": {
+      "get": {
+        "description": "The four demo logins (ops, demo team, college student, individual student) and\nwhether each works yet. Outside prod only.",
+        "operationId": "demo_login_list_api_v1_auth_demo_logins_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoLoginView"
+                  },
+                  "title": "Response Demo Login List Api V1 Auth Demo Logins Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo Login List",
         "tags": [
           "auth"
         ]

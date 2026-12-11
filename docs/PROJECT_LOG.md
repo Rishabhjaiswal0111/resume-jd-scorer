@@ -17,13 +17,13 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 - **Roles:** admin, recruiter and candidate. Candidates sign up at `/signup` and see published jobs, their match and approved prep ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md)).
 - **Institutes and plans (2026-12-11):** every team account and student belongs to an institute, or is a student on their own plan. `admin` is the platform admin (`/admin` console); `org_admin` runs an institute (`/institute`). Limits, trials and the usage ledger are in [ADR-0018](adr/0018-institutes-plans-and-limits.md). `make billing who=…` explains any account's limits. Ops works from **Admin → Today** ([ADR-0020](adr/0020-ops-tab.md), [ops-runbook.md](ops-runbook.md)).
 - **Demo candidates:** `make demo-candidates` adds 12 candidate accounts with analytics (run again once scoring and prep finish).
-- **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
+- **Demo:** four demo logins, each with its own password ([demo-accounts.md](demo-accounts.md), Demo logins): ops `ops@jdscorer.app` (the console), the demo team `demo@jdscorer.app` (Demo Institute's admin), a college student and an individual student. The Windows demo app opens any of them in a new tab, signed in. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
 - **Branch:** `feat/phase-1-core-pipeline` (pushed); no pull request yet, so CI has not run on it. Demo videos are kept locally only: the pre-commit hook refuses files over 1 MB.
 - **LLM:** default Claude Haiku 5.5; the local `.env` stays on `manual/claude-session` (this Claude Code session answers prompts).
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 532 backend + 85 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Tests:** 534 backend + 85 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -41,6 +41,26 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · Four separate demo logins, opened from the demo app (`pending`)
+- **What:**
+  - **One login per kind of user, each with its own email and password** (`app/services/demo_logins.py`, the one source):
+    - ops `ops@jdscorer.app` / `ops-demo-2026`: the platform admin, formerly `admin@jdscorer.app`, renamed with its history;
+    - demo team `demo@jdscorer.app` / `demo1234`: now Demo Institute's admin, no longer the platform admin, so the console, company list and syncs are ops-only;
+    - college student `college@demo.jdscorer.app` / `college-demo-2026`: Riya Menon in Demo Institute, matches 36 and 22;
+    - individual student `student@demo.jdscorer.app` / `student-demo-2026`: Dev Malhotra on Standard, 2 jobs (46, 45), 12 fixes.
+  - **Made by `make demo-plans`** through the real services: upload, match check, add job, a console plan change, fixes. Each run resets these logins' passwords to the documented ones.
+  - **Sign-in links:** `GET /auth/demo-logins` lists them and whether each works; `GET /auth/demo-login/{key}` signs in and opens the app. Not in production.
+  - **Demo app:** after start-up it shows **Open as** Ops / Demo team / College student / Individual student. Each opens a new tab on its own host (`ops.localhost:5173`, ...). The session cookie is per host, so all four stay signed in side by side. `demo-ready.sh` checks each login with its own password and passes the buttons to the app.
+- **Found, and fixed:**
+  - **The demo candidates' three openings were no longer published** (and would close on 17 Dec), so they had dropped off every student's list. `make demo-candidates` now keeps them open and publishes them again on each run.
+  - **The plans video script** pointed at the removed cap field and the old admin email.
+  - **The Accounts window's "Copy all"** ran long passwords into the next column.
+- **Checked:**
+  - Tests: 534 backend (+2 in `test_demo_logins.py`: four distinct logins and passwords, each link signs in as its user, a wrong password isn't "ready", an unknown login 404s, both routes 404 in production) and 85 frontend.
+  - Browser: one profile with all four tabs; after all four signed in, each still shows its own user and home page.
+  - The new demo app build: 10 of 10 OK, the four buttons shown, and the Accounts window lists the four logins.
+- **Note:** the Diageo opening (a real careers-site job) closes on 11 Dec, so the students' Diageo job shows as closed from 12 Dec. Their scores and fixes stay.
 
 ### 2026-12-11 · Checks per student: set by our ops team, not the institute (`e164c1d`)
 - **What:**

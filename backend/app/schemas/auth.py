@@ -33,6 +33,17 @@ class CodeSent(BaseModel):
     dev_code: str | None = None  # dev only (console email backend)
 
 
+class DemoLoginView(BaseModel):
+    """One of the four demo logins (app/services/demo_logins.py), outside prod only."""
+
+    key: str
+    label: str
+    email: str
+    password: str
+    what: str
+    ready: bool  # the account exists and its password works (make demo-plans makes it so)
+
+
 class DemoInfo(BaseModel):
     """Shown on the sign-in page outside prod so a visitor can try the product."""
 

@@ -6,7 +6,10 @@ is missing. Scores and fixes are written by the worker (in manual LLM mode, `mak
 answerer` answers them); run it again once they're done to ask for the fixes.
 
 Accounts (password: the demo password):
-- admin@jdscorer.app: the platform admin (no institute): the /admin console.
+- The four demo logins (app/services/demo_logins.py), each with its own password:
+  ops@jdscorer.app (the platform admin, once admin@jdscorer.app), demo@jdscorer.app
+  (Demo Institute's admin, no longer the platform admin), college@demo.jdscorer.app
+  (a Demo Institute student) and student@demo.jdscorer.app (own Standard plan).
 - Institutes: Hill College of Management (Trial, day 22 of 30, 3 students, 30 checks
   per student set from the console),
   Coastal Business School (Intensive, 200 seats). Each has an admin
@@ -29,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.billing import service as billing
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.core.security import hash_password, verify_password
 from app.db.models import (
     AdminAction,
     CandidateResume,
@@ -45,7 +49,11 @@ from app.schemas.admin import ActionInput, OpsTrialInput
 from app.schemas.me import AddJobInput
 from app.services import (
     admin_service,
+    applicant_service,
     auth_service,
+    demo_candidates,
+    demo_logins,
+    demo_service,
     institute_service,
     ops_service,
     program_service,
@@ -54,12 +62,13 @@ from app.services import (
     verify_service,
 )
 from app.services.applicant_service import new_referral_code
+from app.services.scoring_service import PdfInput
 from app.storage.base import Storage
 
 log = get_logger(__name__)
 
 DOMAIN = "demo.jdscorer.app"
-ADMIN_EMAIL = "admin@jdscorer.app"
+OLD_ADMIN_EMAIL = "admin@jdscorer.app"  # renamed to the ops login (11 Dec)
 OFFER_EMAIL = f"nisha@{DOMAIN}"  # no account: a trial offer (ADR-0020)
 # (opening title, company) pairs: open demo jobs; resumes by their corpus file name.
 STUDENTS = {
@@ -94,7 +103,24 @@ STUDENTS = {
         ],
     ),
     "rohan": ("Rohan Das", "unverified", "Christ University", None, []),
+    # The "Individual student" demo login (demo_logins): its own password, its own resume.
+    "student": (
+        "Dev Malhotra",
+        "standard",
+        "NMIMS Mumbai",
+        "cv_061_supply_chain_strong.pdf",
+        [
+            ("Assistant Manager - Unit Supply Chain", "Diageo"),
+            ("Business Operations Analyst", "Ironleaf Foods"),
+        ],
+    ),
 }
+# The "College student" demo login: a student of Demo Institute (the demo team's).
+COLLEGE_STUDENT = ("Riya Menon", "MBA 2027 · Marketing", "cv_038_digital_marketing_mid.pdf")
+COLLEGE_JOBS = (
+    ("Assistant Brand Manager", "Ironleaf Foods"),
+    ("Business Operations Analyst", "Ironleaf Foods"),
+)
 INSTITUTES = {
     "hill": (
         "Hill College of Management",
@@ -188,7 +214,9 @@ async def _institute(
     return org
 
 
-async def _resume(session: AsyncSession, user: User, filename: str) -> UUID:
+async def _resume(
+    session: AsyncSession, storage: Storage, settings: Settings, user: User, filename: str
+) -> None:
     """The corpus resume (already stored by `make demo-candidates`) in the user's library."""
     doc = (
         await session.execute(
@@ -198,8 +226,19 @@ async def _resume(session: AsyncSession, user: User, filename: str) -> UUID:
             .limit(1)
         )
     ).scalar_one_or_none()
-    if doc is None:
-        raise RuntimeError(f"{filename} isn't stored: run `make demo-candidates` first")
+    if doc is None:  # not one of the demo candidates' resumes: upload it like a student
+        mine = await applicant_service.my_resumes(session, storage, user)
+        if not mine:
+            path = demo_candidates.CORPUS / "resumes" / filename
+            await applicant_service.add_resume(
+                session,
+                storage,
+                settings,
+                user,
+                PdfInput(path.name, path.read_bytes()),
+                make_default=True,
+            )
+        return
     await session.execute(
         insert(CandidateResume)
         .values(user_id=user.id, document_id=doc.id)
@@ -208,7 +247,6 @@ async def _resume(session: AsyncSession, user: User, filename: str) -> UUID:
     if user.resume_document_id is None:
         user.resume_document_id = doc.id
     await session.commit()
-    return doc.id
 
 
 async def _opening(session: AsyncSession, title: str, company: str) -> Opening | None:
@@ -235,9 +273,12 @@ async def _once(session: AsyncSession, action: str, target: dict[str, UUID]) -> 
 async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> Summary:
     summary = Summary()
     password = settings.demo_password.get_secret_value()
-    admin, made = await _user(session, ADMIN_EMAIL, "Platform Admin", password, role="admin")
+    ops = demo_logins.by_key(settings, "ops")
+    assert ops is not None  # noqa: S101 - one of the four
+    await _rename(session, OLD_ADMIN_EMAIL, ops.email)
+    admin, made = await _user(session, ops.email, "Ops Team", ops.password, role="admin")
     if made:
-        summary.created.append(ADMIN_EMAIL)
+        summary.created.append(ops.email)
 
     # ---------------------------------------------------------------- institutes
     hill = await _institute(session, admin, "hill", password, summary)
@@ -309,11 +350,12 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
     users: dict[str, User] = {}
     for key, (name, plan, college, resume, jobs) in STUDENTS.items():
         email = f"{key}@{DOMAIN}"
+        login = demo_logins.by_email(settings, email)
         user, made = await _user(
             session,
             email,
             name,
-            password,
+            login.password if login else password,
             role="candidate",
             verified=plan != "unverified",
             college=college,
@@ -344,7 +386,7 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
             )
         if resume is None:
             continue
-        await _resume(session, user, resume)
+        await _resume(session, storage, settings, user, resume)
         if key == "meera":
             follows = await student_service.follows(session, user)
             if not follows.followed:
@@ -368,7 +410,7 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
                 summary.jobs_added += 1
 
     # ---------------------------------------------------------------- once scored
-    for key, status in (("kavya", "interview"), ("meera", "applied")):
+    for key, status in (("kavya", "interview"), ("meera", "applied"), ("student", "applied")):
         user = users[key]
         tracked = await student_service.tracked(session, settings, user)
         for n, job in enumerate(tracked.jobs):
@@ -378,7 +420,8 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
             _, jc, owned = await student_service.own_application(session, user, job.job_id)
             if n == 0 and jc.tracker_status != status:
                 await student_service.set_tracker(session, user, jc, status)
-            if key == "kavya" and n == len(tracked.jobs) - 1:  # the Diageo job (added first)
+            # The Diageo job (added first): its resume fixes.
+            if key in ("kavya", "student") and n == len(tracked.jobs) - 1:
                 view = await resume_fix_service.view(session, user, jc, owned)
                 if view.status == "none":
                     await resume_fix_service.request(session, user, jc, owned)
@@ -387,5 +430,66 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
         for job in (await student_service.tracked(session, settings, users[key])).jobs:
             if job.match is None or job.match.status != "scored":
                 summary.waiting += 1
+    await _college_student(session, storage, settings, summary)
+    await _check_logins(session, settings)
     log.info("demo_plans_seeded", **summary.__dict__)
     return summary
+
+
+async def _college_student(
+    session: AsyncSession, storage: Storage, settings: Settings, summary: Summary
+) -> None:
+    """The "College student" demo login: Demo Institute, a programme, a resume and a match
+    on two of the jobs the demo team published (scored by the worker)."""
+    login = demo_logins.by_key(settings, "college")
+    assert login is not None  # noqa: S101 - one of the four
+    org = await demo_service.demo_institute(session)
+    name, programme, resume = COLLEGE_STUDENT
+    user, made = await _user(
+        session, login.email, name, login.password, role="candidate", org=org.id
+    )
+    if made:
+        summary.created.append(login.email)
+    if user.program_id is None:
+        user.program_id = (await program_service.find_or_create(session, programme, org.id)).id
+        await session.commit()
+    await _resume(session, storage, settings, user, resume)
+    # From the jobs this student sees (the ones Demo Institute published), as on the page.
+    seen = (await applicant_service.my_jobs(session, settings, user)).jobs
+    for title, company in COLLEGE_JOBS:
+        job = next((j for j in seen if j.title == title and j.company == company), None)
+        if job is None:
+            log.warning("demo_plans_opening_missing", title=title, company=company)
+            continue
+        if job.match is not None and job.match.status != "failed":
+            if job.match.status != "scored":
+                summary.waiting += 1
+            continue
+        await applicant_service.check_match(session, storage, settings, user, job.id)
+        summary.jobs_added += 1
+
+
+async def _check_logins(session: AsyncSession, settings: Settings) -> None:
+    """Every demo login has its documented password, and the demo team is a placement
+    cell's admin (not the platform admin): runs last, so it also fixes older data."""
+    for login in demo_logins.logins(settings):
+        user = await auth_service.get_user_by_email(session, login.email)
+        if user is None:
+            log.warning("demo_login_missing", key=login.key)
+            continue
+        if not verify_password(login.password, user.password_hash):
+            user.password_hash = hash_password(login.password)
+        if login.key == "demo" and user.role == "admin":
+            user.role = "org_admin"
+    await session.commit()
+
+
+async def _rename(session: AsyncSession, old: str, new: str) -> None:
+    """Keep an account (and its history) under a new email."""
+    if await auth_service.get_user_by_email(session, new) is not None:
+        return
+    user = await auth_service.get_user_by_email(session, old)
+    if user is not None:
+        user.email = new
+        await session.commit()
+        log.info("demo_login_renamed", old=old, new=new)

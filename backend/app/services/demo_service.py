@@ -115,7 +115,9 @@ async def seed(
         name="Demo Recruiter",
         password=settings.demo_password.get_secret_value(),
         is_demo=True,
-        role="admin",  # the demo shows every feature, including the admin-only company list
+        # The demo team is a placement cell's admin, not our ops team: the console, the
+        # company list and syncs belong to the ops login (app/services/demo_logins.py).
+        role="org_admin",
         organization_id=(await demo_institute(session)).id,
     )
 

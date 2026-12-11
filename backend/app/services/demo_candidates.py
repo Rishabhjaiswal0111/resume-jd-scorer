@@ -30,6 +30,8 @@ from app.db.models import (
     Job,
     JobCandidate,
     Opening,
+    OpeningBoard,
+    OpeningShare,
     PrepEvent,
     PrepInvite,
     PrepReport,
@@ -44,6 +46,7 @@ from app.services import (
     openings_service,
     prep_service,
     program_service,
+    tenancy,
 )
 from app.services.scoring_service import PdfInput
 from app.storage.base import Storage
@@ -162,6 +165,30 @@ async def _openings(
             detail = await openings_service.create_manual(session, storage, settings, demo, body)
             existing = await session.get(Opening, detail.id)
         assert existing is not None  # noqa: S101 - just made
+        # Keep the demo usable: an opening near its closing date stays open three more
+        # weeks, and one nobody publishes any more is published again (it changes nothing
+        # if it still is). Without this the demo candidates' jobs drop off every list.
+        if existing.closes_at is not None and existing.closes_at < datetime.now(UTC) + timedelta(
+            days=7
+        ):
+            existing.closes_at = datetime.now(UTC) + timedelta(days=21)
+            await session.commit()
+            log.info("demo_opening_kept_open", opening_id=str(existing.id))
+        shared = (
+            await session.execute(
+                select(OpeningShare.opening_id).where(
+                    OpeningShare.opening_id == existing.id,
+                    OpeningShare.board_id.in_(
+                        select(OpeningBoard.id).where(
+                            OpeningBoard.owner_id.in_(tenancy.staff_ids(demo.organization_id))
+                        )
+                    ),
+                )
+            )
+        ).first()
+        if shared is None:
+            await openings_service.publish(session, storage, settings, demo, existing.id)
+            log.info("demo_opening_republished", opening_id=str(existing.id))
         out[spec.key] = existing
     return out
 

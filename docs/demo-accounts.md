@@ -15,14 +15,23 @@ On Windows: double-click **JD Scorer Demo** (installed by `make demo-app`). Keep
 - **API docs:** http://localhost:8000/docs
 - **Stop:** `make stop` (data is kept)
 
+## Demo logins
+
+One login per kind of user, each with its own email and password, so a demo never mixes them up. On Windows, **JD Scorer Demo** shows an **Open as** button for each once the demo is ready: it opens a new tab, already signed in, on its own address (`ops.localhost`, `demo.localhost`, `college.localhost`, `student.localhost`), so all four stay signed in side by side in one browser. By hand: http://ops.localhost:5173/api/v1/auth/demo-login/ops (and `demo`, `college`, `student`). Not available in production.
+
+| Login | Email | Password | What it shows |
+|---|---|---|---|
+| Ops (our team) | `ops@jdscorer.app` | `ops-demo-2026` | The admin console (Today, clients, plans, switches), the company list and syncs |
+| Demo team (a placement cell) | `demo@jdscorer.app` | `demo1234` | Demo Institute's admin: Jobs, Openings, Search, Analytics, Programmes, prep, the Institute page |
+| College student | `college@demo.jdscorer.app` | `college-demo-2026` | Riya Menon, Demo Institute, MBA 2027 · Marketing: Assistant Brand Manager (36) and Business Operations Analyst (22), prep, practice |
+| Individual student | `student@demo.jdscorer.app` | `student-demo-2026` | Dev Malhotra, own Standard plan: 2 jobs (46, 45), tracker, Fixes (12) on Assistant Manager - Unit Supply Chain |
+
+The four come from `backend/app/services/demo_logins.py`; `make demo-plans` makes them and resets their passwords to these.
+
 ## Team
 
-| Role | Email | Password | Where it starts |
-|---|---|---|---|
-| Admin (can also do everything a recruiter does) | `demo@jdscorer.app` | `demo1234` | Jobs |
-
-- **Admin only:** gathering openings from careers sites, and changing the company list.
-- **Admin and recruiter:** Jobs, Openings (publish), Search, Analytics, Programmes, and prep controls.
+- **Ops only (the platform admin):** the admin console, gathering openings from careers sites, and changing the company list.
+- **The demo team and recruiters:** Jobs, Openings (publish), Search, Analytics, Programmes, and prep controls.
 - **A recruiter-only account:** `recruiter@jdscorer.app` exists, but its password isn't recorded anywhere. To set one (the CLI asks for the password), run in `backend/`:
   ```bash
   uv run python -m app.cli users add recruiter@jdscorer.app "Demo Recruiter"
@@ -49,11 +58,10 @@ All passwords are `demo1234`. Candidates start on **Jobs for you**.
 
 ## Institutes, plans and the admin console
 
-Made by `make demo-plans` (see "Rebuild the demo"; the Windows app's **Rebuild demo data** runs it too). All passwords are `demo1234`. One email per row: the Windows app's Accounts window reads these tables.
+Made by `make demo-plans` (see "Rebuild the demo"; the Windows app's **Rebuild demo data** runs it too). These passwords are `demo1234` (the ops login is above). One email per row: the Windows app's Accounts window reads these tables.
 
 | Role | Email | Password | What it shows |
 |---|---|---|---|
-| Platform admin (no institute) | `admin@jdscorer.app` | `demo1234` | The admin console: Today (anyone by email, trials for any email, daily numbers), clients, a client's page and actions, numbers, plans, switches |
 | Institute admin, Hill College of Management | `head@hill.demo.jdscorer.app` | `demo1234` | Institute: a 30-day trial on day 22, 3 of 50 students, invite code, 30 checks per student (set by our team, shown read-only) |
 | Institute admin, Coastal Business School | `head@coastal.demo.jdscorer.app` | `demo1234` | Institute: Intensive, 200 seats, no students yet |
 | Student, Standard | `kavya@demo.jdscorer.app` | `demo1234` | My jobs with readiness and tracker; Fixes (12) on Assistant Manager - Unit Supply Chain; every company in Find jobs |
@@ -64,7 +72,7 @@ Made by `make demo-plans` (see "Rebuild the demo"; the Windows app's **Rebuild d
 | Student of Hill College | `aditya@hill.demo.jdscorer.app` | `demo1234` | Student in an institute: the jobs it publishes |
 | Student of Hill College | `farah@hill.demo.jdscorer.app` | `demo1234` | Student in an institute: the jobs it publishes |
 
-`demo@jdscorer.app` is the platform admin too, and is in **Demo Institute** (Standard plan). `make billing who=<email or institute>` explains any account's plan and usage.
+`demo@jdscorer.app` is **Demo Institute**'s admin (Standard plan), not the platform admin. `make billing who=<email or institute>` explains any account's plan and usage.
 
 ## Test accounts
 
@@ -89,9 +97,9 @@ These are from earlier live checks and have no programme. Each uses the password
 | Checking a job with another resume | `siobhan.o.briain@…` | a job → Use another resume |
 | A first-time candidate | `fatima.okoye@…` | Jobs for you |
 | Sign-up with a programme | (signed out) | http://localhost:5173/signup |
-| The admin console | `admin@jdscorer.app` | Admin → Clients → Hill College of Management |
-| Ops: look up an email, start or stop a trial | `admin@jdscorer.app` | Admin → Today → `meera@demo.jdscorer.app` |
-| A trial offer for someone not signed up yet | `admin@jdscorer.app` | Admin → Today → `nisha@demo.jdscorer.app` (14 days; it starts if Nisha signs up) |
+| The admin console | `ops@jdscorer.app` | Admin → Clients → Hill College of Management |
+| Ops: look up an email, start or stop a trial | `ops@jdscorer.app` | Admin → Today → `meera@demo.jdscorer.app` |
+| A trial offer for someone not signed up yet | `ops@jdscorer.app` | Admin → Today → `nisha@demo.jdscorer.app` (14 days; it starts if Nisha signs up) |
 | An institute's own page | `head@hill.demo.jdscorer.app` | Institute |
 | Resume fixes (all) | `kavya@demo.jdscorer.app` | Jobs → Assistant Manager - Unit Supply Chain → Fixes |
 | Free: the feed a day later, the plan page | `meera@demo.jdscorer.app` | Jobs → Find jobs; Plan |
