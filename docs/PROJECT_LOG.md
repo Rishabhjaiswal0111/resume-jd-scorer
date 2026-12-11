@@ -42,7 +42,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · The Windows demo app has everything up to the ops tab (`pending`)
+### 2026-12-11 · The Windows demo app has everything up to the ops tab (`b9d5fcc`)
 - **What:**
   - **Rebuild demo data** (`scripts/demo-ready.sh rebuild`) now also runs `make demo-plans`, so it creates the platform admin, the institutes, the students on their own plans, Kavya's fixes and the console history.
   - **Get demo ready** checks one sign-in of each kind: the team admin, five candidates, `admin@jdscorer.app`, an institute admin, and a Standard and a Free student. Its result line names the console sign-in.
