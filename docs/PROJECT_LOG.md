@@ -42,7 +42,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Four separate demo logins, opened from the demo app (`pending`)
+### 2026-12-11 · Four separate demo logins, opened from the demo app (`6d08559`)
 - **What:**
   - **One login per kind of user, each with its own email and password** (`app/services/demo_logins.py`, the one source):
     - ops `ops@jdscorer.app` / `ops-demo-2026`: the platform admin, formerly `admin@jdscorer.app`, renamed with its history;
