@@ -42,7 +42,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Checks per student: set by our ops team, not the institute (`pending`)
+### 2026-12-11 · Checks per student: set by our ops team, not the institute (`e164c1d`)
 - **What:**
   - The institute admin can no longer set "Checks per student a month". `PUT /institute/student-cap` and its form are gone. The Institute page shows "Each student: up to N checks a month" when a cap is set.
   - Our ops team sets it from the console: the institute's client page → **Set checks per student** (number and why; empty removes the cap). It's written to History, and the client page shows it next to the usage.
