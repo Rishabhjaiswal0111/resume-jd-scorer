@@ -16,6 +16,27 @@ export function usePrograms() {
   })
 }
 
+export type InstituteLookup = components['schemas']['InstituteLookup']
+
+/** Sign-up: the institute's name and programmes for the code the student typed. */
+export function useInstituteByCode(code: string) {
+  const clean = code.replace(/\s+/g, '').toUpperCase()
+  const lookup = useQuery({
+    queryKey: queryKeys.instituteLookup(clean),
+    queryFn: () =>
+      apiFetch<InstituteLookup>(`/programs/institute?code=${encodeURIComponent(clean)}`),
+    enabled: clean.length >= 6,
+    staleTime: 60_000,
+  })
+  const programs = useQuery({
+    queryKey: queryKeys.institutePrograms(clean),
+    queryFn: () => apiFetch<Program[]>(`/programs?code=${encodeURIComponent(clean)}`),
+    enabled: Boolean(lookup.data?.found),
+    staleTime: 60_000,
+  })
+  return { lookup, programs }
+}
+
 function useProgramChange<V>(fn: (v: V) => Promise<unknown>) {
   const queryClient = useQueryClient()
   return useMutation({

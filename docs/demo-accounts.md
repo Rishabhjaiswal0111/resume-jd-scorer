@@ -1,6 +1,6 @@
 # Demo accounts
 
-Sign-ins for trying every role on a local copy. All data is synthetic (the `eval/stress` corpus and `@students.example.edu` addresses), so there are no real people. Checked against the dev database on 2026-11-30.
+Sign-ins for trying every role on a local copy. All data is synthetic (the `eval/stress` corpus and `@students.example.edu` addresses), so there are no real people. Checked against the dev database on 2026-11-30; the plans section on 2026-12-11.
 
 ## Open the app
 
@@ -47,6 +47,23 @@ All passwords are `demo1234`. Candidates start on **Jobs for you**.
 | `kofi.brennan@students.example.edu` | PGDM 2027 · Operations | Weak fit (33); prep not opened |
 | `fatima.okoye@students.example.edu` | MBA 2027 · Product Management | No resume yet: shows the upload screen; appears in **To do** |
 
+## Institutes, plans and the admin console
+
+Made by `make demo-plans` (see "Rebuild the demo"). All passwords are `demo1234`.
+
+| Role | Email | Password | What it shows |
+|---|---|---|---|
+| Platform admin (no institute) | `admin@jdscorer.app` | `demo1234` | The admin console: clients, a client's page and actions, numbers, plans, switches |
+| Institute admin, Hill College of Management | `head@hill.demo.jdscorer.app` | `demo1234` | Institute: a 30-day trial on day 22, 3 of 50 students, invite code, per-student cap |
+| Institute admin, Coastal Business School | `head@coastal.demo.jdscorer.app` | `demo1234` | Institute: Intensive, 200 seats, no students yet |
+| Student, Standard | `kavya@demo.jdscorer.app` | `demo1234` | My jobs with readiness and tracker; Fixes (12) on Assistant Manager - Unit Supply Chain; every company in Find jobs |
+| Student, Free | `meera@demo.jdscorer.app` | `demo1234` | 10 companies followed, jobs a day later; 1 fix, the rest locked; 2 extra jobs for inviting Arjun |
+| Student, Trial | `arjun@demo.jdscorer.app` | `demo1234` | The 7-day trial; joined with Meera's invite |
+| Student, email not confirmed | `rohan@demo.jdscorer.app` | `demo1234` | The code screen (dev shows the code); Free until confirmed |
+| Students of Hill College | `neha@hill.demo.jdscorer.app`, `aditya@hill.demo.jdscorer.app`, `farah@hill.demo.jdscorer.app` | `demo1234` | Students in an institute: the jobs it publishes |
+
+`demo@jdscorer.app` is the platform admin too, and is in **Demo Institute** (Standard plan). `make billing who=<email or institute>` explains any account's plan and usage.
+
 ## Test accounts
 
 These are from earlier live checks and have no programme. Each uses the password `secret-123`.
@@ -70,14 +87,20 @@ These are from earlier live checks and have no programme. Each uses the password
 | Checking a job with another resume | `siobhan.o.briain@…` | a job → Use another resume |
 | A first-time candidate | `fatima.okoye@…` | Jobs for you |
 | Sign-up with a programme | (signed out) | http://localhost:5173/signup |
+| The admin console | `admin@jdscorer.app` | Admin → Clients → Hill College of Management |
+| An institute's own page | `head@hill.demo.jdscorer.app` | Institute |
+| Resume fixes (all) | `kavya@demo.jdscorer.app` | Jobs → Assistant Manager - Unit Supply Chain → Fixes |
+| Free: the feed a day later, the plan page | `meera@demo.jdscorer.app` | Jobs → Find jobs; Plan |
+| Sign-up with an institute code | (signed out) | http://localhost:5173/signup?code=… (`make billing who="Hill College of Management"` shows the code) |
 
 ## Rebuild the demo
 
 ```bash
 make demo              # the admin account and its jobs (reset=1 rebuilds from scratch)
 make demo-candidates   # the 12 candidates, their programmes, matches and prep activity
+make demo-plans        # institutes, students on their own plans, fixes, console history
 ```
 
-- **Order:** run `make demo-candidates` after `make demo`. Run it again once scoring and prep have finished to add the prep activity. It's safe to repeat.
+- **Order:** run `make demo-candidates` after `make demo`, and `make demo-plans` after that (run it again once its jobs are scored, to ask for Kavya's fixes). Run it again once scoring and prep have finished to add the prep activity. It's safe to repeat.
 - **Manual mode:** the LLM runs in manual mode here. JD reads and match checks wait in `backend/var/manual_llm/` until answered. `make start` and the demo app start the automatic answerer (`make answerer`), which answers each one in about 10 s with Claude Code. `make pending` lists any still waiting.
 - **Data changes:** scores and activity above change if the data is rebuilt or used.

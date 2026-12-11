@@ -158,6 +158,24 @@ class Settings(BaseSettings):
     # A page asked for again within this time is served from the stored answer, no call.
     jsearch_cache_hours: float = Field(default=12.0, ge=0)
 
+    # --- plans, limits and email (docs/adr/0018) ---
+    # Students confirm their email with a code before a trial or any counted action.
+    email_verification_required: bool = True
+    email_code_minutes: int = Field(default=15, gt=0)
+    # console: written to outbound_emails and the log only (dev); smtp: sent.
+    email_backend: str = "console"
+    email_from: str = "JD Scorer <no-reply@jdscorer.app>"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # Credits a month for students' own Open Search searches, inside the JSearch plan
+    # (the platform feed keeps jsearch_monthly_credits).
+    student_search_monthly_credits: int = Field(default=0, ge=0)
+    # Abuse limits, whatever the plan (an hour, per account).
+    safety_jobs_per_hour: int = Field(default=20, ge=1)
+    safety_searches_per_hour: int = Field(default=5, ge=1)
+
     # --- scoring (PLAN.md §7) ---
     # Engine 1.1.0: off by default; knock-out criteria replace the flat -30 penalty.
     scoring_hard_fail_penalty: bool = False

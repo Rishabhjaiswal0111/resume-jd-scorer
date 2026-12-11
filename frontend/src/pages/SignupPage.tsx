@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { Logo } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
@@ -10,9 +10,11 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { homeFor, useMe } from '@/features/auth/api'
 import { useSignup } from '@/features/me/api'
-import { usePrograms } from '@/lib/programs'
+import { useInstituteByCode } from '@/lib/programs'
 
-/** A candidate makes their own account (the hiring team's accounts are made by an admin). */
+/** A candidate makes their own account (the hiring team's accounts are made by an admin).
+ * With their institute's code they join it; without one they start on their own plan.
+ * `?code=` fills the institute code, `?ref=` a classmate's invite. */
 export function SignupPage() {
   const me = useMe()
   const signup = useSignup()
@@ -21,14 +23,27 @@ export function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [program, setProgram] = useState('')
-  const programs = usePrograms()
+  const [params] = useSearchParams()
+  const [code, setCode] = useState(params.get('code') ?? '')
+  const [college, setCollege] = useState('')
+  const referral = params.get('ref')
+  const { lookup, programs } = useInstituteByCode(code)
+  const institute = lookup.data?.found ? lookup.data.name : null
 
   if (me.data) return <Navigate to={homeFor(me.data)} replace />
 
   function submit(event: FormEvent) {
     event.preventDefault()
     signup.mutate(
-      { name: name.trim(), email: email.trim(), password, program_id: program || null },
+      {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        program_id: program || null,
+        invite_code: code.trim() || null,
+        college: institute ? null : college.trim() || null,
+        referral_code: referral,
+      },
       { onSuccess: () => navigate('/my/jobs', { replace: true }) },
     )
   }
@@ -41,7 +56,7 @@ export function SignupPage() {
           <div className="space-y-1">
             <h1 className="text-xl font-semibold">Create your candidate account</h1>
             <p className="text-sm text-muted-foreground">
-              Check your match for shared jobs and prepare.
+              Find jobs, check your match and prepare.
             </p>
           </div>
           <form onSubmit={submit} className="space-y-4">
@@ -65,7 +80,37 @@ export function SignupPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
-            {(programs.data?.length ?? 0) > 0 && (
+            <Field
+              id="signup-code"
+              label="Institute code"
+              optional
+              hint={
+                institute
+                  ? `Joining ${institute}`
+                  : lookup.data && !lookup.data.found
+                    ? 'That code isn’t right'
+                    : 'From your placement cell. Leave empty to use JD Scorer on your own.'
+              }
+            >
+              <Input
+                id="signup-code"
+                autoCapitalize="characters"
+                maxLength={16}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </Field>
+            {!institute && (
+              <Field id="signup-college" label="College" optional>
+                <Input
+                  id="signup-college"
+                  maxLength={200}
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                />
+              </Field>
+            )}
+            {institute && (programs.data?.length ?? 0) > 0 && (
               <Field id="signup-program" label="Programme">
                 <Select
                   id="signup-program"

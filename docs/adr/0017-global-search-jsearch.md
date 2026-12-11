@@ -3,6 +3,7 @@
 - **Status:** accepted, 2026-12-03.
 - **Request:** "Implement docs/plan-jsearch-openings.md. Cron based and triggerable; the search query visible and editable; credits tracked (200 searches a month); caching; tell job-board jobs from careers-site jobs (the client UI says 'Global search', not the vendor); default query: freshers, all sectors, all companies. Make very few real API calls."
 - **Plan:** [plan-jsearch-openings.md](../plan-jsearch-openings.md).
+- **Name (2026-12-07):** people see **"Open Search"** (you: "rename global search to a more sale-able term"). "Global search" stays the name in code, API paths (`/openings/global-search`, `origin=global`), keys (`global-search`) and this ADR. The display name is one constant, `jsearch.SECTOR`; migration 0023 renamed the stored name and sector of the feed and its jobs. "OpenSearch" (one word) is Amazon's search product: check before using the name in a logo or trademark.
 
 ## Context
 - Careers-site openings ([ADR-0012](0012-job-openings.md)) cover ~76 large companies. Indian mass recruiters and mid-size firms hiring freshers post on Naukri, LinkedIn, Indeed, Apna, Shine and similar boards, none of which has a public search API.
@@ -59,6 +60,15 @@ Asked: "make it useful for MBA and engineering students; get the most from each 
 - A job whose employer is a company whose careers site we read already is **dropped**: that copy is fuller and closes when the job does.
 - Jobs are **never auto-closed** (a search never sees every job). They leave the list when they pass the age window.
 
+### Date range
+| When a search runs | `date_posted` sent | Why |
+|---|---|---|
+| Its first run, or more than 78 h after its last call | `week` | as wide as the list's window (`OPENINGS_MAX_AGE_DAYS` = 7; `month` if that is over 7) |
+| Within 78 h of its last call (every scheduled run: 72 h + 6 h slack) | `3days` | the days before are stored already |
+
+- The window is per search, from its last real call in `jsearch_calls` (`_date_posted`). "Search now" between runs is therefore `3days` too, and free within 12 h (cache).
+- After the call, a job is kept if its date is within `OPENINGS_MAX_AGE_DAYS`. An undated job (most, since 2026-12-04) is dated when it was found, so the date range asked for is the only bound on its real age: **up to ~3 days old when found, listed up to 7 days after**.
+
 ### Credits: a ledger, a hard limit, a cache
 - **Ledger:** `jsearch_calls`, one row per real call. Each row holds 1 credit *before* the call, under an advisory lock, so two runs can't both take the last credit; it is then updated with what was charged. A refused key (401/403) costs 0. Credits used this month = the sum since the 1st (UTC).
 - **Limit:** `JSEARCH_MONTHLY_CREDITS` (default 200). A call that would pass it is never made; a run with nothing left is recorded as **skipped** (`over_budget`), not failed. No key: skipped (`no_api_key`), nothing called.
@@ -94,6 +104,10 @@ Asked: "make it useful for MBA and engineering students; get the most from each 
 - **Data quality is Google's:** employer names can be noisy ("kishore9989"), answers vary between identical calls, and posted dates may be missing (then the date is when we found it). The search wording does the fresher selection.
 - **Role rules:** a mechanical "Graduate Engineer Trainee" is tagged `software_engineering` (track `engineering` is right). The role-family rules in roles.toml could be widened.
 - **Same job twice:** caught by employer + title. A job reposted with a reworded title is still shown twice.
+- **Closed jobs still listed (checked 2026-12-04):** Google keeps a job for hours or days after it closes. "Associate Financial Analyst" (The Job Shop, LinkedIn) came back in a `3days` answer, yet LinkedIn, signed in, showed "16 hours ago · 47 applicants · No longer accepting applications". JSearch's answer had nothing to tell: no date, no status, one apply link.
+  - Opening the 41 stored links without a login: 20 opened (200), 19 were refused to scripts (401/403: Indeed, Glassdoor, JobLeads, SimplyHired, BeBee…), and 2 LinkedIn links gave **404**, one of them this closed job. 9 other LinkedIn jobs gave 200. Repeated requests get 429.
+  - So, for LinkedIn, a 404 without a login *probably* means closed (one confirmed case; the second, Hedwig Flow, is unconfirmed), and 401/403/429 mean "can't tell". A link check built on this is proposed, not built.
+- **Experience in the description:** the same job asks for "6–7 years"; Google matched it to "entry level analyst" through the word "Associate". The title-based level says Mid, so the Entry filter hides it, but the Global search tab shows it. JSearch's own experience fields are empty.
 - **Vendor risk:** JSearch is unofficial (it reads Google). If it changes, the feed fails on its own; careers sites are unaffected.
 - **Security:** the key is a `SecretStr`. It is sent only in a header and is never stored in `jsearch_calls.params`, `api_calls` or logs (tested).
 - **Terms:** check OpenWeb Ninja's terms on showing descriptions on the public candidate page before wide use.

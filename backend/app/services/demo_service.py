@@ -10,14 +10,14 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import NotFoundError
 from app.core.logging import get_logger
-from app.db.models import User
-from app.services import auth_service, candidate_service, job_service
+from app.db.models import Organization, User
+from app.services import auth_service, candidate_service, institute_service, job_service
 from app.services.candidate_service import ResumeFile
 from app.services.scoring_service import PdfInput
 from app.storage.base import Storage
@@ -70,6 +70,27 @@ def _manifest(corpus: Path) -> dict[str, dict[str, dict[str, object]]]:
     }
 
 
+DEMO_INSTITUTE = "Demo Institute"
+
+
+async def demo_institute(session: AsyncSession) -> Organization:
+    """The demo's institute (docs/adr/0018): the one migration 0024 made from the old shared
+    workspace, or a new one on the Standard plan."""
+    org = (
+        await session.execute(select(Organization).where(Organization.name == DEMO_INSTITUTE))
+    ).scalar_one_or_none()
+    if org is None:
+        org = await institute_service.create_institute(
+            session,
+            None,
+            name=DEMO_INSTITUTE,
+            plan_code="institute_standard",
+            seats=100,
+            reason="Demo seed",
+        )
+    return org
+
+
 async def seed(
     session: AsyncSession,
     storage: Storage,
@@ -95,6 +116,7 @@ async def seed(
         password=settings.demo_password.get_secret_value(),
         is_demo=True,
         role="admin",  # the demo shows every feature, including the admin-only company list
+        organization_id=(await demo_institute(session)).id,
     )
 
     paths = {

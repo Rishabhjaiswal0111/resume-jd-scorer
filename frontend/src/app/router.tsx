@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
 import { HomeRedirect, RequireAuth } from '@/features/auth/RequireAuth'
+import { AdminClientPage } from '@/pages/AdminClientPage'
+import { AdminPage } from '@/pages/AdminPage'
 import { AnalyticsCandidatePage } from '@/pages/AnalyticsCandidatePage'
 import { AnalyticsJobPage } from '@/pages/AnalyticsJobPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage'
@@ -9,11 +11,13 @@ import { CandidatePage } from '@/pages/CandidatePage'
 import { CompaniesPage } from '@/pages/CompaniesPage'
 import { CompanyPage } from '@/pages/CompanyPage'
 import { GlobalSearchPage } from '@/pages/GlobalSearchPage'
+import { InstitutePage } from '@/pages/InstitutePage'
 import { JobPage } from '@/pages/JobPage'
 import { JobsPage } from '@/pages/JobsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MyJobPage } from '@/pages/MyJobPage'
 import { MyJobsPage } from '@/pages/MyJobsPage'
+import { MyPlanPage } from '@/pages/MyPlanPage'
 import { NewCompanyPage } from '@/pages/NewCompanyPage'
 import { NewOpeningPage } from '@/pages/NewOpeningPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -23,6 +27,7 @@ import { ProgramsPage } from '@/pages/ProgramsPage'
 import { PortalPage } from '@/pages/PortalPage'
 import { SearchPage } from '@/pages/SearchPage'
 import { SignupPage } from '@/pages/SignupPage'
+import { TrackedJobPage } from '@/pages/TrackedJobPage'
 
 import { Layout } from './Layout'
 
@@ -59,6 +64,10 @@ export const router = createBrowserRouter([
       { path: '/analytics/candidates/:userId', element: <AnalyticsCandidatePage /> },
       { path: '/analytics/jobs/:jobId', element: <AnalyticsJobPage /> },
       { path: '/programs', element: <ProgramsPage /> },
+      { path: '/institute', element: <InstitutePage /> },
+      // The platform admin console (the API refuses anyone else).
+      { path: '/admin', element: <AdminPage /> },
+      { path: '/admin/clients/:kind/:clientId', element: <AdminClientPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -72,6 +81,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/my/jobs', element: <MyJobsPage /> },
       { path: '/my/jobs/:openingId', element: <MyJobPage /> },
+      { path: '/my/tracked/:jobId', element: <TrackedJobPage /> },
+      { path: '/my/plan', element: <MyPlanPage /> },
     ],
   },
 ])

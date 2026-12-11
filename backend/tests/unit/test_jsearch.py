@@ -17,8 +17,8 @@ AT = datetime(2026, 12, 4, 9, 30, tzinfo=UTC)  # when the answer came
 REGION = config.load().companies.region
 FEED = Company(
     key="global-search",
-    name="Global search",
-    sector="Global search",
+    name="Open Search",
+    sector="Open Search",
     source="jsearch",
     queries=("fresher jobs in India",),
 )

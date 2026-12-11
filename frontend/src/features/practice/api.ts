@@ -15,28 +15,33 @@ const POLL_MS = 3000
 export const isWriting = (status: string | undefined) =>
   status === 'queued' || status === 'generating'
 
-/** My practice questions for a job, ordered by my match (docs/adr/0016). */
-export function usePractice(openingId: string, enabled: boolean) {
+/** The practice API path of a published job (by opening id). A job the student added
+ * uses `/me/tracked/{jobId}` instead. */
+export const publishedBase = (openingId: string) => `/me/jobs/${encodeURIComponent(openingId)}`
+
+/** My practice questions for a job, ordered by my match (docs/adr/0016). `base` is the
+ * job's API path: `publishedBase(openingId)` or `/me/tracked/{jobId}`. */
+export function usePractice(base: string, enabled: boolean) {
   return useQuery({
-    queryKey: queryKeys.myPractice(openingId),
-    queryFn: () => apiFetch<PracticeView>(`/me/jobs/${openingId}/practice`),
-    enabled: enabled && Boolean(openingId),
+    queryKey: queryKeys.myPractice(base),
+    queryFn: () => apiFetch<PracticeView>(`${base}/practice`),
+    enabled: enabled && Boolean(base),
     retry: false,
     refetchInterval: (query) => (isWriting(query.state.data?.status) ? POLL_MS : false),
   })
 }
 
 /** Tick a question practised and/or keep notes on it; the answer is the whole view. */
-export function useSavePractice(openingId: string) {
+export function useSavePractice(base: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ key, body }: { key: string; body: PracticeUpdate }) =>
-      apiFetch<PracticeView>(`/me/jobs/${openingId}/practice/${encodeURIComponent(key)}`, {
+      apiFetch<PracticeView>(`${base}/practice/${encodeURIComponent(key)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }),
-    onSuccess: (view) => queryClient.setQueryData(queryKeys.myPractice(openingId), view),
+    onSuccess: (view) => queryClient.setQueryData(queryKeys.myPractice(base), view),
   })
 }
 

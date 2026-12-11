@@ -78,6 +78,11 @@ def _settings(f: GlobalSearchFields) -> dict[str, Any]:
     return company_settings(_company(FEED_KEY, f))
 
 
+def feed_company(row: OpeningCompany) -> Company:
+    """The feed as the connectors' Company (students' own searches store under it)."""
+    return _company(row.key, fields_of(row))
+
+
 def _company(key: str, f: GlobalSearchFields) -> Company:
     """As the connectors' Company (checked by its validators)."""
     return companies.validate(

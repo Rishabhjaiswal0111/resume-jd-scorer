@@ -17,6 +17,7 @@ How it maps onto the team's data:
   "revoke" also closes the candidate's access.
 """
 
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -25,8 +26,17 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import controls
+from app.billing import service as billing
 from app.core.config import Settings
-from app.core.errors import AppError, NotFoundError, OpeningClosedError, ValidationFailedError
+from app.core.errors import (
+    AppError,
+    LimitReachedError,
+    NotFoundError,
+    OpeningClosedError,
+    PlanInactiveError,
+    ValidationFailedError,
+)
 from app.core.logging import get_logger
 from app.core.security import hash_password, new_session_token, token_hash
 from app.db.models import (
@@ -41,6 +51,8 @@ from app.db.models import (
     PrepInvite,
     Program,
     ScoringRun,
+    Subscription,
+    UsageEvent,
     User,
 )
 from app.schemas.engagement import ItemFlag, PortalReport, PortalView
@@ -62,8 +74,11 @@ from app.services import (
     candidate_service,
     engagement_service,
     openings_service,
+    plan_view_service,
     practice_service,
     program_service,
+    tenancy,
+    verify_service,
 )
 from app.services.auth_service import get_user_by_email
 from app.services.document_service import ingest_pdf, load_text
@@ -95,14 +110,31 @@ class ResumeInUseError(AppError):
 # ---------------------------------------------------------------- account
 
 
-async def signup(session: AsyncSession, body: SignupRequest) -> User:
-    """A new candidate account. Never makes a team account: those come from `make` only."""
+async def signup(session: AsyncSession, settings: Settings, body: SignupRequest) -> User:
+    """A new candidate account. Never makes a team account: those come from `make` or the
+    admin console. With an institute's code the student joins it (a seat must be free);
+    without one they're on their own plan (Free until the email is confirmed, then the
+    trial). The caller sends the email code."""
+    await controls.require_off(session, "pause_signups")
     email = body.email.strip().lower()
     if "@" not in email:
         raise ValidationFailedError("Enter a valid email address")
     if await get_user_by_email(session, email) is not None:
         raise EmailTakenError("An account with this email already exists. Sign in instead.")
-    program_id = await _program_id(session, body.program_id)
+    org = None
+    if body.invite_code and body.invite_code.strip():
+        org = await program_service.institute_for_code(session, body.invite_code)
+        if org is None:
+            raise ValidationFailedError("That institute code isn't right")
+        await _check_seat(session, org.id)
+    program_id = await _program_id(session, body.program_id, org.id if org else None)
+    referrer = None
+    if body.referral_code and body.referral_code.strip():
+        referrer = (
+            await session.execute(
+                select(User).where(User.referral_code == body.referral_code.strip().upper())
+            )
+        ).scalar_one_or_none()
     user = User(
         email=email,
         name=" ".join(body.name.split()),
@@ -110,20 +142,74 @@ async def signup(session: AsyncSession, body: SignupRequest) -> User:
         is_demo=False,
         role="candidate",
         program_id=program_id,
+        organization_id=org.id if org else None,
+        college=" ".join((body.college or "").split()) or (org.name if org else None),
+        referral_code=new_referral_code(),
+        referred_by=referrer.id if referrer else None,
     )
+    if not settings.email_verification_required:
+        user.email_verified_at = datetime.now(UTC)
     session.add(user)
+    await session.flush()
+    if org is None:
+        await billing.subscription_for(session, user)  # Free until the email is confirmed
+        if user.email_verified_at is not None:
+            await verify_service.on_verified(session, settings, user)
     await session.commit()
     await session.refresh(user, ["program_ref"])
-    log.info("candidate_signed_up", user_id=str(user.id))
+    log.info(
+        "candidate_signed_up",
+        user_id=str(user.id),
+        organization_id=str(org.id) if org else None,
+        referred=referrer is not None,
+    )
     return user
 
 
-async def _program_id(session: AsyncSession, program_id: UUID | None) -> UUID | None:
-    """A programme from the team's list: required while the list has any."""
+def new_referral_code() -> str:
+    return secrets.token_hex(4).upper()
+
+
+async def _check_seat(session: AsyncSession, organization_id: UUID) -> None:
+    """A student joins only while the institute's plan is active and has a free seat."""
+    sub = await billing.org_subscription(session, organization_id)
+    # Locked until this sign-up commits: two sign-ups can't both take the last seat.
+    await session.execute(
+        select(Subscription.id).where(Subscription.id == sub.id).with_for_update()
+    )
+    if sub.status not in billing.ACTIVE:
+        raise PlanInactiveError(
+            "Your institute's access is paused. Ask your placement cell.",
+            details={"status": sub.status},
+        )
+    seats = billing.entitlements(sub).limit("seats")
+    if seats is None:
+        seats = sub.seats_contracted
+    taken = await billing.seats_used(session, organization_id)
+    if seats is not None and taken >= seats:
+        log.info("signup_no_seat", organization_id=str(organization_id), seats=seats)
+        raise LimitReachedError(
+            "Your institute has no free places right now. Ask your placement cell.",
+            details={"meter": "seats", "used": taken, "limit": seats, "scope": "plan"},
+        )
+
+
+async def _program_id(
+    session: AsyncSession, program_id: UUID | None, organization_id: UUID | None
+) -> UUID | None:
+    """A programme from the institute's list: required while it has any. Students on their
+    own have none."""
     if program_id is not None:
-        await program_service.get(session, program_id)
+        await program_service.get(session, program_id, organization_id)
         return program_id
-    if (await session.execute(select(Program.id).limit(1))).first() is not None:
+    if organization_id is None:
+        return None
+    exists = (
+        await session.execute(
+            select(Program.id).where(Program.organization_id == organization_id).limit(1)
+        )
+    ).first()
+    if exists is not None:
         raise ValidationFailedError("Pick your programme")
     return None
 
@@ -141,7 +227,7 @@ async def update_profile(session: AsyncSession, user: User, body: ProfileUpdate)
     if "name" in sent and body.name:
         account.name = " ".join(body.name.split())
     if "program_id" in sent:
-        account.program_id = await _program_id(session, body.program_id)
+        account.program_id = await _program_id(session, body.program_id, account.organization_id)
     # Applications show the account's name to the team.
     await session.execute(
         update(Candidate).where(Candidate.user_id == account.id).values(name=account.name)
@@ -183,6 +269,33 @@ async def my_resumes(session: AsyncSession, storage: Storage, user: User) -> lis
     return sorted(out, key=lambda m: not m.is_default)
 
 
+async def _make_room_for_resume(session: AsyncSession, user: User, document_id: UUID) -> None:
+    cap = billing.entitlements(await billing.subscription_for(session, user)).limit("resumes")
+    if cap is None:
+        return
+    library = list(
+        (
+            await session.execute(
+                select(CandidateResume)
+                .where(CandidateResume.user_id == user.id)
+                .order_by(CandidateResume.created_at)
+            )
+        ).scalars()
+    )
+    if any(r.document_id == document_id for r in library):
+        return  # the same file again: nothing new
+    if cap <= 0:
+        raise LimitReachedError(
+            "Your plan doesn't keep resumes",
+            details={"meter": "resumes", "used": len(library), "limit": cap, "scope": "plan"},
+        )
+    while len(library) >= cap:
+        oldest = library.pop(0)
+        await session.delete(oldest)
+        log.info("resume_replaced_at_limit", user_id=str(user.id), limit=cap)
+    await session.flush()
+
+
 async def add_resume(
     session: AsyncSession,
     storage: Storage,
@@ -193,10 +306,13 @@ async def add_resume(
     make_default: bool,
 ) -> MyResume:
     """Add a resume to the library (read and checked like the team's uploads). The first
-    one, or `make_default`, becomes the default. Jobs already checked keep theirs."""
+    one, or `make_default`, becomes the default. Jobs already checked keep theirs.
+    At the plan's `resumes` limit the oldest one leaves the library to make room (a Free
+    student keeps one resume: a new upload replaces it)."""
     document = await ingest_pdf(
         session, storage, settings, kind="resume", filename=pdf.filename, data=pdf.data
     )
+    await _make_room_for_resume(session, user, document.id)
     await session.execute(
         insert(CandidateResume)
         .values(user_id=user.id, document_id=document.id)
@@ -204,7 +320,15 @@ async def add_resume(
     )
     account = await session.get(User, user.id)
     assert account is not None  # noqa: S101 - the signed-in user
-    if make_default or account.resume_document_id is None:
+    in_library = (
+        await session.execute(
+            select(CandidateResume.id).where(
+                CandidateResume.user_id == user.id,
+                CandidateResume.document_id == account.resume_document_id,
+            )
+        )
+    ).first()
+    if make_default or account.resume_document_id is None or in_library is None:
         account.resume_document_id = document.id
         user.resume_document_id = document.id
     entry_id = (
@@ -246,8 +370,9 @@ async def set_default(
 # ---------------------------------------------------------------- published jobs
 
 
-def _publishers() -> Any:
-    """Each published opening with the account that published it first."""
+def _publishers(organization_id: UUID | None) -> Any:
+    """Each opening published by this institute's staff (the platform's, for a student on
+    their own), with the account that published it first."""
     return (
         select(
             OpeningShare.opening_id,
@@ -257,14 +382,15 @@ def _publishers() -> Any:
             .label("n"),
         )
         .join(OpeningBoard, OpeningBoard.id == OpeningShare.board_id)
+        .where(OpeningBoard.owner_id.in_(tenancy.staff_ids(organization_id)))
         .subquery()
     )
 
 
 async def _published(
-    session: AsyncSession, opening_id: UUID | None = None
+    session: AsyncSession, user: User, opening_id: UUID | None = None
 ) -> list[tuple[Opening, UUID]]:
-    pub = _publishers()
+    pub = _publishers(user.organization_id)
     stmt = (
         select(Opening, pub.c.owner_id)
         .join(pub, pub.c.opening_id == Opening.id)
@@ -279,8 +405,10 @@ async def _published(
     return [(o, owner) for o, owner in (await session.execute(stmt)).all()]
 
 
-async def _published_one(session: AsyncSession, opening_id: UUID) -> tuple[Opening, UUID]:
-    rows = await _published(session, opening_id)
+async def _published_one(
+    session: AsyncSession, user: User, opening_id: UUID
+) -> tuple[Opening, UUID]:
+    rows = await _published(session, user, opening_id)
     if not rows:
         raise NotFoundError("Job not found")
     return rows[0]
@@ -342,7 +470,7 @@ def _board(opening: Opening, settings: Settings) -> dict[str, Any]:
 
 
 async def my_jobs(session: AsyncSession, settings: Settings, user: User) -> MyJobs:
-    published = await _published(session)
+    published = await _published(session, user)
     apps = await _applications(session, user, [(o.id, owner) for o, owner in published])
     return MyJobs(
         jobs=[
@@ -413,9 +541,9 @@ async def _prep_open(session: AsyncSession, jc: JobCandidate, job: Job) -> bool:
 async def my_job(
     session: AsyncSession, settings: Settings, user: User, opening_id: UUID
 ) -> MyJobDetail:
-    opening, owner = await _published_one(session, opening_id)
+    opening, owner = await _published_one(session, user, opening_id)
     await openings_service.ensure_description(session, settings, opening)
-    opening, owner = await _published_one(session, opening_id)
+    opening, owner = await _published_one(session, user, opening_id)
     row = (await _applications(session, user, [(opening.id, owner)])).get(opening.id)
     return MyJobDetail(
         **_board(opening, settings),
@@ -437,7 +565,9 @@ async def check_match(
     """Apply with one of my resumes (the default unless `resume_id` names another),
     scored in the background. Checking again with the same resume changes nothing unless
     the last check failed; with another, the same application is scored again."""
-    opening, owner_id = await _published_one(session, opening_id)
+    billing.require_verified(user, settings.email_verification_required)
+    await controls.require_off(session, "pause_scoring")
+    opening, owner_id = await _published_one(session, user, opening_id)
     if openings_service.closed_reason(opening) is not None:
         raise OpeningClosedError("This job no longer takes applications")
     if resume_id is not None:
@@ -486,9 +616,11 @@ async def check_match(
         )
     ).scalar_one_or_none()
     jc_id: UUID
+    queued = True  # something will be scored (and counted)
     if same is not None:  # this resume is on the job already (applied, or the team added it)
         jc_id = same.id
-        if same.status == "failed":
+        queued = same.status == "failed"
+        if queued:
             await _requeue(session, same.id, candidate_id)
     elif row is None:
         await session.execute(
@@ -507,6 +639,8 @@ async def check_match(
         jc_id = row[0].id
         await _requeue(session, jc_id, candidate_id)
 
+    if queued:
+        await meter_application(session, user, job_id, document_id, jc_id)
     if await _invite(session, jc_id) is None:
         now = datetime.now(UTC)
         session.add(
@@ -519,6 +653,82 @@ async def check_match(
     await session.commit()
     log.info("candidate_applied", job_id=str(job_id), job_candidate_id=str(jc_id))
     return await my_job(session, settings, user, opening_id)
+
+
+async def meter_application(
+    session: AsyncSession, user: User, job_id: UUID, document_id: UUID, jc_id: UUID
+) -> None:
+    """Count a score the student asked for (docs/adr/0018 §5), in the caller's transaction.
+
+    - In an institute: one match check from the institute's pool per (job, resume).
+    - On their own: the first check of a job is a "job added"; another resume on the same
+      job is a re-check (at most `rechecks_per_job`). Retrying a failed one re-counts the
+      refunded event, so nothing is ever counted twice."""
+    sub = await billing.subscription_for(session, user)
+    if sub is None:
+        return
+    job_ref = f"job:{job_id}"
+    doc_ref = f"{job_ref}:doc:{document_id}"
+    if user.organization_id is not None:
+        await billing.hold(
+            session,
+            sub,
+            meter="match_check",
+            ref=doc_ref,
+            subject=job_ref,
+            user_id=user.id,
+            job_candidate_id=jc_id,
+            message="Your institute's checks for this month are used",
+        )
+        return
+    first = (
+        await session.execute(
+            select(UsageEvent).where(
+                UsageEvent.subscription_id == sub.id,
+                UsageEvent.meter == "job_added",
+                UsageEvent.ref == job_ref,
+            )
+        )
+    ).scalar_one_or_none()
+    if first is None or (first.state == "refunded" and first.job_candidate_id == jc_id):
+        await billing.hold(
+            session,
+            sub,
+            meter="job_added",
+            ref=job_ref,
+            subject=job_ref,
+            user_id=user.id,
+            job_candidate_id=jc_id,
+            message="You've added this month's jobs",
+        )
+        return
+    again = (
+        await session.execute(
+            select(UsageEvent.state).where(
+                UsageEvent.subscription_id == sub.id,
+                UsageEvent.meter == "recheck",
+                UsageEvent.ref == doc_ref,
+            )
+        )
+    ).scalar_one_or_none()
+    if again not in billing.COUNTED:
+        await billing.check_cap(
+            session,
+            sub,
+            meter="recheck",
+            subject=job_ref,
+            cap_name="rechecks_per_job",
+            message="Re-checks for this job are used",
+        )
+    await billing.hold(
+        session,
+        sub,
+        meter="recheck",
+        ref=doc_ref,
+        subject=job_ref,
+        user_id=user.id,
+        job_candidate_id=jc_id,
+    )
 
 
 async def _requeue(session: AsyncSession, jc_id: UUID, candidate_id: UUID) -> None:
@@ -546,7 +756,7 @@ async def _requeue(session: AsyncSession, jc_id: UUID, candidate_id: UUID) -> No
 async def _prep_application(
     session: AsyncSession, user: User, opening_id: UUID
 ) -> tuple[PrepInvite | None, JobCandidate, Job]:
-    opening, owner = await _published_one(session, opening_id)
+    opening, owner = await _published_one(session, user, opening_id)
     row = (await _applications(session, user, [(opening.id, owner)])).get(opening.id)
     if row is None:
         raise NotFoundError("Check your match for this job first")
@@ -557,9 +767,21 @@ async def _prep_application(
     return invite, jc, job
 
 
+async def application(
+    session: AsyncSession, user: User, opening_id: UUID
+) -> tuple[JobCandidate, Job]:
+    """My application on a published job (404 before I checked my match)."""
+    opening, owner = await _published_one(session, user, opening_id)
+    row = (await _applications(session, user, [(opening.id, owner)])).get(opening.id)
+    if row is None:
+        raise NotFoundError("Check your match for this job first")
+    return row[0], row[1]
+
+
 async def prep(session: AsyncSession, user: User, opening_id: UUID) -> PortalView:
     _, jc, job = await _prep_application(session, user, opening_id)
-    return await engagement_service.application_portal(session, jc, job)
+    view = await engagement_service.application_portal(session, jc, job)
+    return await plan_view_service.cut_portal(session, user, view)
 
 
 async def prep_events(
@@ -583,11 +805,15 @@ async def prep_flag(session: AsyncSession, user: User, opening_id: UUID, body: I
 
 async def practice(session: AsyncSession, user: User, opening_id: UUID) -> PracticeView:
     _, jc, job = await _prep_application(session, user, opening_id)
-    return await practice_service.candidate_view(session, jc, job)
+    view = await practice_service.candidate_view(session, jc, job)
+    return await plan_view_service.cut_practice(session, user, view)
 
 
 async def save_practice(
     session: AsyncSession, user: User, opening_id: UUID, key: str, body: PracticeUpdate
 ) -> PracticeView:
     _, jc, job = await _prep_application(session, user, opening_id)
-    return await practice_service.save(session, jc, job, key, body)
+    full = await practice_service.candidate_view(session, jc, job)
+    await plan_view_service.check_practice_write(session, user, full, key, body)
+    view = await practice_service.save(session, jc, job, key, body)
+    return await plan_view_service.cut_practice(session, user, view)

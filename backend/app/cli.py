@@ -427,6 +427,59 @@ async def _users_list(_: argparse.Namespace) -> int:
     return 0
 
 
+async def _demo_plans(_: argparse.Namespace) -> int:
+    from app.services import demo_plans
+    from app.storage import get_storage
+
+    async with get_sessionmaker()() as session:
+        summary = await demo_plans.seed(session, get_storage(), get_settings())
+    print(f"Made: {', '.join(summary.created) or 'nothing new'}")
+    print(f"Jobs added: {summary.jobs_added}; fixes asked for: {summary.fixes_asked}")
+    if summary.waiting:
+        print(f"{summary.waiting} jobs are still being scored: run `make demo-plans` again after")
+    return 0
+
+
+async def _billing(args: argparse.Namespace) -> int:
+    from app.billing import report
+
+    async with get_sessionmaker()() as session:
+        print(await report.report(session, args.who))
+    return 0
+
+
+async def _emails(args: argparse.Namespace) -> int:
+    from app.billing import report
+
+    async with get_sessionmaker()() as session:
+        print(await report.emails(session, args.to))
+    return 0
+
+
+async def _billing_upkeep(_: argparse.Namespace) -> int:
+    from app.billing import upkeep
+
+    result = await upkeep.run(get_sessionmaker(), get_settings())
+    print(result)
+    return 0
+
+
+async def _institute_add(args: argparse.Namespace) -> int:
+    from app.services import institute_service
+
+    async with get_sessionmaker()() as session:
+        org = await institute_service.create_institute(
+            session,
+            None,
+            name=args.name,
+            plan_code=args.plan,
+            seats=args.seats,
+            reason="Made from the command line",
+        )
+    print(f"{org.name}: invite code {org.invite_code}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="JD x Resume scorer")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -520,9 +573,30 @@ def build_parser() -> argparse.ArgumentParser:
     add.set_defaults(handler=_users_add)
     role = users_sub.add_parser("role", help="make a user an admin or a recruiter")
     role.add_argument("email")
-    role.add_argument("role", choices=["admin", "recruiter"])
+    role.add_argument("role", choices=["admin", "org_admin", "recruiter"])
     role.set_defaults(handler=_users_role)
     users_sub.add_parser("list").set_defaults(handler=_users_list)
+
+    sub.add_parser(
+        "demo-plans", help="demo institutes, students on their own plans and console history"
+    ).set_defaults(handler=_demo_plans)
+
+    billing = sub.add_parser("billing", help="plans and limits (docs/adr/0018)")
+    billing_sub = billing.add_subparsers(dest="billing_command", required=True)
+    show = billing_sub.add_parser("show", help="why a client has the limits it has")
+    show.add_argument("who", help="an account email, an institute name or invite code")
+    show.set_defaults(handler=_billing)
+    billing_sub.add_parser(
+        "upkeep", help="end due trials, roll periods, send warnings"
+    ).set_defaults(handler=_billing_upkeep)
+    mails = billing_sub.add_parser("emails", help="emails the app sent or logged")
+    mails.add_argument("--to")
+    mails.set_defaults(handler=_emails)
+    inst = billing_sub.add_parser("institute", help="make an institute (a 30-day trial)")
+    inst.add_argument("name")
+    inst.add_argument("--plan", default="institute_trial")
+    inst.add_argument("--seats", type=int)
+    inst.set_defaults(handler=_institute_add)
     return parser
 
 

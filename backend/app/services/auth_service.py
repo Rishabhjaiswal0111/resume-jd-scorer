@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,9 +40,10 @@ async def upsert_user(
     password: str,
     is_demo: bool = False,
     role: str | None = None,
+    organization_id: UUID | None = None,
 ) -> User:
-    """Create the user, or reset its name and password if it exists (its role is kept
-    unless one is given; new users are recruiters). Commits."""
+    """Create the user, or reset its name and password if it exists (its role and
+    institute are kept unless given; new users are recruiters). Commits."""
     user = await get_user_by_email(session, email)
     if user is None:
         user = User(email=email.strip().lower(), name=name, is_demo=is_demo, password_hash="")
@@ -50,6 +52,10 @@ async def upsert_user(
     user.name, user.is_demo = name, is_demo
     if role is not None:
         user.role = role
+    if organization_id is not None:
+        user.organization_id = organization_id
+    if user.email_verified_at is None:
+        user.email_verified_at = datetime.now(UTC)  # made by us (make / the console)
     user.password_hash = hash_password(password)
     await session.commit()
     return user

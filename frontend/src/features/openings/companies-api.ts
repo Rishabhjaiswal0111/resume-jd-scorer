@@ -124,12 +124,12 @@ export function errorText(code: string | null | undefined): string {
     case 'internal':
       return 'Something went wrong on our side reading this site.'
     case 'no_api_key':
-      return 'Global search has no API key set (JSEARCH_API_KEY), so nothing was searched.'
+      return 'Open Search has no API key set (JSEARCH_API_KEY), so nothing was searched.'
     case 'over_budget':
-      return 'No Global search credits left this month, so nothing was searched.'
+      return 'No Open Search credits left this month, so nothing was searched.'
     case 'http_401':
     case 'http_403':
-      return 'Global search refused the API key.'
+      return 'Open Search was refused: check its API key.'
     default:
       return code.startsWith('http_') ? `The site answered with error ${code.slice(5)}.` : code
   }

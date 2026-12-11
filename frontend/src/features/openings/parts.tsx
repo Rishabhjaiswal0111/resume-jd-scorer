@@ -114,7 +114,7 @@ export function OpeningBadges(props: {
     <div className="flex flex-wrap gap-1.5">
       {props.closed && <Badge tone="danger">Closed</Badge>}
       {props.manual && <Badge tone="accent">Added by team</Badge>}
-      {props.global && <Badge tone="outline">Global search</Badge>}
+      {props.global && <Badge tone="outline">Open Search</Badge>}
       <Badge>{props.family}</Badge>
       <Badge tone="outline">{props.seniority}</Badge>
       {props.mentionsMba && <Badge tone="accent">MBA / PGDM</Badge>}

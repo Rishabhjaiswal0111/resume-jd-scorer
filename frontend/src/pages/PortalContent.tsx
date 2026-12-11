@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react'
+import { Link } from 'react-router'
 import { useCallback, useMemo, useState } from 'react'
 
 import { EmptyState } from '@/components/ui/empty-state'
@@ -34,11 +35,14 @@ export function PortalContent({
   base,
   view,
   greeting = true,
+  own = false,
 }: {
   base: string
   view: PortalView
   /** "Hi Asha," and the page heading: off when the page has its own heading. */
   greeting?: boolean
+  /** A job the student added themself: no hiring team watches this page. */
+  own?: boolean
 }) {
   const tracker = useTracker(base, !view.off)
   const [active, setActive] = useState<string | null>(null)
@@ -79,10 +83,20 @@ export function PortalContent({
             </h1>
           </div>
         )}
-        <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>The hiring team sees what you open and watch here.</span>
-        </p>
+        {!own && (
+          <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>The hiring team sees what you open and watch here.</span>
+          </p>
+        )}
+        {view.locked?.includes('videos') && (
+          <p className="text-sm text-muted-foreground">
+            Videos are on{' '}
+            <Link to="/my/plan" className="font-medium text-primary hover:underline">
+              Standard
+            </Link>
+          </p>
+        )}
       </section>
       {reported.size > 0 && (
         <p role="status" className="text-sm text-muted-foreground">

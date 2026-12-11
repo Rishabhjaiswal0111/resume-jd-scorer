@@ -17,8 +17,13 @@ class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(min_length=8, max_length=200)
-    # Their programme from GET /programs (required while the list has any).
+    # Their institute's code (joins it); without one the student is on their own plan.
+    invite_code: str | None = Field(default=None, max_length=16)
+    # Their programme from GET /programs?code=... (required while the institute has any).
     program_id: UUID | None = None
+    college: str | None = Field(default=None, max_length=200)
+    # A classmate's invite code: both get extra jobs once this email is confirmed.
+    referral_code: str | None = Field(default=None, max_length=16)
 
 
 class MyProfile(BaseModel):
@@ -88,3 +93,116 @@ class MyJobDetail(MyJob):
     match_detail: MatchView | None
     # Prep can be opened (the team hasn't switched it off for this job or for you).
     prep_available: bool
+
+
+# ---------------------------------------------------------------- the student's own flow
+# (docs/adr/0018, docs/plan-plans-limits-admin-console.md §6)
+
+TrackerStatus = Literal["saved", "applied", "interview", "offer", "rejected"]
+
+
+class Readiness(BaseModel):
+    """Ready for this job? From data we have: match, prep opened, practice done."""
+
+    level: Literal["ready", "almost", "not_yet"]
+    next_step: str
+    matched: bool
+    prep_opened: bool
+    practised: int
+    practice_total: int
+
+
+class CompanyChoice(BaseModel):
+    key: str
+    name: str
+    sector: str
+    new_this_week: int  # openings found in the last 7 days
+    fresher_this_week: int  # of them, entry level or internships
+    followed: bool
+
+
+class Follows(BaseModel):
+    companies: list[CompanyChoice]  # most fresher jobs this week first
+    followed: list[str]
+    limit: int | None  # None: no limit (and the feed shows every company)
+    next_change_at: datetime | None  # Free: once a week
+
+
+class FollowInput(BaseModel):
+    company_keys: list[str] = Field(max_length=200)
+
+
+class FeedOpening(BoardOpening):
+    fit: Literal["many", "some", "few"] | None  # a keyword hint, never a score
+    added_job_id: UUID | None  # already in My jobs
+    from_open_search: bool
+
+
+class Feed(BaseModel):
+    openings: list[FeedOpening]
+    delayed_hours: int  # 0: as soon as found
+    all_companies: bool
+    followed: int
+
+
+class AddJobInput(BaseModel):
+    """One of: an opening (from the feed or an Open Search result) or a pasted JD."""
+
+    opening_id: UUID | None = None
+    title: str | None = Field(default=None, max_length=200)
+    company: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=50000)
+    resume_id: UUID | None = None
+
+
+class TrackedJob(BaseModel):
+    job_id: UUID
+    title: str
+    company: str | None
+    opening_id: UUID | None
+    url: str | None
+    closes_at: datetime | None
+    source: Literal["opening", "pasted"]
+    job_status: str  # pending | parsing | ready | failed (reading the JD)
+    match: MatchBrief | None
+    tracker_status: TrackerStatus | None
+    readiness: Readiness
+    added_at: datetime
+
+
+class TrackedJobs(BaseModel):
+    jobs: list[TrackedJob]
+    has_resume: bool
+
+
+class TrackedJobDetail(TrackedJob):
+    description: str | None
+    match_detail: MatchView | None
+    prep_available: bool
+
+
+class TrackerInput(BaseModel):
+    status: TrackerStatus | None
+
+
+class OpenSearchInput(BaseModel):
+    query: str = Field(min_length=2, max_length=120)
+
+
+class OpenSearchResult(BaseModel):
+    query: str
+    cached: bool  # someone ran it in the last hours: it cost nothing
+    credits: int
+    openings: list[FeedOpening]
+
+
+class Gap(BaseModel):
+    requirement: str
+    jobs: int  # how many of your checked jobs ask for it and your resume doesn't show
+    job_titles: list[str]
+
+
+class Gaps(BaseModel):
+    gaps: list[Gap]
+    jobs_checked: int
+    locked: int  # more gaps on Standard

@@ -59,6 +59,10 @@ class PracticeView(BaseModel):
     questions: list[PracticeQuestion]  # prepare first, then show, then general
     practised: int
     total: int
+    # Questions the plan doesn't show (Free: the top gap questions only), and whether notes
+    # can be written (docs/adr/0018).
+    locked: int = 0
+    notes_allowed: bool = True
 
 
 class PracticeUpdate(BaseModel):

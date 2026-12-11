@@ -184,6 +184,43 @@ class PriceMissingError(AppError):
     http_status = status.HTTP_500_INTERNAL_SERVER_ERROR
 
 
+# ---- Plans and limits (docs/adr/0018) ----
+
+
+class LimitReachedError(AppError):
+    """A counted action over the plan's limit. details: meter, used, limit, resets_at,
+    scope ("plan" | "student" | "job")."""
+
+    code = "LIMIT_REACHED"
+    http_status = status.HTTP_402_PAYMENT_REQUIRED
+
+
+class FeatureNotInPlanError(AppError):
+    """details: feature."""
+
+    code = "FEATURE_NOT_IN_PLAN"
+    http_status = status.HTTP_403_FORBIDDEN
+
+
+class PlanInactiveError(AppError):
+    """The plan ended or was suspended: reading works, changes don't."""
+
+    code = "PLAN_INACTIVE"
+    http_status = status.HTTP_402_PAYMENT_REQUIRED
+
+
+class EmailNotVerifiedError(AppError):
+    code = "EMAIL_NOT_VERIFIED"
+    http_status = status.HTTP_403_FORBIDDEN
+
+
+class PausedError(AppError):
+    """A platform switch (admin console → Controls) is on. details: control."""
+
+    code = "PAUSED"
+    http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+
+
 def _request_id(request: Request) -> str | None:
     value = request.scope.get("state", {}).get("request_id")
     return str(value) if value is not None else None

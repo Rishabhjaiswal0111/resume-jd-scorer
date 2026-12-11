@@ -49,8 +49,8 @@ board = "spg"
 
 [[company]]
 key = "global-search"
-name = "Global search"
-sector = "Global search"
+name = "Open Search"
+sector = "Open Search"
 source = "jsearch"
 queries = ["fresher jobs in India"]
 pages_per_query = 1
@@ -163,12 +163,12 @@ async def test_a_sync_stores_job_board_jobs_under_their_employers(
         item = next(i for i in listed["items"] if i["company"] == "PlanetSpark")
         assert item["origin"] == "global" and item["publisher"] == "LinkedIn"
         assert item["company_key"] == "jsearch:planetspark"
-        assert item["sector"] == "Global search" and "New Delhi" in item["cities"]
+        assert item["sector"] == "Open Search" and "New Delhi" in item["cities"]
         companies = {f["label"] for f in listed["facets"]["companies"]}
-        assert "PlanetSpark" in companies and "Global search" not in companies
+        assert "PlanetSpark" in companies and "Open Search" not in companies
         assert listed["facets"]["origins"] == [
             {"key": "companies", "label": "Company openings", "count": 0},
-            {"key": "global", "label": "Global search", "count": 9},
+            {"key": "global", "label": "Open Search", "count": 9},
         ]
         assert ok(await http.get("/api/v1/openings", params={"origin": "companies"}))["total"] == 0
         # The two are apart: the feed is not a company, nor counted as one.

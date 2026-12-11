@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,8 +18,8 @@ const GROUPS: { focus: PracticeQuestion['focus']; title: string }[] = [
 ]
 const NOTES_MAX = 4000
 
-function Tick({ question, openingId }: { question: PracticeQuestion; openingId: string }) {
-  const save = useSavePractice(openingId)
+function Tick({ question, base }: { question: PracticeQuestion; base: string }) {
+  const save = useSavePractice(base)
   const done = save.isPending ? !question.practised : question.practised
   return (
     <button
@@ -38,8 +39,8 @@ function Tick({ question, openingId }: { question: PracticeQuestion; openingId: 
   )
 }
 
-function Notes({ question, openingId }: { question: PracticeQuestion; openingId: string }) {
-  const save = useSavePractice(openingId)
+function Notes({ question, base }: { question: PracticeQuestion; base: string }) {
+  const save = useSavePractice(base)
   const [text, setText] = useState(question.notes ?? '')
   const changed = text.trim() !== (question.notes ?? '')
   const id = `notes-${question.key}`
@@ -76,12 +77,20 @@ function Notes({ question, openingId }: { question: PracticeQuestion; openingId:
   )
 }
 
-function Row({ question, openingId }: { question: PracticeQuestion; openingId: string }) {
+function Row({
+  question,
+  base,
+  notes,
+}: {
+  question: PracticeQuestion
+  base: string
+  notes: boolean
+}) {
   const [open, setOpen] = useState(false)
   return (
     <li className="space-y-3 px-3 py-3 sm:px-4">
       <div className="flex items-start gap-3">
-        <Tick question={question} openingId={openingId} />
+        <Tick question={question} base={base} />
         <button
           type="button"
           className="flex min-w-0 flex-1 items-start gap-2 text-left text-sm"
@@ -122,15 +131,25 @@ function Row({ question, openingId }: { question: PracticeQuestion; openingId: s
               {question.found}
             </p>
           )}
-          <Notes question={question} openingId={openingId} />
+          {notes ? (
+            <Notes question={question} base={base} />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Notes are on{' '}
+              <Link to="/my/plan" className="font-medium text-primary hover:underline">
+                Standard
+              </Link>
+            </p>
+          )}
         </div>
       )}
     </li>
   )
 }
 
-/** A candidate's likely interview questions for a job, what their resume doesn't show first. */
-export function PracticeList({ view, openingId }: { view: PracticeView; openingId: string }) {
+/** A candidate's likely interview questions for a job, what their resume doesn't show first.
+ * `base`: the job's API path (a published job's or one the student added). */
+export function PracticeList({ view, base }: { view: PracticeView; base: string }) {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -150,12 +169,20 @@ export function PracticeList({ view, openingId }: { view: PracticeView; openingI
             </h3>
             <ul className="divide-y rounded-lg border">
               {items.map((q) => (
-                <Row key={q.key} question={q} openingId={openingId} />
+                <Row key={q.key} question={q} base={base} notes={view.notes_allowed !== false} />
               ))}
             </ul>
           </section>
         )
       })}
+      {(view.locked ?? 0) > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {view.locked} more question{view.locked === 1 ? '' : 's'} on{' '}
+          <Link to="/my/plan" className="font-medium text-primary hover:underline">
+            Standard
+          </Link>
+        </p>
+      )}
     </div>
   )
 }

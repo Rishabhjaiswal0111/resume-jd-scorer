@@ -20,17 +20,18 @@ import {
   useMyResumes,
   type MyJobDetail,
 } from '@/features/me/api'
+import { FixesPanel } from '@/features/fixes/FixesPanel'
 import { MatchResult, ResumesCard } from '@/features/me/parts'
 import { closedText } from '@/features/openings/opening-fields'
 import { OpeningDates, OUTSIDE } from '@/features/openings/parts'
 import { accountPortal, usePortal } from '@/features/portal/api'
-import { isWriting, usePractice } from '@/features/practice/api'
+import { isWriting, publishedBase, usePractice } from '@/features/practice/api'
 import { PracticeList } from '@/features/practice/PracticeList'
 import { PortalContent } from './PortalContent'
 import { isNotFound } from '@/lib/api/client'
 
-type Tab = 'match' | 'practice' | 'prep' | 'about'
-const TABS: Tab[] = ['match', 'practice', 'prep', 'about']
+type Tab = 'match' | 'fixes' | 'practice' | 'prep' | 'about'
+const TABS: Tab[] = ['match', 'fixes', 'practice', 'prep', 'about']
 
 function MatchTab({ job }: { job: MyJobDetail }) {
   const resumes = useMyResumes()
@@ -133,7 +134,7 @@ function MatchTab({ job }: { job: MyJobDetail }) {
 
 function PracticeTab({ job }: { job: MyJobDetail }) {
   const scored = job.match?.status === 'scored'
-  const practice = usePractice(job.id, scored)
+  const practice = usePractice(publishedBase(job.id), scored)
   if (!job.match)
     return (
       <EmptyState
@@ -156,7 +157,7 @@ function PracticeTab({ job }: { job: MyJobDetail }) {
   return (
     <Card>
       <CardContent className="pt-4 sm:pt-6">
-        <PracticeList view={view} openingId={job.id} />
+        <PracticeList view={view} base={publishedBase(job.id)} />
       </CardContent>
     </Card>
   )
@@ -246,6 +247,7 @@ export function MyJobPage() {
         onChange={setTab}
         tabs={[
           { value: 'match', label: 'Your match' },
+          { value: 'fixes', label: 'Fixes' },
           { value: 'practice', label: 'Practice' },
           { value: 'prep', label: 'Interview prep', shortLabel: 'Prep' },
           { value: 'about', label: 'Description' },
@@ -253,6 +255,9 @@ export function MyJobPage() {
       />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'match' && <MatchTab job={j} />}
+        {tab === 'fixes' && (
+          <FixesPanel base={publishedBase(j.id)} scored={j.match?.status === 'scored'} />
+        )}
         {tab === 'practice' && <PracticeTab job={j} />}
         {tab === 'prep' && <PrepTab job={j} />}
         {tab === 'about' && (

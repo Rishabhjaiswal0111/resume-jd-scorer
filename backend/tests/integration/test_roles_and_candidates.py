@@ -18,10 +18,11 @@ from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from app.db.models import Organization
 from app.main import create_app
-from app.services import auth_service, program_service
+from app.services import auth_service, institute_service, program_service
 from tests.fakes import claude_message
 from tests.integration.test_openings_api import MANUAL, FakeSites, ok
 from tests.integration.test_openings_api import sites as sites
@@ -52,11 +53,36 @@ def client(env: Env) -> AsyncClient:
     )
 
 
+INSTITUTE = "Test Institute"
+
+
+async def institute(env: Env, name: str = INSTITUTE, plan: str = "institute_standard") -> Any:
+    """The institute with this name (made on the first call, on `plan`)."""
+    async with env.db.sessionmaker() as session:
+        found = (
+            await session.execute(select(Organization).where(Organization.name == name))
+        ).scalar_one_or_none()
+        if found is None:
+            found = await institute_service.create_institute(
+                session, None, name=name, plan_code=plan, seats=100
+            )
+        return found
+
+
 @asynccontextmanager
-async def team(env: Env, email: str, role: str) -> AsyncIterator[AsyncClient]:
+async def team(
+    env: Env, email: str, role: str, org: str | None = INSTITUTE
+) -> AsyncIterator[AsyncClient]:
+    """A team account in the institute `org` (None: the platform's own, outside any)."""
+    org_id = (await institute(env, org)).id if org else None
     async with env.db.sessionmaker() as session:
         await auth_service.upsert_user(
-            session, email=email, name=email.split("@")[0].title(), password="pw-123", role=role
+            session,
+            email=email,
+            name=email.split("@")[0].title(),
+            password="pw-123",
+            role=role,
+            organization_id=org_id,
         )
     async with client(env) as http:
         ok(await http.post("/api/v1/auth/login", json={"email": email, "password": "pw-123"}))
@@ -67,13 +93,17 @@ async def team(env: Env, email: str, role: str) -> AsyncIterator[AsyncClient]:
 async def candidate(env: Env, name: str) -> AsyncIterator[AsyncClient]:
     """A candidate who signed up themself (signed in by the sign-up)."""
     program = f"MBA 2027 · {PROGRAMS.get(name, 'Finance')}"
+    org = await institute(env)
     async with env.db.sessionmaker() as session:
-        program_id = (await program_service.find_or_create(session, program)).id
+        program_id = (await program_service.find_or_create(session, program, org.id)).id
         await session.commit()
     async with client(env) as http:
         email = f"{name.lower()}@students.example.com"
         # The sign-up form lists the team's programmes (no account needed to read it).
-        assert program in {p["name"] for p in ok(await http.get("/api/v1/programs"))}
+        # ...given the institute's code; without it the list is empty.
+        assert ok(await http.get("/api/v1/programs")) == []
+        listed = ok(await http.get("/api/v1/programs", params={"code": org.invite_code}))
+        assert program in {p["name"] for p in listed}
         user = ok(
             await http.post(
                 "/api/v1/auth/signup",
@@ -82,6 +112,7 @@ async def candidate(env: Env, name: str) -> AsyncIterator[AsyncClient]:
                     "email": email,
                     "password": "secret-123",
                     "program_id": str(program_id),
+                    "invite_code": org.invite_code.lower(),
                 },
             ),
             201,

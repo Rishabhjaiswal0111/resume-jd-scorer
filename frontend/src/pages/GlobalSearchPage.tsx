@@ -23,7 +23,7 @@ import { useFromHere } from '@/lib/navigation'
 const BACK = { to: '/openings', label: 'Openings' }
 
 /**
- * Global search (docs/adr/0017): job-board openings found by searches, apart from the
+ * Open Search, "Global search" in code (docs/adr/0017): job-board openings found by searches, apart from the
  * company list. Its searches, schedule, credits this month and past runs; admins edit
  * and run it.
  */
@@ -33,7 +33,7 @@ export function GlobalSearchPage() {
   const run = useRunGlobalSearch()
   const update = useUpdateGlobalSearch()
   const [editing, setEditing] = useState(false)
-  const fromHere = useFromHere('Global search')
+  const fromHere = useFromHere('Open Search')
   const lastAt = page.data?.last?.at
 
   // After "Search now", poll until a newer run shows up (at most 2 minutes).
@@ -68,7 +68,7 @@ export function GlobalSearchPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold sm:text-3xl">
-            Global search
+            Open Search
             {!g.fields.enabled && <Badge tone="outline">Off</Badge>}
           </h1>
           <p className="text-muted-foreground">
@@ -116,7 +116,7 @@ export function GlobalSearchPage() {
                   const what = on
                     ? 'It stops running; its openings leave the list.'
                     : 'It runs again on its schedule.'
-                  if (window.confirm(`${on ? 'Turn off' : 'Turn on'} Global search? ${what}`))
+                  if (window.confirm(`${on ? 'Turn off' : 'Turn on'} Open Search? ${what}`))
                     update.mutate({ ...g.fields, enabled: !on })
                 }}
               >
@@ -167,7 +167,7 @@ export function GlobalSearchPage() {
       {editing && (
         <Card>
           <CardHeader>
-            <CardTitle>Edit Global search</CardTitle>
+            <CardTitle>Edit Open Search</CardTitle>
           </CardHeader>
           <CardContent>
             <GlobalSearchForm

@@ -4,6 +4,212 @@
  */
 
 export interface paths {
+    "/api/v1/admin/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics */
+        get: operations["analytics_api_v1_admin_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clients
+         * @description Institutes and students on their own plans (Free students only when asked).
+         */
+        get: operations["clients_api_v1_admin_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{kind}/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client */
+        get: operations["client_api_v1_admin_clients__kind___client_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{kind}/{client_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Act
+         * @description Change plan, extend a trial, suspend / resume, grant, override a limit, reset usage,
+         *     set seats, add a team account, new invite code. Every action needs a reason and is
+         *     written to the client's History.
+         */
+        post: operations["act_api_v1_admin_clients__kind___client_id__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Controls */
+        get: operations["controls_api_v1_admin_controls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/controls/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Control */
+        put: operations["set_control_api_v1_admin_controls__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description Every console change, newest first (the audit trail).
+         */
+        get: operations["history_api_v1_admin_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/institutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Institute
+         * @description A new institute (a 30-day trial unless another plan is given), optionally with its
+         *     first admin account.
+         */
+        post: operations["new_institute_api_v1_admin_institutes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans */
+        get: operations["plans_api_v1_admin_plans_get"];
+        put?: never;
+        /**
+         * New Plan Version
+         * @description A new version of a plan. New clients get it; existing ones stay until moved.
+         */
+        post: operations["new_plan_version_api_v1_admin_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["move_api_v1_admin_plans__plan_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire */
+        post: operations["retire_api_v1_admin_plans__plan_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics": {
         parameters: {
             query?: never;
@@ -138,9 +344,51 @@ export interface paths {
         /**
          * Signup
          * @description A candidate account, signed in at once. Team accounts are never made here.
-         *     409 EMAIL_TAKEN when the email has an account.
+         *     409 EMAIL_TAKEN when the email has an account; 422 for a wrong institute code;
+         *     402 LIMIT_REACHED when the institute has no free seat; 503 PAUSED when sign-ups are
+         *     paused. A code is emailed when email confirmation is on.
          */
         post: operations["signup_api_v1_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Confirm the email. A student on their own starts the 7-day trial here.
+         */
+        post: operations["verify_api_v1_auth_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description Email a new code. 429 CODE_TOO_SOON within a minute of the last (5 an hour).
+         */
+        post: operations["send_code_api_v1_auth_verify_send_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -258,6 +506,100 @@ export interface paths {
         /** Healthz */
         get: operations["healthz_api_v1_healthz_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_institute_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institute/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Code
+         * @description A new invite code; the old one stops working.
+         */
+        post: operations["new_code_api_v1_institute_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institute/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan
+         * @description The plan whose limits apply to this team (banners, "N checks left").
+         */
+        get: operations["plan_api_v1_institute_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institute/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Staff
+         * @description 402 LIMIT_REACHED past the plan's team accounts; 409 EMAIL_TAKEN.
+         */
+        post: operations["add_staff_api_v1_institute_staff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institute/student-cap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Student Cap */
+        put: operations["student_cap_api_v1_institute_student_cap_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -638,6 +980,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description Openings for you. Free: followed companies + Open Search, 24 h after we find them.
+         */
+        get: operations["feed_api_v1_me_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follows
+         * @description Companies to follow, those with the most new fresher jobs this week first.
+         */
+        get: operations["follows_api_v1_me_follows_get"];
+        /**
+         * Set Follows
+         * @description Free: up to 10, changed once a week. 402 LIMIT_REACHED otherwise.
+         */
+        put: operations["set_follows_api_v1_me_follows_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gaps
+         * @description What your resume doesn't show, across every job you checked (Free: the top one).
+         */
+        get: operations["gaps_api_v1_me_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/jobs": {
         parameters: {
             query?: never;
@@ -669,6 +1075,30 @@ export interface paths {
         get: operations["my_job_api_v1_me_jobs__opening_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{opening_id}/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fixes
+         * @description How to fix my resume for this job (status "none" until asked for).
+         */
+        get: operations["fixes_api_v1_me_jobs__opening_id__fixes_get"];
+        put?: never;
+        /**
+         * Request Fixes
+         * @description Write fixes for my checked resume (once per check; poll the GET).
+         */
+        post: operations["request_fixes_api_v1_me_jobs__opening_id__fixes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -793,6 +1223,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/jobs/{opening_id}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Published Tracker
+         * @description The tracker on a published job you checked.
+         */
+        put: operations["set_published_tracker_api_v1_me_jobs__opening_id__tracker_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/open-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Search
+         * @description Search job boards (one page, up to 10 jobs). A search run recently by anyone is free;
+         *     else it counts one of your searches. 503 OPEN_SEARCH_UNAVAILABLE when it can't run.
+         */
+        post: operations["open_search_api_v1_me_open_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Plan
+         * @description My plan: what's included, what's left this month, the trial's end.
+         */
+        get: operations["my_plan_api_v1_me_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description The student plans on offer, with prices and limits.
+         */
+        get: operations["plans_api_v1_me_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/profile": {
         parameters: {
             query?: never;
@@ -850,6 +1361,189 @@ export interface paths {
         put?: never;
         /** Set Default Resume */
         post: operations["set_default_resume_api_v1_me_resumes__resume_id__default_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tracked
+         * @description Jobs you added, newest first, each with its match, readiness and tracker.
+         */
+        get: operations["tracked_api_v1_me_tracked_get"];
+        put?: never;
+        /**
+         * Add Job
+         * @description Add an opening or a pasted JD: it is read, matched, and prep made in the background.
+         *     Counts one job added. 402 LIMIT_REACHED when this month's jobs are used.
+         */
+        post: operations["add_job_api_v1_me_tracked_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tracked One */
+        get: operations["tracked_one_api_v1_me_tracked__job_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Job */
+        delete: operations["remove_job_api_v1_me_tracked__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own Fixes */
+        get: operations["own_fixes_api_v1_me_tracked__job_id__fixes_get"];
+        put?: never;
+        /** Request Own Fixes */
+        post: operations["request_own_fixes_api_v1_me_tracked__job_id__fixes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own Practice */
+        get: operations["own_practice_api_v1_me_tracked__job_id__practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/practice/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save Own Practice */
+        patch: operations["save_own_practice_api_v1_me_tracked__job_id__practice__key__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own Prep */
+        get: operations["own_prep_api_v1_me_tracked__job_id__prep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/prep/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Own Prep Events */
+        post: operations["own_prep_events_api_v1_me_tracked__job_id__prep_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/prep/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Own Prep Report */
+        post: operations["own_prep_report_api_v1_me_tracked__job_id__prep_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck
+         * @description Check again with another resume (at most 3 re-checks per job).
+         */
+        post: operations["recheck_api_v1_me_tracked__job_id__recheck_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tracked/{job_id}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Tracker */
+        put: operations["set_tracker_api_v1_me_tracked__job_id__tracker_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1270,7 +1964,7 @@ export interface paths {
         };
         /**
          * Blocked
-         * @description Every blocked link, newest first.
+         * @description The institute's blocked links, newest first.
          */
         get: operations["blocked_api_v1_prep_blocked_get"];
         put?: never;
@@ -1292,14 +1986,38 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Programs */
+        /**
+         * List Programs
+         * @description The programmes of the institute with this code; a signed-in account's own institute's
+         *     without one.
+         */
         get: operations["list_programs_api_v1_programs_get"];
         put?: never;
         /**
          * Create
-         * @description 409 PROGRAM_EXISTS when the name (ignoring case) is taken.
+         * @description 409 PROGRAM_EXISTS when the name (ignoring case) is taken in this institute.
          */
         post: operations["create_api_v1_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/institute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Institute
+         * @description The sign-up form checks a code: the institute's name if it is right.
+         */
+        get: operations["institute_api_v1_programs_institute_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1369,6 +2087,45 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActionInput
+         * @description One console action on a client. `reason` is required for every change.
+         */
+        ActionInput: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "change_plan" | "extend_trial" | "suspend" | "resume" | "grant" | "override" | "clear_override" | "reset_usage" | "set_seats" | "add_staff" | "new_code";
+            /** Days */
+            days?: number | null;
+            /** Email */
+            email?: string | null;
+            /** Meter */
+            meter?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Plan Code */
+            plan_code?: string | null;
+            /** Plan Version */
+            plan_version?: number | null;
+            /** Qty */
+            qty?: number | null;
+            /** Reason */
+            reason: string;
+            /** Role */
+            role?: string | null;
+            /** Seats */
+            seats?: number | null;
+            /** Staff Name */
+            staff_name?: string | null;
+            /** Until */
+            until?: string | null;
+            /** Value */
+            value?: number | boolean | null;
+        };
+        /**
          * ActionItem
          * @description One thing to do, with who it's about. `mine`: the viewer owns the job and can act
          *     on it there; otherwise `owner` says who can.
@@ -1415,6 +2172,53 @@ export interface components {
         AddExistingRequest: {
             /** Candidate Ids */
             candidate_ids: string[];
+        };
+        /**
+         * AddJobInput
+         * @description One of: an opening (from the feed or an Open Search result) or a pasted JD.
+         */
+        AddJobInput: {
+            /** Company */
+            company?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Opening Id */
+            opening_id?: string | null;
+            /** Resume Id */
+            resume_id?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** AdminAnalytics */
+        AdminAnalytics: {
+            /** Active Day */
+            active_day: number;
+            /** Active Week */
+            active_week: number;
+            /** At Limit */
+            at_limit: components["schemas"]["ClientRow"][];
+            /** Cost */
+            cost: {
+                [key: string]: unknown;
+            }[];
+            /** Leads */
+            leads: components["schemas"]["Lead"][];
+            /** Open Search */
+            open_search: components["schemas"]["PoolUse"][];
+            /** Paying Institutes */
+            paying_institutes: number;
+            /** Paying Students */
+            paying_students: number;
+            /** Revenue Month Paise */
+            revenue_month_paise: number;
+            /** Trial Institutes */
+            trial_institutes: number;
+            /** Trial Students */
+            trial_students: number;
+            /** Trials */
+            trials: components["schemas"]["WeekTrials"][];
+            /** Usage */
+            usage: components["schemas"]["UsageDay"][];
         };
         /** ArticleActivity */
         ArticleActivity: {
@@ -1786,6 +2590,134 @@ export interface components {
             /** Errors */
             errors: components["schemas"]["UploadError"][];
         };
+        /** CapInput */
+        CapInput: {
+            /** Per Student Cap */
+            per_student_cap: number | null;
+        };
+        /** ClientDetail */
+        ClientDetail: {
+            /** Cost */
+            cost: components["schemas"]["CostMonth"][];
+            /** Features */
+            features: {
+                [key: string]: boolean;
+            };
+            /** Grants */
+            grants: {
+                [key: string]: unknown;
+            }[];
+            /** History */
+            history: components["schemas"]["HistoryRow"][];
+            /** Invite Code */
+            invite_code: string | null;
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /** Meters */
+            meters: components["schemas"]["MeterView"][];
+            /** Overrides */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Per Student Cap */
+            per_student_cap: number | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Programs */
+            programs: number;
+            /** Revenue Month Paise */
+            revenue_month_paise: number;
+            row: components["schemas"]["ClientRow"];
+            /** Staff */
+            staff: components["schemas"]["Person"][];
+            /** Students */
+            students: number;
+            /** Usage */
+            usage: components["schemas"]["UsageDay"][];
+        };
+        /** ClientList */
+        ClientList: {
+            /** Rows */
+            rows: components["schemas"]["ClientRow"][];
+            /** Total */
+            total: number;
+        };
+        /** ClientRow */
+        ClientRow: {
+            /** At Limit */
+            at_limit: string[];
+            /** College */
+            college: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "institute" | "student";
+            /** Last Active */
+            last_active: string | null;
+            main_meter: components["schemas"]["MeterView"] | null;
+            /** Name */
+            name: string;
+            /** Plan */
+            plan: string;
+            /** Plan Code */
+            plan_code: string;
+            /** Plan Version */
+            plan_version: number;
+            /** Seats */
+            seats: number | null;
+            /** Seats Used */
+            seats_used: number | null;
+            /** Status */
+            status: string;
+            /** Trial Days Left */
+            trial_days_left: number | null;
+            /** Trial Ends At */
+            trial_ends_at: string | null;
+        };
+        /** CodeSent */
+        CodeSent: {
+            /** Dev Code */
+            dev_code?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Sent To */
+            sent_to: string;
+        };
+        /** CompanyChoice */
+        CompanyChoice: {
+            /** Followed */
+            followed: boolean;
+            /** Fresher This Week */
+            fresher_this_week: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** New This Week */
+            new_this_week: number;
+            /** Sector */
+            sector: string;
+        };
         /** CompanyCreate */
         CompanyCreate: {
             /**
@@ -2001,6 +2933,39 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /** ControlInput */
+        ControlInput: {
+            /** On */
+            on: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** ControlRow */
+        ControlRow: {
+            /** Key */
+            key: string;
+            /** On */
+            on: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** CostMonth */
+        CostMonth: {
+            /** Model Calls */
+            model_calls: number;
+            /** Model Cost Usd */
+            model_cost_usd: number;
+            /** Month */
+            month: string;
+            /** Open Search Credits */
+            open_search_credits: number;
+            /** Youtube Units */
+            youtube_units: number;
+        };
         /** CostView */
         CostView: {
             /** Llm Calls */
@@ -2131,6 +3096,58 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** Feed */
+        Feed: {
+            /** All Companies */
+            all_companies: boolean;
+            /** Delayed Hours */
+            delayed_hours: number;
+            /** Followed */
+            followed: number;
+            /** Openings */
+            openings: components["schemas"]["FeedOpening"][];
+        };
+        /** FeedOpening */
+        FeedOpening: {
+            /** Added Job Id */
+            added_job_id: string | null;
+            /** Closed */
+            closed: boolean;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string;
+            /** Fit */
+            fit: ("many" | "some" | "few") | null;
+            /** From Open Search */
+            from_open_search: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /** Mentions Mba */
+            mentions_mba: boolean | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Role Family Label */
+            role_family_label: string;
+            /** Sector */
+            sector: string;
+            /** Seniority Label */
+            seniority_label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /**
          * FetchSummary
          * @description One read of a company's careers site.
@@ -2169,6 +3186,40 @@ export interface components {
             status: string;
             /** Trigger */
             trigger: string;
+        };
+        /** FollowInput */
+        FollowInput: {
+            /** Company Keys */
+            company_keys: string[];
+        };
+        /** Follows */
+        Follows: {
+            /** Companies */
+            companies: components["schemas"]["CompanyChoice"][];
+            /** Followed */
+            followed: string[];
+            /** Limit */
+            limit: number | null;
+            /** Next Change At */
+            next_change_at: string | null;
+        };
+        /** Gap */
+        Gap: {
+            /** Job Titles */
+            job_titles: string[];
+            /** Jobs */
+            jobs: number;
+            /** Requirement */
+            requirement: string;
+        };
+        /** Gaps */
+        Gaps: {
+            /** Gaps */
+            gaps: components["schemas"]["Gap"][];
+            /** Jobs Checked */
+            jobs_checked: number;
+            /** Locked */
+            locked: number;
         };
         /** GlobalSearchDetail */
         GlobalSearchDetail: {
@@ -2242,12 +3293,65 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** HistoryRow */
+        HistoryRow: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** Reason */
+            reason: string | null;
+        };
         /** Holistic */
         Holistic: {
             /** Level */
             level: string;
             /** Summary */
             summary: string;
+        };
+        /** InstituteLookup */
+        InstituteLookup: {
+            /** Found */
+            found: boolean;
+            /** Name */
+            name: string | null;
+        };
+        /** InstituteOverview */
+        InstituteOverview: {
+            /** Invite Code */
+            invite_code: string | null;
+            /** Name */
+            name: string;
+            /** Per Student Cap */
+            per_student_cap: number | null;
+            plan: components["schemas"]["MyPlan"];
+            /** Seats */
+            seats: number | null;
+            /** Seats Used */
+            seats_used: number;
+            /** Staff */
+            staff: components["schemas"]["StaffMember"][];
+            /** Staff Limit */
+            staff_limit: number | null;
+            /** Staff Used */
+            staff_used: number;
+            /** Students */
+            students: components["schemas"]["StudentUsage"][];
+            /** Warning */
+            warning: string | null;
         };
         /** InviteView */
         InviteView: {
@@ -2636,6 +3740,15 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Lead */
+        Lead: {
+            /** College */
+            college: string;
+            /** Paying */
+            paying: number;
+            /** Students */
+            students: number;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -2715,6 +3828,30 @@ export interface components {
             summary: string | null;
             /** Verdict */
             verdict: string | null;
+        };
+        /** MeterView */
+        MeterView: {
+            /** Left */
+            left: number | null;
+            /** Limit */
+            limit: number | null;
+            /** Meter */
+            meter: string;
+            /** Mine */
+            mine?: number | null;
+            /** My Cap */
+            my_cap?: number | null;
+            /** Resets At */
+            resets_at: string | null;
+            /** Used */
+            used: number;
+        };
+        /** MovePlan */
+        MovePlan: {
+            /** Reason */
+            reason: string;
+            /** To Version */
+            to_version: number;
         };
         /** MyJob */
         MyJob: {
@@ -2800,6 +3937,37 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["MyJob"][];
         };
+        /** MyPlan */
+        MyPlan: {
+            /** Code */
+            code: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /** Features */
+            features: {
+                [key: string]: boolean;
+            };
+            /** Institute */
+            institute: string | null;
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /** Meters */
+            meters: components["schemas"]["MeterView"][];
+            /** Period End */
+            period_end: string | null;
+            /** Plan */
+            plan: string;
+            /** Referral Code */
+            referral_code: string | null;
+            /** Status */
+            status: string;
+            /** Status Reason */
+            status_reason: string | null;
+            /** Trial Ends At */
+            trial_ends_at: string | null;
+        };
         /** MyProfile */
         MyProfile: {
             /** Email */
@@ -2831,6 +3999,69 @@ export interface components {
              * Format: date-time
              */
             uploaded_at: string;
+        };
+        /** NewInstitute */
+        NewInstitute: {
+            /** Admin Email */
+            admin_email?: string | null;
+            /** Admin Name */
+            admin_name?: string | null;
+            /** Admin Password */
+            admin_password?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Plan Code
+             * @default institute_trial
+             */
+            plan_code: string;
+            /** Reason */
+            reason?: string | null;
+            /** Seats */
+            seats?: number | null;
+        };
+        /**
+         * NewPlanVersion
+         * @description A copy of the newest version of `code` with these changes. Existing clients stay
+         *     on their version until moved.
+         */
+        NewPlanVersion: {
+            /** Code */
+            code: string;
+            /** Features */
+            features?: {
+                [key: string]: boolean;
+            } | null;
+            /** Limits */
+            limits?: {
+                [key: string]: number | null;
+            } | null;
+            /** Name */
+            name?: string | null;
+            /** Prices */
+            prices?: {
+                [key: string]: number;
+            } | null;
+            /** Reason */
+            reason: string;
+            /** Trial Days */
+            trial_days?: number | null;
+        };
+        /** OpenSearchInput */
+        OpenSearchInput: {
+            /** Query */
+            query: string;
+        };
+        /** OpenSearchResult */
+        OpenSearchResult: {
+            /** Cached */
+            cached: boolean;
+            /** Credits */
+            credits: number;
+            /** Openings */
+            openings: components["schemas"]["FeedOpening"][];
+            /** Query */
+            query: string;
         };
         /** OpeningCreate */
         OpeningCreate: {
@@ -3056,6 +4287,81 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Person */
+        Person: {
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Active */
+            last_active: string | null;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+        };
+        /**
+         * PlanOffer
+         * @description A student plan as offered now (the newest version that isn't retired).
+         */
+        PlanOffer: {
+            /** Code */
+            code: string;
+            /** Current */
+            current: boolean;
+            /** Features */
+            features: {
+                [key: string]: boolean;
+            };
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /** Name */
+            name: string;
+            /** Price Paise */
+            price_paise: number;
+        };
+        /** PlanRow */
+        PlanRow: {
+            /** Audience */
+            audience: string;
+            /** Clients */
+            clients: number;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entitlements */
+            entitlements: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Trial */
+            is_trial: boolean;
+            /** Name */
+            name: string;
+            /** Prices */
+            prices: {
+                [key: string]: number;
+            };
+            /** Retired */
+            retired: boolean;
+            /** Trial Days */
+            trial_days: number | null;
+            /** Version */
+            version: number;
+        };
         /** Point */
         Point: {
             /** Importance */
@@ -3068,6 +4374,15 @@ export interface components {
             source: string;
             /** Text */
             text: string;
+        };
+        /** PoolUse */
+        PoolUse: {
+            /** Credits */
+            credits: number;
+            /** Limit */
+            limit: number | null;
+            /** Pool */
+            pool: string;
         };
         /** PortalEvent */
         PortalEvent: {
@@ -3148,6 +4463,11 @@ export interface components {
             /** Job Title */
             job_title: string;
             /**
+             * Locked
+             * @default []
+             */
+            locked: string[];
+            /**
              * Off
              * @default false
              */
@@ -3188,6 +4508,16 @@ export interface components {
         };
         /** PracticeView */
         PracticeView: {
+            /**
+             * Locked
+             * @default 0
+             */
+            locked: number;
+            /**
+             * Notes Allowed
+             * @default true
+             */
+            notes_allowed: boolean;
             /** Practised */
             practised: number;
             /** Questions */
@@ -3357,6 +4687,27 @@ export interface components {
             /** Students */
             students: number;
         };
+        /**
+         * Readiness
+         * @description Ready for this job? From data we have: match, prep opened, practice done.
+         */
+        Readiness: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ready" | "almost" | "not_yet";
+            /** Matched */
+            matched: boolean;
+            /** Next Step */
+            next_step: string;
+            /** Practice Total */
+            practice_total: number;
+            /** Practised */
+            practised: number;
+            /** Prep Opened */
+            prep_opened: boolean;
+        };
         /** ReadinessResponse */
         ReadinessResponse: {
             /** Checks */
@@ -3368,6 +4719,41 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ResumeFix */
+        ResumeFix: {
+            /** Key */
+            key: string;
+            /** Only If */
+            only_if: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "missing" | "partly" | "unclear";
+            /** Place */
+            place: string;
+            /** Requirement */
+            requirement: string;
+            /** Suggestion */
+            suggestion: string;
+        };
+        /** ResumeFixesView */
+        ResumeFixesView: {
+            /** Fixes */
+            fixes: components["schemas"]["ResumeFix"][];
+            /**
+             * Locked
+             * @default 0
+             */
+            locked: number;
+            /** Message */
+            message?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "generating" | "ready" | "failed";
         };
         /** RunDetail */
         RunDetail: {
@@ -3468,14 +4854,58 @@ export interface components {
         };
         /** SignupRequest */
         SignupRequest: {
+            /** College */
+            college?: string | null;
             /** Email */
             email: string;
+            /** Invite Code */
+            invite_code?: string | null;
             /** Name */
             name: string;
             /** Password */
             password: string;
             /** Program Id */
             program_id?: string | null;
+            /** Referral Code */
+            referral_code?: string | null;
+        };
+        /** StaffInput */
+        StaffInput: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+            /**
+             * Role
+             * @default recruiter
+             */
+            role: string;
+        };
+        /** StaffMember */
+        StaffMember: {
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+        };
+        /** StudentUsage */
+        StudentUsage: {
+            /** Checks */
+            checks: number;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Program */
+            program: string | null;
         };
         /** SyncCompany */
         SyncCompany: {
@@ -3697,6 +5127,91 @@ export interface components {
              */
             type: "open" | "active" | "section" | "click" | "link_open" | "news_open" | "news_return" | "video_play" | "video_pause" | "video_end" | "video_watch";
         };
+        /** TrackedJob */
+        TrackedJob: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Status */
+            job_status: string;
+            match: components["schemas"]["MatchBrief"] | null;
+            /** Opening Id */
+            opening_id: string | null;
+            readiness: components["schemas"]["Readiness"];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "opening" | "pasted";
+            /** Title */
+            title: string;
+            /** Tracker Status */
+            tracker_status: ("saved" | "applied" | "interview" | "offer" | "rejected") | null;
+            /** Url */
+            url: string | null;
+        };
+        /** TrackedJobDetail */
+        TrackedJobDetail: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Closes At */
+            closes_at: string | null;
+            /** Company */
+            company: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Status */
+            job_status: string;
+            match: components["schemas"]["MatchBrief"] | null;
+            match_detail: components["schemas"]["MatchView"] | null;
+            /** Opening Id */
+            opening_id: string | null;
+            /** Prep Available */
+            prep_available: boolean;
+            readiness: components["schemas"]["Readiness"];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "opening" | "pasted";
+            /** Title */
+            title: string;
+            /** Tracker Status */
+            tracker_status: ("saved" | "applied" | "interview" | "offer" | "rejected") | null;
+            /** Url */
+            url: string | null;
+        };
+        /** TrackedJobs */
+        TrackedJobs: {
+            /** Has Resume */
+            has_resume: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["TrackedJob"][];
+        };
+        /** TrackerInput */
+        TrackerInput: {
+            /** Status */
+            status: ("saved" | "applied" | "interview" | "offer" | "rejected") | null;
+        };
         /** UploadError */
         UploadError: {
             /** Code */
@@ -3706,10 +5221,29 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** UsageDay */
+        UsageDay: {
+            /** Count */
+            count: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Meter */
+            meter: string;
+        };
         /** UserView */
         UserView: {
+            /** Dev Code */
+            dev_code?: string | null;
             /** Email */
             email: string;
+            /**
+             * Email Verified
+             * @default true
+             */
+            email_verified: boolean;
             /**
              * Id
              * Format: uuid
@@ -3719,6 +5253,8 @@ export interface components {
             is_demo: boolean;
             /** Name */
             name: string;
+            /** Organization */
+            organization?: string | null;
             /** Role */
             role: string;
         };
@@ -3734,6 +5270,11 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /** Code */
+            code: string;
         };
         /** VideoActivity */
         VideoActivity: {
@@ -3785,6 +5326,18 @@ export interface components {
              */
             started_at: string;
         };
+        /** WeekTrials */
+        WeekTrials: {
+            /** Converted */
+            converted: number;
+            /** Started */
+            started: number;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3794,6 +5347,362 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analytics_api_v1_admin_analytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAnalytics"];
+                };
+            };
+        };
+    };
+    clients_api_v1_admin_clients_get: {
+        parameters: {
+            query?: {
+                kind?: ("institute" | "student") | null;
+                plan?: string | null;
+                status?: string | null;
+                q?: string | null;
+                trial_ending_days?: number | null;
+                at_limit?: boolean;
+                include_free?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_api_v1_admin_clients__kind___client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "institute" | "student";
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    act_api_v1_admin_clients__kind___client_id__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "institute" | "student";
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    controls_api_v1_admin_controls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRow"][];
+                };
+            };
+        };
+    };
+    set_control_api_v1_admin_controls__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_v1_admin_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryRow"][];
+                };
+            };
+        };
+    };
+    new_institute_api_v1_admin_institutes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInstitute"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_api_v1_admin_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"][];
+                };
+            };
+        };
+    };
+    new_plan_version_api_v1_admin_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlanVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_api_v1_admin_plans__plan_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovePlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_api_v1_admin_plans__plan_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     overview_api_v1_analytics_get: {
         parameters: {
             query?: never;
@@ -3996,6 +5905,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_v1_auth_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_code_api_v1_auth_verify_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSent"];
                 };
             };
         };
@@ -4205,6 +6167,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_institute_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstituteOverview"];
+                };
+            };
+        };
+    };
+    new_code_api_v1_institute_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstituteOverview"];
+                };
+            };
+        };
+    };
+    plan_api_v1_institute_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPlan"];
+                };
+            };
+        };
+    };
+    add_staff_api_v1_institute_staff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_cap_api_v1_institute_student_cap_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstituteOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5004,6 +7092,111 @@ export interface operations {
             };
         };
     };
+    feed_api_v1_me_feed_get: {
+        parameters: {
+            query?: {
+                track?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follows_api_v1_me_follows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follows"];
+                };
+            };
+        };
+    };
+    set_follows_api_v1_me_follows_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follows"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gaps_api_v1_me_gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gaps"];
+                };
+            };
+        };
+    };
     my_jobs_api_v1_me_jobs_get: {
         parameters: {
             query?: never;
@@ -5042,6 +7235,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fixes_api_v1_me_jobs__opening_id__fixes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeFixesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_fixes_api_v1_me_jobs__opening_id__fixes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeFixesView"];
                 };
             };
             /** @description Validation Error */
@@ -5254,6 +7509,112 @@ export interface operations {
             };
         };
     };
+    set_published_tracker_api_v1_me_jobs__opening_id__tracker_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackerInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_search_api_v1_me_open_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenSearchInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenSearchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_plan_api_v1_me_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPlan"];
+                };
+            };
+        };
+    };
+    plans_api_v1_me_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOffer"][];
+                };
+            };
+        };
+    };
     my_profile_api_v1_me_profile_get: {
         parameters: {
             query?: never;
@@ -5378,6 +7739,415 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyResume"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tracked_api_v1_me_tracked_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedJobs"];
+                };
+            };
+        };
+    };
+    add_job_api_v1_me_tracked_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddJobInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tracked_one_api_v1_me_tracked__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_job_api_v1_me_tracked__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_fixes_api_v1_me_tracked__job_id__fixes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeFixesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_own_fixes_api_v1_me_tracked__job_id__fixes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeFixesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_practice_api_v1_me_tracked__job_id__practice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_own_practice_api_v1_me_tracked__job_id__practice__key__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_prep_api_v1_me_tracked__job_id__prep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_prep_events_api_v1_me_tracked__job_id__prep_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_prep_report_api_v1_me_tracked__job_id__prep_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemFlag"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recheck_api_v1_me_tracked__job_id__recheck_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_tracker_api_v1_me_tracked__job_id__tracker_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackerInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedJobDetail"];
                 };
             };
             /** @description Validation Error */
@@ -6197,7 +8967,9 @@ export interface operations {
     };
     list_programs_api_v1_programs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                code?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6211,6 +8983,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6235,6 +9016,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    institute_api_v1_programs_institute_get: {
+        parameters: {
+            query: {
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstituteLookup"];
                 };
             };
             /** @description Validation Error */

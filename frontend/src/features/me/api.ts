@@ -119,6 +119,9 @@ export function useSignup() {
       email: string
       password: string
       program_id?: string | null
+      invite_code?: string | null
+      college?: string | null
+      referral_code?: string | null
     }) =>
       apiFetch<components['schemas']['UserView']>('/auth/signup', {
         method: 'POST',

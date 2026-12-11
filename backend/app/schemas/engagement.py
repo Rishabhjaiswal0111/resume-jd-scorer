@@ -65,6 +65,8 @@ class PortalView(BaseModel):
     first_name: str | None
     off: bool = False  # the team chose not to share prep material for this job
     pack: PortalPack
+    # Parts the plan doesn't include ("videos" on Free), shown as "On Standard".
+    locked: list[str] = []
 
 
 class PortalEvent(BaseModel):

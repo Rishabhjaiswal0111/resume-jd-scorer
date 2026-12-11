@@ -26,6 +26,8 @@ function question(
 
 const VIEW: PracticeView = {
   status: 'ready',
+  locked: 0,
+  notes_allowed: true,
   practised: 1,
   total: 4,
   questions: [
@@ -51,7 +53,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('PracticeList', () => {
   it('groups questions by what the resume shows, gaps first, with the count', () => {
-    withQuery(<PracticeList view={VIEW} openingId="o1" />)
+    withQuery(<PracticeList view={VIEW} base="/me/jobs/o1" />)
     expect(screen.getByText('Practised 1 of 4')).toBeInTheDocument()
     const groups = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
     expect(groups).toEqual(['To work on', 'Strengths', 'Always asked'])
@@ -62,7 +64,7 @@ describe('PracticeList', () => {
 
   it('ticks a question practised', async () => {
     const fetch = stubOk()
-    withQuery(<PracticeList view={VIEW} openingId="o1" />)
+    withQuery(<PracticeList view={VIEW} base="/me/jobs/o1" />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Practised: Question c_gap?' }))
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     const [url, init] = fetch.mock.calls[0]! as [string, RequestInit]
@@ -73,7 +75,7 @@ describe('PracticeList', () => {
 
   it('opens a question: what a good answer shows, the resume, and private notes', async () => {
     const fetch = stubOk()
-    withQuery(<PracticeList view={VIEW} openingId="o1" />)
+    withQuery(<PracticeList view={VIEW} base="/me/jobs/o1" />)
     fireEvent.click(screen.getByRole('button', { name: /Question c_gap\?/ }))
     expect(screen.getByText('A good answer shows')).toBeInTheDocument()
     expect(screen.getByText('Two years of SQL')).toBeInTheDocument()

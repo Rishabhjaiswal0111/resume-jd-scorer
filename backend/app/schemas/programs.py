@@ -14,3 +14,8 @@ class ProgramItem(BaseModel):
 
 class ProgramInput(BaseModel):
     name: str = Field(min_length=1, max_length=PROGRAM_NAME_MAX)
+
+
+class InstituteLookup(BaseModel):
+    found: bool
+    name: str | None

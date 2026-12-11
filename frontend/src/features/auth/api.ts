@@ -7,13 +7,16 @@ import type { components } from '@/lib/api/schema'
 export type User = components['schemas']['UserView']
 export type DemoInfo = components['schemas']['DemoInfo']
 
-/** The hiring team (admin or recruiter), as opposed to a candidate's own account. */
+/** The hiring team (platform admin, institute admin or recruiter), as opposed to a
+ * candidate's own account. */
 export const isStaff = (user: Pick<User, 'role'>) =>
-  user.role === 'admin' || user.role === 'recruiter'
+  user.role === 'admin' || user.role === 'org_admin' || user.role === 'recruiter'
+/** The platform admin (us): the /admin console and the shared openings list. */
 export const isAdmin = (user: Pick<User, 'role'> | null | undefined) => user?.role === 'admin'
 
-/** Where an account starts. */
-export const homeFor = (user: Pick<User, 'role'>) => (isStaff(user) ? '/jobs' : '/my/jobs')
+/** Where an account starts: a platform admin outside any institute starts in the console. */
+export const homeFor = (user: Pick<User, 'role' | 'organization'>) =>
+  user.role === 'admin' && !user.organization ? '/admin' : isStaff(user) ? '/jobs' : '/my/jobs'
 
 /** The signed-in user; `null` when signed out (401), so callers can redirect. */
 export function useMe() {

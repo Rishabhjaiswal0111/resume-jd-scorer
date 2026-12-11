@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -165,7 +166,9 @@ async def _openings(
     return out
 
 
-async def _account(session: AsyncSession, spec: DemoCandidate, password: str) -> User:
+async def _account(
+    session: AsyncSession, spec: DemoCandidate, password: str, organization_id: UUID
+) -> User:
     user = await auth_service.upsert_user(
         session,
         email=_email(spec.name),
@@ -173,8 +176,11 @@ async def _account(session: AsyncSession, spec: DemoCandidate, password: str) ->
         password=password,
         is_demo=True,
         role="candidate",
+        organization_id=organization_id,
     )
-    user.program_id = (await program_service.find_or_create(session, spec.program)).id
+    user.program_id = (
+        await program_service.find_or_create(session, spec.program, organization_id)
+    ).id
     await session.commit()
     await session.refresh(user, ["program_ref"])
     return user
@@ -303,7 +309,8 @@ async def seed(
     accounts: dict[str, User] = {}
     applications = 0
     for spec in CANDIDATES:
-        user = await _account(session, spec, password)
+        assert demo.organization_id is not None  # noqa: S101 - make demo puts it in one
+        user = await _account(session, spec, password, demo.organization_id)
         accounts[spec.name] = user
         if spec.resume is None:
             continue

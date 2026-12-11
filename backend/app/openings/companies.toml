@@ -869,8 +869,8 @@ board = "hackerrank"
 # the feed is skipped and nothing is called. Each job is stored under its real employer.
 [[company]]
 key = "global-search"
-name = "Global search"
-sector = "Global search"
+name = "Open Search"
+sector = "Open Search"
 source = "jsearch"
 # Defaults chosen by real calls, see app/openings/jsearch.py DEFAULT_QUERIES.
 queries = ["graduate engineer trainee", "software engineer fresher", "management trainee", "entry level analyst"]

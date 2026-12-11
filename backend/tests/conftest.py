@@ -124,6 +124,10 @@ async def db(
     # mid-test (it would read real careers sites and race the TRUNCATE below).
     monkeypatch.setenv("JSEARCH_API_KEY", "")
     monkeypatch.setenv("OPENINGS_SCHEDULE_ENABLED", "false")
+    # Students confirm their email before counted actions (docs/adr/0018); the tests for
+    # that turn it on. Mail never leaves the machine in tests.
+    monkeypatch.setenv("EMAIL_VERIFICATION_REQUIRED", "false")
+    monkeypatch.setenv("EMAIL_BACKEND", "console")
     for cached in (get_settings, get_storage, get_engine, get_sessionmaker):
         cached.cache_clear()
     try:

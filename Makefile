@@ -9,8 +9,8 @@ PNPM     := pnpm --dir $(FRONTEND)
 
 .PHONY: help setup up down nuke logs ps migrate revision dev-api dev-web \
         lint format typecheck test test-api test-web check gen-api clean \
-        seed-prices score start stop pending demo demo-candidates demo-ready demo-app answerer timings api-calls prep-recheck \
-        openings openings-check openings-rederive opening openings-import global-search admin users
+        seed-prices score start stop pending demo demo-candidates demo-plans demo-ready demo-app answerer timings api-calls prep-recheck \
+        openings openings-check openings-rederive opening openings-import global-search admin users billing emails institute
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -59,6 +59,9 @@ demo: ## Create/refresh the demo account (demo@jdscorer.app / demo1234): make de
 demo-candidates: ## 12 demo candidate accounts on 3 published jobs, with analytics (after make demo; run again once scored)
 	$(UV) run python -m app.cli demo-candidates
 
+demo-plans: ## Demo institutes, students on their own plans, fixes and console history (after demo-candidates; run again once scored)
+	$(UV) run python -m app.cli demo-plans
+
 timings: ## How long each stage takes (extraction, JD parse, scoring, queue, search): make timings [days=30]
 	@$(UV) run python -m app.cli timings --days $(or $(days),30) 2>/dev/null
 
@@ -94,6 +97,17 @@ admin: ## Make a user an admin (may change the openings companies): make admin e
 
 users: ## List users and their roles
 	@$(UV) run python -m app.cli users list 2>/dev/null
+
+billing: ## Why a client has its limits: make billing who=<email | institute name | invite code>
+	@test -n "$(who)" || (echo 'Usage: make billing who=you@example.com' && exit 1)
+	@$(UV) run python -m app.cli billing show "$(who)" 2>/dev/null
+
+emails: ## Emails the app sent or logged: make emails [to=someone@example.com]
+	@$(UV) run python -m app.cli billing emails $(if $(to),--to $(to),) 2>/dev/null
+
+institute: ## Make an institute on a 30-day trial: make institute name="ABC College" [plan=institute_standard seats=200]
+	@test -n "$(name)" || (echo 'Usage: make institute name="ABC College"' && exit 1)
+	$(UV) run python -m app.cli billing institute "$(name)" $(if $(plan),--plan $(plan),) $(if $(seats),--seats $(seats),)
 
 # ---------- run the app ----------
 start: ## Start everything (Docker, Postgres, migrations, API, web), wait until ready, open the browser

@@ -47,7 +47,7 @@ from app.schemas.analytics import (
     TeamTotals,
 )
 from app.schemas.engagement import EngagementBrief
-from app.services import engagement_service, prep_service
+from app.services import engagement_service, prep_service, tenancy
 from app.services.run_view import display_verdict, whole_score
 
 GOOD = ("Strong fit", "Possible fit")
@@ -120,9 +120,11 @@ async def _prep_states(session: AsyncSession, jobs: list[Job]) -> dict[UUID, Pre
     return out
 
 
-async def _open_reports(session: AsyncSession, jobs: list[Job]) -> dict[UUID, int]:
+async def _open_reports(
+    session: AsyncSession, jobs: list[Job], organization_id: UUID | None
+) -> dict[UUID, int]:
     """Reported items the team hasn't hidden or blocked yet."""
-    blocked = await prep_service.blocked_urls(session)
+    blocked = await prep_service.blocked_urls(session, organization_id)
     out: dict[UUID, int] = {}
     for job in jobs:
         hidden = await prep_service.hidden_urls(session, job.id)
@@ -243,6 +245,7 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
             select(Job, owner.name)
             .join(owner, owner.id == Job.owner_id)
             .where(select(JobCandidate.id).where(JobCandidate.job_id == Job.id).exists())
+            .where(Job.owner_id.in_(tenancy.staff_ids(viewer.organization_id)))
             .order_by(Job.created_at.desc())
         )
     ).all()
@@ -258,7 +261,7 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
     ).all()
     briefs = await engagement_service.briefs(session, [jc.id for jc, _, _ in apps])
     states = await _prep_states(session, jobs)
-    reports = await _open_reports(session, jobs)
+    reports = await _open_reports(session, jobs, viewer.organization_id)
 
     by_job: dict[UUID, list[Any]] = defaultdict(list)
     for row in apps:
@@ -349,7 +352,12 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
     accounts = list(
         (
             await session.execute(
-                select(User).where(User.role == "candidate").order_by(User.created_at.desc())
+                select(User)
+                .where(
+                    User.role == "candidate",
+                    tenancy.same_org(User.organization_id, viewer.organization_id),
+                )
+                .order_by(User.created_at.desc())
             )
         ).scalars()
     )
@@ -436,7 +444,13 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
         )
     actions.sort(key=lambda a: (_TONE_ORDER[a.tone], not a.mine, -a.count))
     programs = list(
-        (await session.execute(select(Program).order_by(func.lower(Program.name)))).scalars()
+        (
+            await session.execute(
+                select(Program)
+                .where(tenancy.same_org(Program.organization_id, viewer.organization_id))
+                .order_by(func.lower(Program.name))
+            )
+        ).scalars()
     )
     tallies: dict[UUID | None, _Tally] = defaultdict(_Tally)
     members: dict[UUID | None, int] = defaultdict(int)
@@ -472,7 +486,7 @@ async def overview(session: AsyncSession, viewer: User) -> TeamAnalytics:
 async def candidate_profile(session: AsyncSession, viewer: User, user_id: UUID) -> CandidateProfile:
     """One candidate account across every job they checked, with their prep activity."""
     user = await session.get(User, user_id)
-    if user is None or user.role != "candidate":
+    if user is None or user.role != "candidate" or user.organization_id != viewer.organization_id:
         raise NotFoundError("Candidate not found")
     resumes = (
         await session.execute(
@@ -492,6 +506,7 @@ async def candidate_profile(session: AsyncSession, viewer: User, user_id: UUID) 
             .join(owner, owner.id == Job.owner_id)
             .outerjoin(ScoringRun, ScoringRun.id == JobCandidate.run_id)
             .where(Candidate.user_id == user.id, JobCandidate.source == "applied")
+            .where(Job.owner_id.in_(tenancy.staff_ids(viewer.organization_id)))
             .order_by(JobCandidate.updated_at.desc())
         )
     ).all()
@@ -548,7 +563,9 @@ async def job_analytics(session: AsyncSession, viewer: User, job_id: UUID) -> Jo
     owner = aliased(User)
     found = (
         await session.execute(
-            select(Job, owner.name).join(owner, owner.id == Job.owner_id).where(Job.id == job_id)
+            select(Job, owner.name)
+            .join(owner, owner.id == Job.owner_id)
+            .where(Job.id == job_id, Job.owner_id.in_(tenancy.staff_ids(viewer.organization_id)))
         )
     ).first()
     if found is None:
@@ -564,7 +581,7 @@ async def job_analytics(session: AsyncSession, viewer: User, job_id: UUID) -> Jo
     ).all()
     briefs = await engagement_service.briefs(session, [r[0].id for r in everyone])
     state = (await _prep_states(session, [job]))[job.id]
-    reports = (await _open_reports(session, [job]))[job.id]
+    reports = (await _open_reports(session, [job], viewer.organization_id))[job.id]
     row = _job_row(
         job, owner_name, job.owner_id == viewer.id, list(everyone), briefs, state, reports
     )

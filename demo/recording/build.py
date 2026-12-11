@@ -1,9 +1,11 @@
 """Join the recorded clips into the next demo video version (see demo/README.md).
 
-    uv run --no-project --with imageio-ffmpeg==0.5.1 python -I demo/recording/build.py
+    uv run --no-project --with imageio-ffmpeg==0.5.1 python -I demo/recording/build.py [PREFIX NAME]
 
 Reads demo/recording/clips/c1.webm ... c5.webm and writes
 demo/videos/<YYYY-MM-DD>_v<N>.mp4 (N = the highest existing version + 1).
+With PREFIX and NAME (e.g. `g global-search`), reads <PREFIX>1.webm ... and writes
+demo/videos/<YYYY-MM-DD>_<NAME>_v<N>.mp4, versioned apart from the main demo.
 
 What it fixes on the way (learned the hard way):
 - Blank frames (a page still loading at a cut) are dropped.
@@ -132,18 +134,22 @@ def cut(src: Path, keep: list[int], dst: Path) -> None:
     )
 
 
-def next_path() -> Path:
+def next_path(name: str = "") -> Path:
+    """The next version of the main demo (name "") or of a named video."""
     VIDEOS.mkdir(parents=True, exist_ok=True)
-    found = (re.search(r"_v(\d+)\.mp4$", p.name) for p in VIDEOS.glob("*.mp4"))
+    tag = f"_{name}" if name else ""
+    pattern = re.compile(rf"^\d{{4}}-\d{{2}}-\d{{2}}{re.escape(tag)}_v(\d+)\.mp4$")
+    found = (pattern.match(p.name) for p in VIDEOS.glob("*.mp4"))
     versions = [int(m.group(1)) for m in found if m]
-    return VIDEOS / f"{dt.date.today().isoformat()}_v{max(versions, default=0) + 1}.mp4"
+    return VIDEOS / f"{dt.date.today().isoformat()}{tag}_v{max(versions, default=0) + 1}.mp4"
 
 
 def main() -> None:
-    clips = sorted(CLIPS.glob("c[0-9].webm"))
+    prefix, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) == 3 else ("c", "")
+    clips = sorted(CLIPS.glob(f"{prefix}[0-9].webm"))
     if not clips:
-        sys.exit(f"No clips in {CLIPS}: record them first (record.py 1 ... 5)")
-    out = next_path()
+        sys.exit(f"No {prefix}*.webm clips in {CLIPS}: record them first")
+    out = next_path(name)
     with tempfile.TemporaryDirectory() as tmp:
         parts = []
         for clip in clips:

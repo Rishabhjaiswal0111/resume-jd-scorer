@@ -43,7 +43,7 @@ RUN_STATUSES = (
     "completed",
     "failed",
 )
-LLM_PURPOSES = ("jd_parse", "evaluate", "repair", "eval", "practice")
+LLM_PURPOSES = ("jd_parse", "evaluate", "repair", "eval", "practice", "resume_fix")
 LLM_CALL_STATUSES = ("success", "invalid_output", "error")
 
 
@@ -282,6 +282,7 @@ JOB_STATUSES = ("pending", "parsing", "ready", "failed")
 JOB_CANDIDATE_STATUSES = ("queued", "scoring", "scored", "failed")
 # applied: the candidate checked their own match from their account.
 JOB_CANDIDATE_SOURCES = ("upload", "search", "applied")
+TRACKER_STATUSES = ("saved", "applied", "interview", "offer", "rejected")
 PREP_FETCH_STATUSES = ("queued", "fetching", "ready", "failed")
 PREP_KINDS = ("video", "news")
 # Candidate-portal activity (docs/adr/0009). Durations are sent by the page, in seconds.
@@ -311,8 +312,28 @@ COMPANY_PROFILE_STATUSES = ("found", "not_found", "failed")
 # admin: everything a recruiter can do, and changes what every account shares (the openings
 # company list, starting a gathering). recruiter: the team's workspace. candidate: signs up
 # themself; sees only published jobs, their own match and the prep the team approved.
-USER_ROLES = ("admin", "recruiter", "candidate")
-STAFF_ROLES = ("admin", "recruiter")
+# admin is the platform admin (us): the /admin console, every institute, the shared openings
+# list. org_admin: an institute's head (its staff, seats, usage). recruiter: institute staff.
+USER_ROLES = ("admin", "org_admin", "recruiter", "candidate")
+STAFF_ROLES = ("admin", "org_admin", "recruiter")
+
+
+class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """An institute (placement cell) that buys for its students (docs/adr/0018). Its staff,
+    students, programmes and published jobs belong to it; the openings catalogue is shared.
+    Students whose college hasn't bought have no organisation."""
+
+    __tablename__ = "organizations"
+    __table_args__ = (UniqueConstraint("invite_code", name="uq_organizations_invite_code"),)
+
+    name: Mapped[str] = mapped_column(Text)
+    # Students join with it at sign-up (upper-case letters and digits).
+    invite_code: Mapped[str] = mapped_column(String(16))
+    logo_url: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)  # ours, never shown to the institute
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", use_alter=True)
+    )
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -337,6 +358,22 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # by it). Loaded with the user: `program` is its name.
     program_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("programs.id"), index=True)
     program_ref: Mapped["Program | None"] = relationship(foreign_keys=[program_id], lazy="joined")
+    # The institute (docs/adr/0018). NULL: a platform admin, or a student on their own plan.
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="RESTRICT"), index=True
+    )
+    # Set when the sign-up email code was entered. Trials and counted actions need it.
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The student's college as typed at sign-up (institute leads in the admin console).
+    college: Mapped[str | None] = mapped_column(Text)
+    # Invite a classmate: who invited this account, and whether both were credited.
+    referral_code: Mapped[str | None] = mapped_column(String(16), unique=True)
+    referred_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    referral_credited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Free students may change their followed companies once a week.
+    follows_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property
     def program(self) -> str | None:
@@ -348,9 +385,19 @@ class Program(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     Kept by the team; a candidate picks one at sign-up."""
 
     __tablename__ = "programs"
-    __table_args__ = (Index("uq_programs_lower_name", text("lower(name)"), unique=True),)
+    __table_args__ = (
+        Index(
+            "uq_programs_organization_id_lower_name",
+            "organization_id",
+            text("lower(name)"),
+            unique=True,
+        ),
+    )
 
     name: Mapped[str] = mapped_column(Text)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
     # use_alter: users -> programs -> users is a cycle; this side is added last.
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL", use_alter=True)
@@ -433,6 +480,9 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     opening_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("openings.id", ondelete="SET NULL", use_alter=True), index=True
     )
+    # False: gather the pack without video searches (a Free student's own job; the YouTube
+    # quota is shared by every client).
+    prep_videos: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
 class Candidate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -489,6 +539,9 @@ class JobCandidate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # The student's own application tracker (saved -> applied -> interview -> offer).
+    tracker_status: Mapped[str | None] = mapped_column(String(16))
+    tracker_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SearchEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -732,7 +785,14 @@ class PrepBlockedItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     also when a later gathering finds it again. Admins and recruiters can lift it."""
 
     __tablename__ = "prep_blocked_items"
-    __table_args__ = (UniqueConstraint("url", name="uq_prep_blocked_items_url"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "url",
+            name="uq_prep_blocked_items_organization_id_url",
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
 
     url: Mapped[str] = mapped_column(Text)
     title: Mapped[str] = mapped_column(Text)
@@ -742,6 +802,10 @@ class PrepBlockedItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # The job it was blocked from (for context in the list), kept if the job goes.
     job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    # The institute whose packs it is blocked from; NULL: blocked for everyone (platform).
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
 
 
 class PrepReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -974,7 +1038,266 @@ class OpeningShare(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     shared_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
+# ---------------------------------------------------------------- plans and limits
+# docs/adr/0018 and docs/plan-plans-limits-admin-console.md. A plan is data (entitlements
+# JSON, versioned); a subscription puts one plan version on an institute or a student;
+# every counted action is a row in usage_events (held -> charged | refunded), so any
+# "limit reached" can be traced to the rows that made it.
+
+PLAN_AUDIENCES = ("student", "institute")
+SUBSCRIPTION_STATUSES = ("trial", "active", "suspended", "ended")
+USAGE_STATES = ("held", "charged", "refunded")
+# job_added: a student's own job (JD read + match + prep + practice). recheck: the same
+# job checked again with another resume. open_search: a student's own job-board search.
+# match_check: a score on an institute job (the institute's pool). publish: an opening
+# an institute published.
+METERS = ("job_added", "recheck", "open_search", "match_check", "publish")
+CONTROL_KEYS = (
+    "pause_signups",
+    "pause_trials",
+    "pause_scoring",
+    "pause_open_search",
+    "pause_prep",
+)
+
+
+class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One version of a plan. A client keeps its version until moved (grandfathering)."""
+
+    __tablename__ = "plans"
+    __table_args__ = (
+        UniqueConstraint("code", "version", name="uq_plans_code_version"),
+        CheckConstraint(_in("audience", PLAN_AUDIENCES), name="audience"),
+    )
+
+    code: Mapped[str] = mapped_column(String(48))  # e.g. student_standard
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    audience: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(Text)  # shown: "Standard"
+    is_trial: Mapped[bool] = mapped_column(Boolean, default=False)
+    trial_days: Mapped[int | None] = mapped_column(Integer)
+    # Per month, before GST, in paise. Institutes: per joined student, by size band
+    # ({"100": 27900, "500": 24900, "1000": 22900}); students: {"1": 29900}.
+    prices: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    # {"features": {name: bool}, "limits": {name: int}} (app/billing/catalog.py).
+    entitlements: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class Subscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A plan on an institute or on a student (exactly one). One current row per holder;
+    older rows stay as history."""
+
+    __tablename__ = "subscriptions"
+    __table_args__ = (
+        CheckConstraint(_in("status", SUBSCRIPTION_STATUSES), name="status"),
+        CheckConstraint("(organization_id IS NULL) <> (user_id IS NULL)", name="one_holder"),
+        Index(
+            "uq_subscriptions_current_organization_id",
+            "organization_id",
+            unique=True,
+            postgresql_where=text("is_current AND organization_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_subscriptions_current_user_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_current AND user_id IS NOT NULL"),
+        ),
+    )
+
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plans.id"))
+    plan: Mapped["Plan"] = relationship(lazy="joined", innerjoin=True)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(16))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The usage period: limits count events created in [period_start, period_end).
+    # A trial's period is the whole trial.
+    period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    seats_contracted: Mapped[int | None] = mapped_column(Integer)  # institutes
+    # The institute admin's cap on one student's checks a month (None: no cap).
+    per_student_cap: Mapped[int | None] = mapped_column(Integer)
+    # {"limits": {name: {"value": int, "until": iso|None}}, "features": {...}}.
+    overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    status_reason: Mapped[str | None] = mapped_column(Text)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The period start the 80% warning was sent for (sent once per period).
+    warned_period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UsageEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One counted action. Held when queued, charged when it worked, refunded when it
+    failed. `ref` makes it idempotent: the same action again finds this row."""
+
+    __tablename__ = "usage_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "subscription_id", "meter", "ref", name="uq_usage_events_subscription_id_meter_ref"
+        ),
+        CheckConstraint(_in("meter", METERS), name="meter"),
+        CheckConstraint(_in("state", USAGE_STATES), name="state"),
+        Index(
+            "ix_usage_events_subscription_id_meter_created_at",
+            "subscription_id",
+            "meter",
+            "created_at",
+        ),
+    )
+
+    subscription_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("subscriptions.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )  # who did it
+    meter: Mapped[str] = mapped_column(String(32))
+    ref: Mapped[str] = mapped_column(String(200))  # e.g. "job:<id>:doc:<id>"
+    subject: Mapped[str | None] = mapped_column(String(200))  # e.g. the job, for rechecks
+    qty: Mapped[int] = mapped_column(Integer, default=1)
+    state: Mapped[str] = mapped_column(String(16), default="held")
+    job_candidate_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="SET NULL"), index=True
+    )
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)  # why refunded, etc.
+
+
+class Grant(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Extra allowance for one meter in the current period (a one-off grant, a referral)."""
+
+    __tablename__ = "grants"
+    __table_args__ = (CheckConstraint(_in("meter", METERS), name="meter"),)
+
+    subscription_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("subscriptions.id", ondelete="CASCADE"), index=True
+    )
+    meter: Mapped[str] = mapped_column(String(32))
+    qty: Mapped[int] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text)
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class AdminAction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Every change made from the admin console or an institute's settings: who, what,
+    before and after, and why. The History tab and the audit trail."""
+
+    __tablename__ = "admin_actions"
+    __table_args__ = (Index("ix_admin_actions_created_at", "created_at"),)
+
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(48))  # e.g. subscription.extend_trial
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    subject_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    before: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    after: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    reason: Mapped[str | None] = mapped_column(Text)
+
+
+class PlatformControl(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A platform-wide switch (CONTROL_KEYS), set from the admin console."""
+
+    __tablename__ = "platform_controls"
+    __table_args__ = (
+        UniqueConstraint("key", name="uq_platform_controls_key"),
+        CheckConstraint(_in("key", CONTROL_KEYS), name="key"),
+    )
+
+    key: Mapped[str] = mapped_column(String(32))
+    on: Mapped[bool] = mapped_column(Boolean, default=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class EmailCode(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A one-time code sent by email (sign-up verification). Only its hash is stored."""
+
+    __tablename__ = "email_codes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(16))  # verify
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class OutboundEmail(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Every email the app sent or tried to send (debugging: "I never got the code")."""
+
+    __tablename__ = "outbound_emails"
+    __table_args__ = (Index("ix_outbound_emails_created_at", "created_at"),)
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    to_email: Mapped[str] = mapped_column(String(320))
+    template: Mapped[str] = mapped_column(String(32))  # verify_code | usage_warning | ...
+    subject: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)  # never a code in plain text (masked)
+    backend: Mapped[str] = mapped_column(String(16))  # console | smtp
+    status: Mapped[str] = mapped_column(String(16))  # sent | logged | failed
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+# ---------------------------------------------------------------- the student's own flow
+
+
+class FollowedCompany(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A company a student follows (their openings feed)."""
+
+    __tablename__ = "followed_companies"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "company_key", name="uq_followed_companies_user_id_company_key"
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    company_key: Mapped[str] = mapped_column(String(64))
+
+
+class StudentSearch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A student's own Open Search: what they asked, whether it cost a credit, what came
+    back. The query is private to the student."""
+
+    __tablename__ = "student_searches"
+    __table_args__ = (Index("ix_student_searches_user_id_created_at", "user_id", "created_at"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    query: Mapped[str] = mapped_column(Text)  # cleaned (lower case, single spaces)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    credits: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(32))  # ok | refused | error code
+    opening_ids: Mapped[list[str]] = mapped_column(
+        ARRAY(String(36)), default=list, server_default="{}"
+    )
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
 __all__ = [
+    "AdminAction",
     "ApiCall",
     "Base",
     "Candidate",
@@ -982,6 +1305,9 @@ __all__ = [
     "CompanyProfile",
     "CriterionEvaluation",
     "Document",
+    "EmailCode",
+    "FollowedCompany",
+    "Grant",
     "Job",
     "JobCandidate",
     "LLMCall",
@@ -992,6 +1318,10 @@ __all__ = [
     "OpeningFetch",
     "OpeningShare",
     "OpeningSync",
+    "Organization",
+    "OutboundEmail",
+    "Plan",
+    "PlatformControl",
     "PrepBlockedItem",
     "PrepEvent",
     "PrepFetch",
@@ -1000,9 +1330,13 @@ __all__ = [
     "PrepReport",
     "PrepResource",
     "PrepVisit",
+    "ResumeFixSet",
     "Rubric",
     "ScoringRun",
     "SearchEvent",
+    "StudentSearch",
+    "Subscription",
+    "UsageEvent",
     "User",
     "UserSession",
 ]
@@ -1040,6 +1374,46 @@ class PracticeSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duration_ms: Mapped[int | None] = mapped_column(Integer)  # claim to finish, incl. failures
     dropped: Mapped[int | None] = mapped_column(Integer)  # LLM questions rejected by the checks
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class ResumeFixSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Resume fixes for one scoring run (one resume against one job, docs/adr/0019): one
+    LLM call, made only when the student asks. queued -> generating -> ready | failed."""
+
+    __tablename__ = "resume_fix_sets"
+    __table_args__ = (
+        UniqueConstraint("run_id", "prompt_version", name="uq_resume_fix_sets_run_prompt"),
+        CheckConstraint(_in("status", PRACTICE_SET_STATUSES), name="status"),
+    )
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("scoring_runs.id", ondelete="CASCADE"), index=True
+    )
+    # Who asked and for which application (cost per client, debugging).
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    job_candidate_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_candidates.id", ondelete="SET NULL")
+    )
+    prompt_version: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    # [{key, suggestion, place, only_if}] in the order asked (key requirements first).
+    fixes: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    model: Mapped[str | None] = mapped_column(Text)
+    llm_call_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("llm_calls.id", ondelete="SET NULL")
+    )
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    queued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    dropped: Mapped[int | None] = mapped_column(Integer)  # LLM fixes rejected by the checks
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(Text)
 

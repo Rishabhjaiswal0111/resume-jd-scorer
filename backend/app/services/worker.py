@@ -25,15 +25,30 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.billing import service as billing
+from app.billing import upkeep as billing_upkeep
 from app.core.call_context import calls_for
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, LLMResponsePendingError
 from app.core.logging import get_logger
 from app.core.timing import elapsed_ms
-from app.db.models import Candidate, Document, Job, JobCandidate, PracticeSet, PrepFetch
+from app.db.models import (
+    Candidate,
+    Document,
+    Job,
+    JobCandidate,
+    PracticeSet,
+    PrepFetch,
+    ResumeFixSet,
+)
 from app.db.session import get_sessionmaker
 from app.llm.client import LLMClient
-from app.services import openings_service, practice_service, prep_service
+from app.services import (
+    openings_service,
+    practice_service,
+    prep_service,
+    resume_fix_service,
+)
 from app.services.prep_recheck import VideoRecheck
 from app.services.prep_service import PrepGatherer
 from app.services.rubric_service import get_or_create_rubric
@@ -67,6 +82,7 @@ class Worker:
         )
         self._next_upkeep = 0.0  # monotonic time of the next look for due re-checks
         self._next_openings = 0.0  # monotonic time of the next look for due openings syncs
+        self._next_billing = 0.0  # plan upkeep (docs/adr/0018)
         self._rechecking = False
         self._wake = asyncio.Event()
         self._tasks: list[asyncio.Task[None]] = []
@@ -155,7 +171,25 @@ class Worker:
                 await self._release(PracticeSet, practice_id, "queued")
                 raise
             return True
+        fix_id = await self._claim_fixes()
+        if fix_id is not None:
+            try:
+                await resume_fix_service.generate(
+                    self._sessionmaker,
+                    self._storage,
+                    self._client,
+                    fix_id,
+                    self._settings.llm_default_model,
+                )
+            except asyncio.CancelledError:
+                await self._release(ResumeFixSet, fix_id, "queued")
+                raise
+            return True
         return await self._upkeep()
+
+    async def _claim_fixes(self) -> UUID | None:
+        async with self._sessionmaker() as session:
+            return await resume_fix_service.claim(session, self._stale_before())
 
     async def _claim_practice(self) -> UUID | None:
         async with self._sessionmaker() as session:
@@ -166,6 +200,12 @@ class Worker:
         data, then re-check due videos one gathering per call (so new work goes first).
         Also the openings schedule (`_openings_schedule`)."""
         now = time.monotonic()
+        if now >= self._next_billing:
+            self._next_billing = now + self._settings.openings_schedule_poll_minutes * 60
+            try:
+                await billing_upkeep.run(self._sessionmaker, self._settings)
+            except Exception:  # never stop the worker; tried again at the next look
+                log.exception("billing_upkeep_failed")
         if now >= self._next_openings:
             self._next_openings = now + self._settings.openings_schedule_poll_minutes * 60
             await self._openings_schedule()
@@ -196,7 +236,11 @@ class Worker:
 
     async def _release(
         self,
-        model: type[Job] | type[JobCandidate] | type[PrepFetch] | type[PracticeSet],
+        model: type[Job]
+        | type[JobCandidate]
+        | type[PrepFetch]
+        | type[PracticeSet]
+        | type[ResumeFixSet],
         row_id: UUID,
         to: str,
     ) -> None:
@@ -372,6 +416,14 @@ class Worker:
                 parse_finished_at=func.now(),
             )
         )
+        # Its applications can't be scored: give back what they counted (docs/adr/0018).
+        jc_ids = (
+            await session.execute(select(JobCandidate.id).where(JobCandidate.job_id == job_id))
+        ).scalars()
+        for jc_id in jc_ids:
+            await billing.settle_job_candidate(
+                session, jc_id, ok=False, note=f"job_parse_failed:{error.code}"
+            )
         await session.commit()
         log.warning("job_parse_failed", job_id=str(job_id), error_code=error.code)
 
@@ -427,11 +479,19 @@ class Worker:
             }
         async with self._sessionmaker() as session:
             # Only if still claimed by us (not removed from the job meanwhile).
-            await session.execute(
+            result = await session.execute(
                 update(JobCandidate)
                 .where(JobCandidate.id == job_candidate_id, JobCandidate.status == "scoring")
                 .values(**values, finished_at=func.now())
             )
+            if getattr(result, "rowcount", 0):
+                # The usage ledger (docs/adr/0018): charged if scored, refunded if not.
+                await billing.settle_job_candidate(
+                    session,
+                    job_candidate_id,
+                    ok=values["status"] == "scored",
+                    note=None if values["status"] == "scored" else str(values["error_code"]),
+                )
             await session.commit()
         log.info(
             "candidate_scoring_done",

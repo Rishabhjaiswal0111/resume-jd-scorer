@@ -34,7 +34,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -400,9 +400,23 @@ async def hidden_urls(session: AsyncSession, job_id: UUID) -> set[str]:
     return set((await session.execute(stmt)).scalars())
 
 
-async def blocked_urls(session: AsyncSession) -> set[str]:
-    """Blocked for every job (PrepBlockedItem). Small: a team blocks a handful of links."""
-    return set((await session.execute(select(PrepBlockedItem.url))).scalars())
+async def blocked_urls(session: AsyncSession, organization_id: UUID | None) -> set[str]:
+    """Blocked for every job of this institute, plus links the platform blocked for
+    everyone (PrepBlockedItem with no institute). Small: a team blocks a handful."""
+    stmt = select(PrepBlockedItem.url).where(
+        or_(
+            PrepBlockedItem.organization_id.is_(None),
+            PrepBlockedItem.organization_id == organization_id,
+        )
+    )
+    return set((await session.execute(stmt)).scalars())
+
+
+async def job_org(session: AsyncSession, job: Job) -> UUID | None:
+    """The institute of the job's owner (None: the platform's or a student's own)."""
+    return (
+        await session.execute(select(User.organization_id).where(User.id == job.owner_id))
+    ).scalar_one_or_none()
 
 
 async def _content(
@@ -502,7 +516,8 @@ async def candidate_content(
     else:
         fetch = await _latest_ready(session, job.id)
     hidden = await hidden_urls(session, job.id) | (also_hide or set())
-    content = await _content(session, job, fetch, hidden, await blocked_urls(session))
+    blocked = await blocked_urls(session, await job_org(session, job))
+    content = await _content(session, job, fetch, hidden, blocked)
     return _only_sections(content, job.prep_hidden_sections or [])
 
 
@@ -560,7 +575,7 @@ async def job_pack(session: AsyncSession, settings: Settings, job: Job) -> PrepP
     if latest is not None and latest.status != "ready":
         shown = await _latest_ready(session, job.id)
     hidden = await hidden_urls(session, job.id)
-    blocked = await blocked_urls(session)
+    blocked = await blocked_urls(session, await job_org(session, job))
     content = await _content(session, job, shown, hidden, blocked)
     next_refresh = refresh_after(latest, settings) if latest is not None else None
     notes_source = shown if shown is not None else latest
@@ -634,26 +649,40 @@ async def block(session: AsyncSession, user: User, job: Job, url: str) -> None:
     item = await _resource(session, job.id, url)
     await session.execute(
         pg_insert(PrepBlockedItem)
-        .values(url=item.url, title=item.title, kind=item.kind, blocked_by=user.id, job_id=job.id)
-        .on_conflict_do_nothing(constraint="uq_prep_blocked_items_url")
+        .values(
+            url=item.url,
+            title=item.title,
+            kind=item.kind,
+            blocked_by=user.id,
+            job_id=job.id,
+            organization_id=user.organization_id,
+        )
+        .on_conflict_do_nothing(constraint="uq_prep_blocked_items_organization_id_url")
     )
     await session.commit()
     log.info("prep_item_blocked", job_id=str(job.id), kind=item.kind)
 
 
-async def unblock(session: AsyncSession, url: str) -> None:
-    result = await session.execute(delete(PrepBlockedItem).where(PrepBlockedItem.url == url))
+async def unblock(session: AsyncSession, user: User, url: str) -> None:
+    result = await session.execute(
+        delete(PrepBlockedItem).where(
+            PrepBlockedItem.url == url,
+            PrepBlockedItem.organization_id.is_not_distinct_from(user.organization_id),
+        )
+    )
     await session.commit()
     if not getattr(result, "rowcount", 0):
         raise NotFoundError("That link isn't blocked")
 
 
-async def list_blocked(session: AsyncSession) -> list[BlockedItem]:
+async def list_blocked(session: AsyncSession, user: User) -> list[BlockedItem]:
+    """This institute's blocked links (the platform's own for a platform admin)."""
     rows = (
         await session.execute(
             select(PrepBlockedItem, User.name, Job.title)
             .outerjoin(User, User.id == PrepBlockedItem.blocked_by)
             .outerjoin(Job, Job.id == PrepBlockedItem.job_id)
+            .where(PrepBlockedItem.organization_id.is_not_distinct_from(user.organization_id))
             .order_by(PrepBlockedItem.created_at.desc())
         )
     ).all()
@@ -1085,6 +1114,8 @@ class PrepGatherer:
             notes.append("no_company")
         if not any(q.section == "skill" for q in queries):
             notes.append("no_topics")
+        if not job.prep_videos:
+            notes.append("videos_off_for_plan")
         youtube = YouTube(self._http, self._youtube_key)
 
         async def news_step() -> list[_Outcome]:
@@ -1098,7 +1129,9 @@ class PrepGatherer:
             news, videos, profile_id = await asyncio.gather(
                 news_step(),
                 self._video_outcomes(
-                    [q for q in queries if q.provider == "youtube"],
+                    # A Free student's own job: no video searches (the YouTube quota is
+                    # shared by every client; docs/adr/0018).
+                    [q for q in queries if q.provider == "youtube" and job.prep_videos],
                     fetch_id,
                     youtube,
                     timings,

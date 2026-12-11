@@ -3,25 +3,42 @@ the job's interview prep (docs/adr/0015). Candidates only: the team gets 403."""
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import candidate_user
 from app.api.uploads import read_pdf
 from app.core.config import Settings, get_settings
 from app.db.models import User
-from app.db.session import get_session
+from app.db.session import get_session, get_sessionmaker
 from app.schemas.engagement import ItemFlag, PortalReport, PortalView
+from app.schemas.fixes import ResumeFixesView
 from app.schemas.me import (
+    AddJobInput,
+    Feed,
+    FollowInput,
+    Follows,
+    Gaps,
     MatchRequest,
     MyJobDetail,
     MyJobs,
     MyProfile,
     MyResume,
+    OpenSearchInput,
+    OpenSearchResult,
     ProfileUpdate,
+    TrackedJobDetail,
+    TrackedJobs,
+    TrackerInput,
 )
+from app.schemas.plans import MyPlan, PlanOffer
 from app.schemas.practice import PracticeUpdate, PracticeView
-from app.services import applicant_service
+from app.services import (
+    applicant_service,
+    plan_view_service,
+    resume_fix_service,
+    student_service,
+)
 from app.services.worker import get_worker
 from app.storage import get_storage
 
@@ -41,6 +58,22 @@ async def update_profile(
 ) -> MyProfile:
     """Name and degree / programme (the hiring team sees both)."""
     return await applicant_service.update_profile(session, user, body)
+
+
+@router.get("/plan", response_model=MyPlan)
+async def my_plan(
+    user: User = Depends(candidate_user), session: AsyncSession = Depends(get_session)
+) -> MyPlan:
+    """My plan: what's included, what's left this month, the trial's end."""
+    return await plan_view_service.my_plan(session, user)
+
+
+@router.get("/plans", response_model=list[PlanOffer])
+async def plans(
+    user: User = Depends(candidate_user), session: AsyncSession = Depends(get_session)
+) -> list[PlanOffer]:
+    """The student plans on offer, with prices and limits."""
+    return await plan_view_service.student_offers(session, user)
 
 
 @router.get("/resumes", response_model=list[MyResume])
@@ -169,3 +202,245 @@ async def save_practice(
 ) -> PracticeView:
     """Tick a question practised and/or keep notes on it (only you see the notes)."""
     return await applicant_service.save_practice(session, user, opening_id, key, body)
+
+
+# ---------------------------------------------------------------- the student's own flow
+# (docs/adr/0018). Students on their own plan; an institute's students get 403 on the
+# feed, Open Search and adding jobs (their institute publishes jobs for them).
+
+
+@router.get("/follows", response_model=Follows)
+async def follows(
+    user: User = Depends(candidate_user), session: AsyncSession = Depends(get_session)
+) -> Follows:
+    """Companies to follow, those with the most new fresher jobs this week first."""
+    return await student_service.follows(session, user)
+
+
+@router.put("/follows", response_model=Follows)
+async def set_follows(
+    body: FollowInput,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> Follows:
+    """Free: up to 10, changed once a week. 402 LIMIT_REACHED otherwise."""
+    return await student_service.set_follows(session, user, body.company_keys)
+
+
+@router.get("/feed", response_model=Feed)
+async def feed(
+    track: str | None = None,
+    q: str | None = Query(default=None, max_length=120),
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Feed:
+    """Openings for you. Free: followed companies + Open Search, 24 h after we find them."""
+    return await student_service.feed(session, get_storage(), settings, user, track=track, q=q)
+
+
+@router.post("/open-search", response_model=OpenSearchResult)
+async def open_search(
+    body: OpenSearchInput,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpenSearchResult:
+    """Search job boards (one page, up to 10 jobs). A search run recently by anyone is free;
+    else it counts one of your searches. 503 OPEN_SEARCH_UNAVAILABLE when it can't run."""
+    return await student_service.open_search(
+        session, get_sessionmaker(), get_storage(), settings, user, body.query
+    )
+
+
+@router.get("/tracked", response_model=TrackedJobs)
+async def tracked(
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TrackedJobs:
+    """Jobs you added, newest first, each with its match, readiness and tracker."""
+    return await student_service.tracked(session, settings, user)
+
+
+@router.post("/tracked", response_model=TrackedJobDetail, status_code=202)
+async def add_job(
+    body: AddJobInput,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TrackedJobDetail:
+    """Add an opening or a pasted JD: it is read, matched, and prep made in the background.
+    Counts one job added. 402 LIMIT_REACHED when this month's jobs are used."""
+    detail = await student_service.add_job(session, get_storage(), settings, user, body)
+    get_worker().wake()
+    return detail
+
+
+@router.get("/tracked/{job_id}", response_model=TrackedJobDetail)
+async def tracked_one(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TrackedJobDetail:
+    return await student_service.tracked_one(session, settings, user, job_id, get_storage())
+
+
+@router.post("/tracked/{job_id}/recheck", response_model=TrackedJobDetail, status_code=202)
+async def recheck(
+    job_id: UUID,
+    body: MatchRequest | None = None,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TrackedJobDetail:
+    """Check again with another resume (at most 3 re-checks per job)."""
+    detail = await student_service.recheck(
+        session, get_storage(), settings, user, job_id, body.resume_id if body else None
+    )
+    get_worker().wake()
+    return detail
+
+
+@router.delete("/tracked/{job_id}", status_code=204)
+async def remove_job(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await student_service.remove_job(session, user, job_id)
+
+
+@router.put("/tracked/{job_id}/tracker", response_model=TrackedJobDetail)
+async def set_tracker(
+    job_id: UUID,
+    body: TrackerInput,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TrackedJobDetail:
+    _, jc, _ = await student_service.own_application(session, user, job_id)
+    await student_service.set_tracker(session, user, jc, body.status)
+    return await student_service.tracked_one(session, settings, user, job_id, get_storage())
+
+
+@router.get("/tracked/{job_id}/prep", response_model=PortalView)
+async def own_prep(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> PortalView:
+    return await student_service.own_prep(session, user, job_id)
+
+
+@router.post("/tracked/{job_id}/prep/events", status_code=204)
+async def own_prep_events(
+    job_id: UUID,
+    report: PortalReport,
+    request: Request,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await student_service.own_prep_events(
+        session, user, job_id, report, request.headers.get("user-agent")
+    )
+
+
+@router.post("/tracked/{job_id}/prep/report", status_code=204)
+async def own_prep_report(
+    job_id: UUID,
+    body: ItemFlag,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await student_service.own_prep_flag(session, user, job_id, body)
+
+
+@router.get("/tracked/{job_id}/practice", response_model=PracticeView)
+async def own_practice(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> PracticeView:
+    return await student_service.own_practice(session, user, job_id)
+
+
+@router.patch("/tracked/{job_id}/practice/{key}", response_model=PracticeView)
+async def save_own_practice(
+    job_id: UUID,
+    key: str,
+    body: PracticeUpdate,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> PracticeView:
+    return await student_service.save_own_practice(session, user, job_id, key, body)
+
+
+@router.put("/jobs/{opening_id}/tracker", status_code=204)
+async def set_published_tracker(
+    opening_id: UUID,
+    body: TrackerInput,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """The tracker on a published job you checked."""
+    jc = await student_service.application_for_opening(session, user, opening_id)
+    await student_service.set_tracker(session, user, jc, body.status)
+
+
+@router.get("/gaps", response_model=Gaps)
+async def gaps(
+    user: User = Depends(candidate_user), session: AsyncSession = Depends(get_session)
+) -> Gaps:
+    """What your resume doesn't show, across every job you checked (Free: the top one)."""
+    return await student_service.gaps(session, user)
+
+
+# ---------------------------------------------------------------- resume fixes (ADR-0019)
+
+
+@router.get("/jobs/{opening_id}/fixes", response_model=ResumeFixesView)
+async def fixes(
+    opening_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResumeFixesView:
+    """How to fix my resume for this job (status "none" until asked for)."""
+    jc, job = await applicant_service.application(session, user, opening_id)
+    return await resume_fix_service.view(session, user, jc, job)
+
+
+@router.post("/jobs/{opening_id}/fixes", response_model=ResumeFixesView, status_code=202)
+async def request_fixes(
+    opening_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResumeFixesView:
+    """Write fixes for my checked resume (once per check; poll the GET)."""
+    jc, job = await applicant_service.application(session, user, opening_id)
+    view = await resume_fix_service.request(session, user, jc, job)
+    get_worker().wake()
+    return view
+
+
+@router.get("/tracked/{job_id}/fixes", response_model=ResumeFixesView)
+async def own_fixes(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResumeFixesView:
+    _, jc, job = await student_service.own_application(session, user, job_id)
+    return await resume_fix_service.view(session, user, jc, job)
+
+
+@router.post("/tracked/{job_id}/fixes", response_model=ResumeFixesView, status_code=202)
+async def request_own_fixes(
+    job_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResumeFixesView:
+    _, jc, job = await student_service.own_application(session, user, job_id)
+    view = await resume_fix_service.request(session, user, jc, job)
+    get_worker().wake()
+    return view

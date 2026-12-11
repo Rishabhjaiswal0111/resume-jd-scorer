@@ -6,18 +6,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import current_user
 from app.core.config import Settings, get_settings
 from app.core.errors import NotFoundError
-from app.db.models import User
+from app.db.models import Organization, User
 from app.db.session import get_session
-from app.schemas.auth import DemoInfo, LoginRequest, UserView
+from app.schemas.auth import CodeSent, DemoInfo, LoginRequest, UserView, VerifyRequest
 from app.schemas.me import SignupRequest
-from app.services import applicant_service, auth_service
+from app.services import applicant_service, auth_service, verify_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _view(user: User) -> UserView:
+async def _view(session: AsyncSession, user: User) -> UserView:
+    org = await session.get(Organization, user.organization_id) if user.organization_id else None
     return UserView(
-        id=user.id, email=user.email, name=user.name, is_demo=user.is_demo, role=user.role
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        is_demo=user.is_demo,
+        role=user.role,
+        email_verified=user.email_verified_at is not None,
+        organization=org.name if org else None,
     )
 
 
@@ -38,7 +45,7 @@ async def login(
         secure=settings.app_env in ("staging", "prod"),
         path="/",
     )
-    return _view(new.user)
+    return await _view(session, new.user)
 
 
 @router.post("/signup", response_model=UserView, status_code=201)
@@ -49,11 +56,40 @@ async def signup(
     settings: Settings = Depends(get_settings),
 ) -> UserView:
     """A candidate account, signed in at once. Team accounts are never made here.
-    409 EMAIL_TAKEN when the email has an account."""
-    await applicant_service.signup(session, body)
-    return await login(
+    409 EMAIL_TAKEN when the email has an account; 422 for a wrong institute code;
+    402 LIMIT_REACHED when the institute has no free seat; 503 PAUSED when sign-ups are
+    paused. A code is emailed when email confirmation is on."""
+    user = await applicant_service.signup(session, settings, body)
+    view = await login(
         LoginRequest(email=body.email, password=body.password), response, session, settings
     )
+    if user.email_verified_at is None:
+        sent = await verify_service.send_code(session, settings, user)
+        view.dev_code = sent.dev_code
+    return view
+
+
+@router.post("/verify/send", response_model=CodeSent)
+async def send_code(
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> CodeSent:
+    """Email a new code. 429 CODE_TOO_SOON within a minute of the last (5 an hour)."""
+    sent = await verify_service.send_code(session, settings, user)
+    return CodeSent(sent_to=sent.sent_to, expires_at=sent.expires_at, dev_code=sent.dev_code)
+
+
+@router.post("/verify", response_model=UserView)
+async def verify(
+    body: VerifyRequest,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> UserView:
+    """Confirm the email. A student on their own starts the 7-day trial here."""
+    account = await verify_service.confirm(session, settings, user, body.code)
+    return await _view(session, account)
 
 
 @router.post("/logout", status_code=204)
@@ -70,8 +106,10 @@ async def logout(
 
 
 @router.get("/me", response_model=UserView)
-async def me(user: User = Depends(current_user)) -> UserView:
-    return _view(user)
+async def me(
+    user: User = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> UserView:
+    return await _view(session, user)
 
 
 @router.get("/demo", response_model=DemoInfo)

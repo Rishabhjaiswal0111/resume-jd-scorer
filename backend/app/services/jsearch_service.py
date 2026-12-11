@@ -52,10 +52,23 @@ def month_start(now: datetime | None = None) -> datetime:
     return now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
-async def credits_used(session: AsyncSession, now: datetime | None = None) -> int:
+# Credit pools inside the JSearch plan (docs/adr/0018): the platform's scheduled feed and
+# students' own searches each have a monthly limit, so students can't use up the feed.
+PLATFORM_POOL = "platform"
+STUDENT_POOL = "students"  # ledger rows of student searches carry this feed_key
+
+
+async def credits_used(
+    session: AsyncSession, now: datetime | None = None, pool: str = PLATFORM_POOL
+) -> int:
+    feed = (
+        JSearchCall.feed_key == STUDENT_POOL
+        if pool == STUDENT_POOL
+        else JSearchCall.feed_key != STUDENT_POOL
+    )
     used = await session.execute(
         select(func.coalesce(func.sum(JSearchCall.credits), 0)).where(
-            JSearchCall.created_at >= month_start(now)
+            JSearchCall.created_at >= month_start(now), feed
         )
     )
     return int(used.scalar_one())
@@ -142,10 +155,17 @@ class JSearchFeed:
         settings: Settings,
         sessionmaker: async_sessionmaker[AsyncSession],
         client: httpx.AsyncClient,
+        pool: str = PLATFORM_POOL,
     ) -> None:
         self._settings = settings
         self._sessionmaker = sessionmaker
         self._client = client
+        self._pool = pool
+
+    def _limit(self) -> int:
+        if self._pool == STUDENT_POOL:
+            return self._settings.student_search_monthly_credits
+        return self._settings.jsearch_monthly_credits
 
     # ------------------------------------------------------------------ the run
 
@@ -185,13 +205,14 @@ class JSearchFeed:
                 seen[p.external_id] = p
         postings = sorted(seen.values(), key=lambda p: p.posted_at, reverse=True)
         async with self._sessionmaker() as session:
-            used = await credits_used(session)
+            used = await credits_used(session, pool=self._pool)
         notes = {
             "calls": run.calls,
             "credits": run.credits,
             "cached_pages": run.cached,
             "credits_used_month": used,
-            "credits_limit": self._settings.jsearch_monthly_credits,
+            "credits_limit": self._limit(),
+            "pool": self._pool,
             "stopped": run.stopped,
             "queries": [q.__dict__ for q in run.queries],
         }
@@ -246,6 +267,12 @@ class JSearchFeed:
                     run.postings.append(p)
             if jobs < jsearch.PAGE_SIZE:  # the last page: another would be empty
                 return
+
+    async def is_cached(self, company: Company, region: Region, query: str) -> bool:
+        """The first page of this query would come from the cache (costs nothing)."""
+        date_posted = await self._date_posted(company, region, query)
+        params = jsearch.search_params(company, query, date_posted, region)
+        return await self._cached(jsearch.cache_key(params, 1)) is not None
 
     async def _date_posted(self, company: Company, region: Region, query: str) -> str:
         """`3days` when this query's first page was called in the last RECENT_HOURS (what
@@ -302,11 +329,11 @@ class JSearchFeed:
         """A ledger row with 1 credit held, or None when that would pass the limit."""
         async with self._sessionmaker() as session:
             await session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _BUDGET_LOCK})
-            if await credits_used(session) + 1 > self._settings.jsearch_monthly_credits:
+            if await credits_used(session, pool=self._pool) + 1 > self._limit():
                 await session.commit()
                 return None
             row = JSearchCall(
-                feed_key=company.key,
+                feed_key=STUDENT_POOL if self._pool == STUDENT_POOL else company.key,
                 sync_id=sync_id,
                 trigger=trigger,
                 query=q.query,

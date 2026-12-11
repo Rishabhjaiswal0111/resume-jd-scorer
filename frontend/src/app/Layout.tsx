@@ -5,9 +5,11 @@ import { Logo } from '@/components/brand/logo'
 import { ScoreDisplayToggle } from '@/components/score/score-display-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useLogout, useMe } from '@/features/auth/api'
+import { useLogout, useMe, type User } from '@/features/auth/api'
 import { HealthBadge } from '@/features/health/HealthBadge'
 import { cn } from '@/lib/utils'
+
+import { VerifyEmailCard } from '@/pages/VerifyEmailCard'
 
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -18,10 +20,27 @@ const NAV: Record<'staff' | 'candidate', { to: string; label: string }[]> = {
     { to: '/search', label: 'Search' },
     { to: '/analytics', label: 'Analytics' },
   ],
-  candidate: [{ to: '/my/jobs', label: 'Jobs' }],
+  candidate: [
+    { to: '/my/jobs', label: 'Jobs' },
+    { to: '/my/plan', label: 'Plan' },
+  ],
 }
 
-const ROLE_LABEL: Record<string, string> = { admin: 'Admin', candidate: 'Candidate' }
+const ROLE_LABEL: Record<string, string> = {
+  admin: 'Platform admin',
+  org_admin: 'Admin',
+  candidate: 'Candidate',
+}
+
+/** The nav for this account: the institute page for an institute's team, the console
+ * for the platform admin. */
+function navFor(area: 'staff' | 'candidate', user: User | null | undefined) {
+  if (area === 'candidate' || !user) return NAV[area]
+  const items = [...NAV.staff]
+  if (user.organization) items.push({ to: '/institute', label: 'Institute' })
+  if (user.role === 'admin') items.push({ to: '/admin', label: 'Admin' })
+  return items
+}
 
 function UserMenu() {
   const me = useMe()
@@ -60,10 +79,12 @@ function UserMenu() {
 }
 
 export function Layout({ area }: { area: 'staff' | 'candidate' }) {
+  const me = useMe()
   const home = area === 'staff' ? '/jobs' : '/my/jobs'
+  const nav = navFor(area, me.data)
   // A single link fits next to the logo on a phone; several wrap onto their own row
   // below md, evenly spread, so none is hidden off the edge.
-  const ownRow = NAV[area].length > 1
+  const ownRow = nav.length > 1
   return (
     <div className="flex min-h-screen flex-col">
       {/* New pages open at the top; Back returns to where you were on the page. */}
@@ -81,17 +102,18 @@ export function Layout({ area }: { area: 'staff' | 'candidate' }) {
           <nav
             aria-label="Main"
             className={cn(
-              'flex gap-1 text-sm whitespace-nowrap',
+              // Many links on a phone: the row scrolls sideways, the page never does.
+              'flex min-w-0 [scrollbar-width:none] gap-1 overflow-x-auto text-sm whitespace-nowrap',
               ownRow && 'order-last basis-full pb-2 md:order-none md:basis-auto md:pb-0',
             )}
           >
-            {NAV[area].map((item) => (
+            {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex-1 rounded-md px-2 py-1.5 text-center text-muted-foreground transition-colors hover:text-foreground md:flex-none md:py-1',
+                    'flex-1 shrink-0 rounded-md px-2 py-1.5 text-center text-muted-foreground transition-colors hover:text-foreground md:flex-none md:py-1',
                     isActive &&
                       'bg-accent font-medium text-accent-foreground hover:text-accent-foreground',
                   )
@@ -111,6 +133,11 @@ export function Layout({ area }: { area: 'staff' | 'candidate' }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         {/* Per-page boundary: a crash in one page keeps the header usable. */}
         <ErrorBoundary>
+          {area === 'candidate' && me.data && !me.data.email_verified && (
+            <div className="mb-6">
+              <VerifyEmailCard />
+            </div>
+          )}
           <Outlet />
         </ErrorBoundary>
       </main>

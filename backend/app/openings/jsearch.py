@@ -27,7 +27,9 @@ from app.openings.sources import Posting
 from app.openings.text import http_url, parse_iso, plain
 
 PAGE_SIZE = 10  # jobs per page (= per credit)
-SECTOR = "Global search"  # what people see instead of the vendor's name
+# What people see instead of the vendor's name (the feature is "Global search" in code,
+# "Open Search" on screen since 2026-12-07; migration 0023 renamed stored rows).
+SECTOR = "Open Search"
 
 # The default searches, chosen by real calls on 2026-12-04 (ADR-0017, "Search wording"):
 # role titles that MBA and engineering graduates are hired under, each of which filled

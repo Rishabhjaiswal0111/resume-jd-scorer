@@ -13,6 +13,8 @@ from sqlalchemy import Select, case, exists, func, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import controls
+from app.billing import service as billing
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.core.logging import get_logger
@@ -91,8 +93,12 @@ async def create_job(
     settings: Settings,
     owner: User,
     jd: PdfInput | str,
+    *,
+    student: bool = False,
+    prep_videos: bool = True,
 ) -> Job:
-    """Store the JD and add a job card for it. Adding the same JD again returns that job."""
+    """Store the JD and add a job card for it. Adding the same JD again returns that job.
+    `student`: a student's own job (no team approves its prep; docs/adr/0018)."""
     if isinstance(jd, str):
         document = await ingest_text(session, storage, kind="jd", text=jd)
     else:
@@ -114,6 +120,8 @@ async def create_job(
             else _initial_title(document, await load_text(storage, document)),
             status="ready" if ready else "pending",
             rubric_id=rubric.id if ready and rubric else None,
+            prep_review_required=not student,
+            prep_videos=prep_videos,
         )
         .on_conflict_do_nothing(constraint="uq_jobs_owner_id_jd_document_id")
     )
@@ -125,6 +133,9 @@ async def create_job(
     ).scalar_one()
     if ready and rubric is not None and await prep_service.latest_fetch(session, job.id) is None:
         await prep_service.on_job_ready(session, settings, job.id, rubric)
+        # on_job_ready updates the row in SQL (company, industry): reload it, or reading
+        # those attributes later needs IO the async session can't do implicitly.
+        await session.refresh(job)
     await session.commit()
     log.info("job_created", job_id=str(job.id), status=job.status)
     return job
@@ -260,11 +271,20 @@ async def retry_job(session: AsyncSession, owner: User, job_id: UUID) -> Job:
     job = await get_owned_job(session, owner, job_id)
     if job.status != "failed":
         raise ValidationFailedError("Only a job that failed to read can be retried")
+    await billing.rehold_job_candidates(session, await job_candidate_ids(session, job.id))
     job.status, job.error_code, job.error_message, job.claimed_at = "pending", None, None, None
     job.parse_queued_at, job.parse_started_at, job.parse_finished_at = func.now(), None, None
     await session.commit()
     await session.refresh(job)
     return job
+
+
+async def job_candidate_ids(session: AsyncSession, job_id: UUID) -> list[UUID]:
+    return list(
+        (
+            await session.execute(select(JobCandidate.id).where(JobCandidate.job_id == job_id))
+        ).scalars()
+    )
 
 
 async def delete_job(session: AsyncSession, owner: User, job_id: UUID) -> None:
@@ -382,6 +402,14 @@ async def add_candidates(
     if missing:
         raise NotFoundError("Some candidates were not found", details={"candidate_ids": missing})
     if owned:
+        await controls.require_off(session, "pause_scoring")
+        before = set(
+            (
+                await session.execute(
+                    select(JobCandidate.candidate_id).where(JobCandidate.job_id == job.id)
+                )
+            ).scalars()
+        )
         await session.execute(
             insert(JobCandidate)
             .values(
@@ -392,6 +420,7 @@ async def add_candidates(
             )
             .on_conflict_do_nothing(constraint="uq_job_candidates_job_id_candidate_id")
         )
+        await _meter_team_scores(session, owner, job.id, set(owned) - before)
     await session.commit()
     rows = (
         await session.execute(
@@ -404,6 +433,34 @@ async def add_candidates(
     return sorted((_item(r) for r in rows), key=_rank)
 
 
+async def _meter_team_scores(
+    session: AsyncSession, owner: User, job_id: UUID, candidate_ids: set[UUID]
+) -> None:
+    """The team added resumes to a job: one match check each from the institute's pool
+    (docs/adr/0018). A platform account outside any institute has no limit."""
+    sub = await billing.subscription_for(session, owner)
+    if sub is None or not candidate_ids:
+        return
+    added = (
+        await session.execute(
+            select(JobCandidate.id, Candidate.resume_document_id)
+            .join(Candidate, Candidate.id == JobCandidate.candidate_id)
+            .where(JobCandidate.job_id == job_id, JobCandidate.candidate_id.in_(candidate_ids))
+        )
+    ).all()
+    for jc_id, document_id in added:
+        await billing.hold(
+            session,
+            sub,
+            meter="match_check",
+            ref=f"job:{job_id}:doc:{document_id}",
+            subject=f"job:{job_id}",
+            user_id=owner.id,
+            job_candidate_id=jc_id,
+            message=f"Your institute's checks for this month are used ({len(added)} asked for)",
+        )
+
+
 async def retry_job_candidate(
     session: AsyncSession, owner: User, job_id: UUID, job_candidate_id: UUID
 ) -> None:
@@ -411,6 +468,8 @@ async def retry_job_candidate(
     jc: JobCandidate = row[0]
     if jc.status != "failed":
         raise ValidationFailedError("Only a candidate whose scoring failed can be retried")
+    await controls.require_off(session, "pause_scoring")
+    await billing.rehold_job_candidates(session, [jc.id])
     await session.execute(
         update(JobCandidate)
         .where(JobCandidate.id == jc.id)

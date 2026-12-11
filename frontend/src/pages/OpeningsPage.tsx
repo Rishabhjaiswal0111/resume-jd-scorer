@@ -67,7 +67,7 @@ export function OpeningsPage() {
   const data = openings.data
   const view = viewOf(filters)
   const fromHere = useFromHere(
-    view === 'published' ? 'Published openings' : view === 'global' ? 'Global search' : 'Openings',
+    view === 'published' ? 'Published openings' : view === 'global' ? 'Open Search' : 'Openings',
   )
 
   useEffect(() => setDraft(filters.q), [filters.q])
@@ -129,7 +129,7 @@ export function OpeningsPage() {
               className={buttonVariants({ variant: 'outline' })}
             >
               <Globe aria-hidden />
-              Global search
+              Open Search
             </Link>
             <Link
               to="/openings/new"
@@ -157,8 +157,8 @@ export function OpeningsPage() {
             },
             {
               value: 'global',
-              label: 'Global search',
-              shortLabel: 'Global',
+              label: 'Open Search',
+              shortLabel: 'Open Search',
               count: tabCount('global'),
             },
             { value: 'published', label: 'Published', count: data?.board.count },
@@ -222,7 +222,7 @@ export function OpeningsPage() {
                 options={facets.cities}
                 onChange={(city) => update({ city })}
               />
-              {/* Global search jobs have no sector of their own. */}
+              {/* Open Search jobs have no sector of their own. */}
               {view !== 'global' && (
                 <FacetSelect
                   label="Sector"
@@ -278,7 +278,7 @@ export function OpeningsPage() {
           {filters.published && !filtered ? (
             <EmptyState
               title="Nothing published yet"
-              description="Publish openings from Company openings or Global search."
+              description="Publish openings from Company openings or Open Search."
               action={<Button onClick={() => show('companies')}>See company openings</Button>}
             />
           ) : syncing && !filtered ? (
@@ -298,14 +298,14 @@ export function OpeningsPage() {
             />
           ) : view === 'global' ? (
             <EmptyState
-              title="No Global search openings yet"
+              title="No Open Search openings yet"
               action={
                 <Link
                   to="/openings/global-search"
                   state={fromHere}
                   className={buttonVariants({ variant: 'outline' })}
                 >
-                  Open Global search
+                  Set up Open Search
                 </Link>
               }
             />

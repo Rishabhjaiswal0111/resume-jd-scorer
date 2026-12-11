@@ -1,6 +1,194 @@
 {
   "components": {
     "schemas": {
+      "ActionInput": {
+        "description": "One console action on a client. `reason` is required for every change.",
+        "properties": {
+          "action": {
+            "enum": [
+              "change_plan",
+              "extend_trial",
+              "suspend",
+              "resume",
+              "grant",
+              "override",
+              "clear_override",
+              "reset_usage",
+              "set_seats",
+              "add_staff",
+              "new_code"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "meter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meter"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "plan_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Code"
+          },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          },
+          "staff_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Name"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "title": "ActionInput",
+        "type": "object"
+      },
       "ActionItem": {
         "description": "One thing to do, with who it's about. `mine`: the viewer owns the job and can act\non it there; otherwise `owner` says who can.",
         "properties": {
@@ -140,6 +328,165 @@
           "candidate_ids"
         ],
         "title": "AddExistingRequest",
+        "type": "object"
+      },
+      "AddJobInput": {
+        "description": "One of: an opening (from the feed or an Open Search result) or a pasted JD.",
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 50000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "opening_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "AddJobInput",
+        "type": "object"
+      },
+      "AdminAnalytics": {
+        "properties": {
+          "active_day": {
+            "title": "Active Day",
+            "type": "integer"
+          },
+          "active_week": {
+            "title": "Active Week",
+            "type": "integer"
+          },
+          "at_limit": {
+            "items": {
+              "$ref": "#/components/schemas/ClientRow"
+            },
+            "title": "At Limit",
+            "type": "array"
+          },
+          "cost": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cost",
+            "type": "array"
+          },
+          "leads": {
+            "items": {
+              "$ref": "#/components/schemas/Lead"
+            },
+            "title": "Leads",
+            "type": "array"
+          },
+          "open_search": {
+            "items": {
+              "$ref": "#/components/schemas/PoolUse"
+            },
+            "title": "Open Search",
+            "type": "array"
+          },
+          "paying_institutes": {
+            "title": "Paying Institutes",
+            "type": "integer"
+          },
+          "paying_students": {
+            "title": "Paying Students",
+            "type": "integer"
+          },
+          "revenue_month_paise": {
+            "title": "Revenue Month Paise",
+            "type": "integer"
+          },
+          "trial_institutes": {
+            "title": "Trial Institutes",
+            "type": "integer"
+          },
+          "trial_students": {
+            "title": "Trial Students",
+            "type": "integer"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/WeekTrials"
+            },
+            "title": "Trials",
+            "type": "array"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "title": "Usage",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revenue_month_paise",
+          "paying_students",
+          "paying_institutes",
+          "trial_students",
+          "trial_institutes",
+          "active_day",
+          "active_week",
+          "trials",
+          "usage",
+          "at_limit",
+          "cost",
+          "open_search",
+          "leads"
+        ],
+        "title": "AdminAnalytics",
         "type": "object"
       },
       "ArticleActivity": {
@@ -1191,6 +1538,422 @@
         "title": "CandidateUploadResult",
         "type": "object"
       },
+      "CapInput": {
+        "properties": {
+          "per_student_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Student Cap"
+          }
+        },
+        "required": [
+          "per_student_cap"
+        ],
+        "title": "CapInput",
+        "type": "object"
+      },
+      "ClientDetail": {
+        "properties": {
+          "cost": {
+            "items": {
+              "$ref": "#/components/schemas/CostMonth"
+            },
+            "title": "Cost",
+            "type": "array"
+          },
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "grants": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryRow"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "invite_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Code"
+          },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "meters": {
+            "items": {
+              "$ref": "#/components/schemas/MeterView"
+            },
+            "title": "Meters",
+            "type": "array"
+          },
+          "overrides": {
+            "additionalProperties": true,
+            "title": "Overrides",
+            "type": "object"
+          },
+          "per_student_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Student Cap"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "programs": {
+            "title": "Programs",
+            "type": "integer"
+          },
+          "revenue_month_paise": {
+            "title": "Revenue Month Paise",
+            "type": "integer"
+          },
+          "row": {
+            "$ref": "#/components/schemas/ClientRow"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "title": "Usage",
+            "type": "array"
+          }
+        },
+        "required": [
+          "row",
+          "invite_code",
+          "period_start",
+          "period_end",
+          "meters",
+          "features",
+          "limits",
+          "overrides",
+          "per_student_cap",
+          "staff",
+          "students",
+          "programs",
+          "grants",
+          "usage",
+          "cost",
+          "history",
+          "revenue_month_paise"
+        ],
+        "title": "ClientDetail",
+        "type": "object"
+      },
+      "ClientList": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ClientRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "total"
+        ],
+        "title": "ClientList",
+        "type": "object"
+      },
+      "ClientRow": {
+        "properties": {
+          "at_limit": {
+            "items": {
+              "type": "string"
+            },
+            "title": "At Limit",
+            "type": "array"
+          },
+          "college": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "College"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "institute",
+              "student"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_active": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active"
+          },
+          "main_meter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "plan_code": {
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          },
+          "seats_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Used"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trial_days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Days Left"
+          },
+          "trial_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends At"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "email",
+          "college",
+          "plan",
+          "plan_code",
+          "plan_version",
+          "status",
+          "trial_ends_at",
+          "trial_days_left",
+          "seats_used",
+          "seats",
+          "main_meter",
+          "at_limit",
+          "last_active",
+          "created_at"
+        ],
+        "title": "ClientRow",
+        "type": "object"
+      },
+      "CodeSent": {
+        "properties": {
+          "dev_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dev Code"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sent_to",
+          "expires_at"
+        ],
+        "title": "CodeSent",
+        "type": "object"
+      },
+      "CompanyChoice": {
+        "properties": {
+          "followed": {
+            "title": "Followed",
+            "type": "boolean"
+          },
+          "fresher_this_week": {
+            "title": "Fresher This Week",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_this_week": {
+            "title": "New This Week",
+            "type": "integer"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "sector",
+          "new_this_week",
+          "fresher_this_week",
+          "followed"
+        ],
+        "title": "CompanyChoice",
+        "type": "object"
+      },
       "CompanyCreate": {
         "properties": {
           "assume_region": {
@@ -2010,6 +2773,114 @@
         "title": "CompanyRow",
         "type": "object"
       },
+      "ControlInput": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "reason"
+        ],
+        "title": "ControlInput",
+        "type": "object"
+      },
+      "ControlRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "key",
+          "on",
+          "reason",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "ControlRow",
+        "type": "object"
+      },
+      "CostMonth": {
+        "properties": {
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "model_cost_usd": {
+            "title": "Model Cost Usd",
+            "type": "number"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_search_credits": {
+            "title": "Open Search Credits",
+            "type": "integer"
+          },
+          "youtube_units": {
+            "title": "Youtube Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "model_calls",
+          "model_cost_usd",
+          "youtube_units",
+          "open_search_credits"
+        ],
+        "title": "CostMonth",
+        "type": "object"
+      },
       "CostView": {
         "properties": {
           "llm_calls": {
@@ -2379,6 +3250,169 @@
         "title": "FacetOption",
         "type": "object"
       },
+      "Feed": {
+        "properties": {
+          "all_companies": {
+            "title": "All Companies",
+            "type": "boolean"
+          },
+          "delayed_hours": {
+            "title": "Delayed Hours",
+            "type": "integer"
+          },
+          "followed": {
+            "title": "Followed",
+            "type": "integer"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOpening"
+            },
+            "title": "Openings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "openings",
+          "delayed_hours",
+          "all_companies",
+          "followed"
+        ],
+        "title": "Feed",
+        "type": "object"
+      },
+      "FeedOpening": {
+        "properties": {
+          "added_job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added Job Id"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "many",
+                  "some",
+                  "few"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          },
+          "from_open_search": {
+            "title": "From Open Search",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "mentions_mba": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions Mba"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "role_family_label": {
+            "title": "Role Family Label",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "seniority_label": {
+            "title": "Seniority Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "sector",
+          "location",
+          "posted_at",
+          "url",
+          "role_family_label",
+          "seniority_label",
+          "mentions_mba",
+          "closes_at",
+          "closed",
+          "closed_reason",
+          "fit",
+          "added_job_id",
+          "from_open_search"
+        ],
+        "title": "FeedOpening",
+        "type": "object"
+      },
       "FetchSummary": {
         "description": "One read of a company's careers site.",
         "properties": {
@@ -2502,6 +3536,124 @@
           "error_message"
         ],
         "title": "FetchSummary",
+        "type": "object"
+      },
+      "FollowInput": {
+        "properties": {
+          "company_keys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Company Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "company_keys"
+        ],
+        "title": "FollowInput",
+        "type": "object"
+      },
+      "Follows": {
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyChoice"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "followed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Followed",
+            "type": "array"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "next_change_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Change At"
+          }
+        },
+        "required": [
+          "companies",
+          "followed",
+          "limit",
+          "next_change_at"
+        ],
+        "title": "Follows",
+        "type": "object"
+      },
+      "Gap": {
+        "properties": {
+          "job_titles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Job Titles",
+            "type": "array"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "requirement": {
+            "title": "Requirement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement",
+          "jobs",
+          "job_titles"
+        ],
+        "title": "Gap",
+        "type": "object"
+      },
+      "Gaps": {
+        "properties": {
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "jobs_checked": {
+            "title": "Jobs Checked",
+            "type": "integer"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gaps",
+          "jobs_checked",
+          "locked"
+        ],
+        "title": "Gaps",
         "type": "object"
       },
       "GlobalSearchDetail": {
@@ -2673,6 +3825,75 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "HistoryRow": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "at",
+          "actor",
+          "action",
+          "before",
+          "after",
+          "reason"
+        ],
+        "title": "HistoryRow",
+        "type": "object"
+      },
       "Holistic": {
         "properties": {
           "level": {
@@ -2689,6 +3910,134 @@
           "summary"
         ],
         "title": "Holistic",
+        "type": "object"
+      },
+      "InstituteLookup": {
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "found",
+          "name"
+        ],
+        "title": "InstituteLookup",
+        "type": "object"
+      },
+      "InstituteOverview": {
+        "properties": {
+          "invite_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Code"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "per_student_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Student Cap"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/MyPlan"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          },
+          "seats_used": {
+            "title": "Seats Used",
+            "type": "integer"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/StaffMember"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "staff_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Limit"
+          },
+          "staff_used": {
+            "title": "Staff Used",
+            "type": "integer"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentUsage"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "name",
+          "invite_code",
+          "plan",
+          "seats_used",
+          "seats",
+          "staff_used",
+          "staff_limit",
+          "per_student_cap",
+          "staff",
+          "students",
+          "warning"
+        ],
+        "title": "InstituteOverview",
         "type": "object"
       },
       "InviteView": {
@@ -3860,6 +5209,29 @@
         "title": "JobSummary",
         "type": "object"
       },
+      "Lead": {
+        "properties": {
+          "college": {
+            "title": "College",
+            "type": "string"
+          },
+          "paying": {
+            "title": "Paying",
+            "type": "integer"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "college",
+          "students",
+          "paying"
+        ],
+        "title": "Lead",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -4098,6 +5470,103 @@
           "message"
         ],
         "title": "MatchView",
+        "type": "object"
+      },
+      "MeterView": {
+        "properties": {
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "meter": {
+            "title": "Meter",
+            "type": "string"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mine"
+          },
+          "my_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Cap"
+          },
+          "resets_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets At"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meter",
+          "used",
+          "limit",
+          "left",
+          "resets_at"
+        ],
+        "title": "MeterView",
+        "type": "object"
+      },
+      "MovePlan": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "to_version": {
+            "title": "To Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to_version",
+          "reason"
+        ],
+        "title": "MovePlan",
         "type": "object"
       },
       "MyJob": {
@@ -4365,6 +5834,120 @@
         "title": "MyJobs",
         "type": "object"
       },
+      "MyPlan": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "institute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institute"
+          },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "meters": {
+            "items": {
+              "$ref": "#/components/schemas/MeterView"
+            },
+            "title": "Meters",
+            "type": "array"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "referral_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Code"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "trial_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends At"
+          }
+        },
+        "required": [
+          "plan",
+          "code",
+          "status",
+          "status_reason",
+          "trial_ends_at",
+          "period_end",
+          "institute",
+          "features",
+          "limits",
+          "meters",
+          "email_verified",
+          "referral_code"
+        ],
+        "title": "MyPlan",
+        "type": "object"
+      },
       "MyProfile": {
         "properties": {
           "email": {
@@ -4453,6 +6036,222 @@
           "jobs"
         ],
         "title": "MyResume",
+        "type": "object"
+      },
+      "NewInstitute": {
+        "properties": {
+          "admin_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email"
+          },
+          "admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name"
+          },
+          "admin_password": {
+            "anyOf": [
+              {
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Password"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "plan_code": {
+            "default": "institute_trial",
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewInstitute",
+        "type": "object"
+      },
+      "NewPlanVersion": {
+        "description": "A copy of the newest version of `code` with these changes. Existing clients stay\non their version until moved.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limits"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "prices": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "trial_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Days"
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "title": "NewPlanVersion",
+        "type": "object"
+      },
+      "OpenSearchInput": {
+        "properties": {
+          "query": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "OpenSearchInput",
+        "type": "object"
+      },
+      "OpenSearchResult": {
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "integer"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOpening"
+            },
+            "title": "Openings",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "cached",
+          "credits",
+          "openings"
+        ],
+        "title": "OpenSearchResult",
         "type": "object"
       },
       "OpeningCreate": {
@@ -5156,6 +6955,174 @@
         "title": "OpeningList",
         "type": "object"
       },
+      "Person": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_active": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "last_active"
+        ],
+        "title": "Person",
+        "type": "object"
+      },
+      "PlanOffer": {
+        "description": "A student plan as offered now (the newest version that isn't retired).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_paise": {
+            "title": "Price Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price_paise",
+          "limits",
+          "features",
+          "current"
+        ],
+        "title": "PlanOffer",
+        "type": "object"
+      },
+      "PlanRow": {
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "clients": {
+            "title": "Clients",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entitlements": {
+            "additionalProperties": true,
+            "title": "Entitlements",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_trial": {
+            "title": "Is Trial",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prices": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Prices",
+            "type": "object"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "trial_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Days"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "version",
+          "audience",
+          "name",
+          "is_trial",
+          "trial_days",
+          "prices",
+          "entitlements",
+          "retired",
+          "clients",
+          "created_at"
+        ],
+        "title": "PlanRow",
+        "type": "object"
+      },
       "Point": {
         "properties": {
           "importance": {
@@ -5201,6 +7168,36 @@
           "outcome"
         ],
         "title": "Point",
+        "type": "object"
+      },
+      "PoolUse": {
+        "properties": {
+          "credits": {
+            "title": "Credits",
+            "type": "integer"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "pool": {
+            "title": "Pool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pool",
+          "credits",
+          "limit"
+        ],
+        "title": "PoolUse",
         "type": "object"
       },
       "PortalEvent": {
@@ -5462,6 +7459,14 @@
             "title": "Job Title",
             "type": "string"
           },
+          "locked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Locked",
+            "type": "array"
+          },
           "off": {
             "default": false,
             "title": "Off",
@@ -5589,6 +7594,16 @@
       },
       "PracticeView": {
         "properties": {
+          "locked": {
+            "default": 0,
+            "title": "Locked",
+            "type": "integer"
+          },
+          "notes_allowed": {
+            "default": true,
+            "title": "Notes Allowed",
+            "type": "boolean"
+          },
           "practised": {
             "title": "Practised",
             "type": "integer"
@@ -6132,6 +8147,50 @@
         "title": "ProgramRow",
         "type": "object"
       },
+      "Readiness": {
+        "description": "Ready for this job? From data we have: match, prep opened, practice done.",
+        "properties": {
+          "level": {
+            "enum": [
+              "ready",
+              "almost",
+              "not_yet"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "next_step": {
+            "title": "Next Step",
+            "type": "string"
+          },
+          "practice_total": {
+            "title": "Practice Total",
+            "type": "integer"
+          },
+          "practised": {
+            "title": "Practised",
+            "type": "integer"
+          },
+          "prep_opened": {
+            "title": "Prep Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "next_step",
+          "matched",
+          "prep_opened",
+          "practised",
+          "practice_total"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "checks": {
@@ -6159,6 +8218,93 @@
           "checks"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "ResumeFix": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "only_if": {
+            "title": "Only If",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "missing",
+              "partly",
+              "unclear"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "requirement": {
+            "title": "Requirement",
+            "type": "string"
+          },
+          "suggestion": {
+            "title": "Suggestion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "requirement",
+          "outcome",
+          "suggestion",
+          "place",
+          "only_if"
+        ],
+        "title": "ResumeFix",
+        "type": "object"
+      },
+      "ResumeFixesView": {
+        "properties": {
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeFix"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "locked": {
+            "default": 0,
+            "title": "Locked",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "queued",
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "fixes"
+        ],
+        "title": "ResumeFixesView",
         "type": "object"
       },
       "RunDetail": {
@@ -6494,11 +8640,35 @@
       },
       "SignupRequest": {
         "properties": {
+          "college": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "College"
+          },
           "email": {
             "maxLength": 320,
             "minLength": 3,
             "title": "Email",
             "type": "string"
+          },
+          "invite_code": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Code"
           },
           "name": {
             "maxLength": 120,
@@ -6523,6 +8693,18 @@
               }
             ],
             "title": "Program Id"
+          },
+          "referral_code": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Code"
           }
         },
         "required": [
@@ -6531,6 +8713,102 @@
           "password"
         ],
         "title": "SignupRequest",
+        "type": "object"
+      },
+      "StaffInput": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "role": {
+            "default": "recruiter",
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "password"
+        ],
+        "title": "StaffInput",
+        "type": "object"
+      },
+      "StaffMember": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role"
+        ],
+        "title": "StaffMember",
+        "type": "object"
+      },
+      "StudentUsage": {
+        "properties": {
+          "checks": {
+            "title": "Checks",
+            "type": "integer"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "program",
+          "checks"
+        ],
+        "title": "StudentUsage",
         "type": "object"
       },
       "SyncCompany": {
@@ -7199,6 +9477,328 @@
         "title": "TimelineEvent",
         "type": "object"
       },
+      "TrackedJob": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_status": {
+            "title": "Job Status",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Id"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "source": {
+            "enum": [
+              "opening",
+              "pasted"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracker_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "saved",
+                  "applied",
+                  "interview",
+                  "offer",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracker Status"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company",
+          "opening_id",
+          "url",
+          "closes_at",
+          "source",
+          "job_status",
+          "match",
+          "tracker_status",
+          "readiness",
+          "added_at"
+        ],
+        "title": "TrackedJob",
+        "type": "object"
+      },
+      "TrackedJobDetail": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_status": {
+            "title": "Job Status",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Id"
+          },
+          "prep_available": {
+            "title": "Prep Available",
+            "type": "boolean"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "source": {
+            "enum": [
+              "opening",
+              "pasted"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracker_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "saved",
+                  "applied",
+                  "interview",
+                  "offer",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracker Status"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company",
+          "opening_id",
+          "url",
+          "closes_at",
+          "source",
+          "job_status",
+          "match",
+          "tracker_status",
+          "readiness",
+          "added_at",
+          "description",
+          "match_detail",
+          "prep_available"
+        ],
+        "title": "TrackedJobDetail",
+        "type": "object"
+      },
+      "TrackedJobs": {
+        "properties": {
+          "has_resume": {
+            "title": "Has Resume",
+            "type": "boolean"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "jobs",
+          "has_resume"
+        ],
+        "title": "TrackedJobs",
+        "type": "object"
+      },
+      "TrackerInput": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "saved",
+                  "applied",
+                  "interview",
+                  "offer",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "TrackerInput",
+        "type": "object"
+      },
       "UploadError": {
         "properties": {
           "code": {
@@ -7222,11 +9822,51 @@
         "title": "UploadError",
         "type": "object"
       },
+      "UsageDay": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "meter": {
+            "title": "Meter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "meter",
+          "count"
+        ],
+        "title": "UsageDay",
+        "type": "object"
+      },
       "UserView": {
         "properties": {
+          "dev_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dev Code"
+          },
           "email": {
             "title": "Email",
             "type": "string"
+          },
+          "email_verified": {
+            "default": true,
+            "title": "Email Verified",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -7240,6 +9880,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
           },
           "role": {
             "title": "Role",
@@ -7294,6 +9945,21 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "VerifyRequest",
         "type": "object"
       },
       "VideoActivity": {
@@ -7431,6 +10097,30 @@
         ],
         "title": "VisitView",
         "type": "object"
+      },
+      "WeekTrials": {
+        "properties": {
+          "converted": {
+            "title": "Converted",
+            "type": "integer"
+          },
+          "started": {
+            "title": "Started",
+            "type": "integer"
+          },
+          "week": {
+            "format": "date",
+            "title": "Week",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "started",
+          "converted"
+        ],
+        "title": "WeekTrials",
+        "type": "object"
       }
     }
   },
@@ -7440,6 +10130,608 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/analytics": {
+      "get": {
+        "operationId": "analytics_api_v1_admin_analytics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnalytics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Analytics",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/clients": {
+      "get": {
+        "description": "Institutes and students on their own plans (Free students only when asked).",
+        "operationId": "clients_api_v1_admin_clients_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "institute",
+                    "student"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trial_ending_days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 90,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Trial Ending Days"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at_limit",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "At Limit",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_free",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Free",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clients",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/clients/{kind}/{client_id}": {
+      "get": {
+        "operationId": "client_api_v1_admin_clients__kind___client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "institute",
+                "student"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Client",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/clients/{kind}/{client_id}/actions": {
+      "post": {
+        "description": "Change plan, extend a trial, suspend / resume, grant, override a limit, reset usage,\nset seats, add a team account, new invite code. Every action needs a reason and is\nwritten to the client's History.",
+        "operationId": "act_api_v1_admin_clients__kind___client_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "institute",
+                "student"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Act",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/controls": {
+      "get": {
+        "operationId": "controls_api_v1_admin_controls_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ControlRow"
+                  },
+                  "title": "Response Controls Api V1 Admin Controls Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Controls",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/controls/{key}": {
+      "put": {
+        "operationId": "set_control_api_v1_admin_controls__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ControlRow"
+                  },
+                  "title": "Response Set Control Api V1 Admin Controls  Key  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Control",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/history": {
+      "get": {
+        "description": "Every console change, newest first (the audit trail).",
+        "operationId": "history_api_v1_admin_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryRow"
+                  },
+                  "title": "Response History Api V1 Admin History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "History",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/institutes": {
+      "post": {
+        "description": "A new institute (a 30-day trial unless another plan is given), optionally with its\nfirst admin account.",
+        "operationId": "new_institute_api_v1_admin_institutes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewInstitute"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Institute",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/plans": {
+      "get": {
+        "operationId": "plans_api_v1_admin_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanRow"
+                  },
+                  "title": "Response Plans Api V1 Admin Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Plans",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "A new version of a plan. New clients get it; existing ones stay until moved.",
+        "operationId": "new_plan_version_api_v1_admin_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPlanVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Plan Version",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/plans/{plan_id}/move": {
+      "post": {
+        "operationId": "move_api_v1_admin_plans__plan_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovePlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Move Api V1 Admin Plans  Plan Id  Move Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/plans/{plan_id}/retire": {
+      "post": {
+        "operationId": "retire_api_v1_admin_plans__plan_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/analytics": {
       "get": {
         "operationId": "overview_api_v1_analytics_get",
@@ -7647,7 +10939,7 @@
     },
     "/api/v1/auth/signup": {
       "post": {
-        "description": "A candidate account, signed in at once. Team accounts are never made here.\n409 EMAIL_TAKEN when the email has an account.",
+        "description": "A candidate account, signed in at once. Team accounts are never made here.\n409 EMAIL_TAKEN when the email has an account; 422 for a wrong institute code;\n402 LIMIT_REACHED when the institute has no free seat; 503 PAUSED when sign-ups are\npaused. A code is emailed when email confirmation is on.",
         "operationId": "signup_api_v1_auth_signup_post",
         "requestBody": {
           "content": {
@@ -7682,6 +10974,70 @@
           }
         },
         "summary": "Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify": {
+      "post": {
+        "description": "Confirm the email. A student on their own starts the 7-day trial here.",
+        "operationId": "verify_api_v1_auth_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify/send": {
+      "post": {
+        "description": "Email a new code. 429 CODE_TOO_SOON within a minute of the last (5 an hour).",
+        "operationId": "send_code_api_v1_auth_verify_send_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Send Code",
         "tags": [
           "auth"
         ]
@@ -7995,6 +11351,154 @@
         "summary": "Healthz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/institute": {
+      "get": {
+        "operationId": "overview_api_v1_institute_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "institute"
+        ]
+      }
+    },
+    "/api/v1/institute/code": {
+      "post": {
+        "description": "A new invite code; the old one stops working.",
+        "operationId": "new_code_api_v1_institute_code_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "New Code",
+        "tags": [
+          "institute"
+        ]
+      }
+    },
+    "/api/v1/institute/plan": {
+      "get": {
+        "description": "The plan whose limits apply to this team (banners, \"N checks left\").",
+        "operationId": "plan_api_v1_institute_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Plan",
+        "tags": [
+          "institute"
+        ]
+      }
+    },
+    "/api/v1/institute/staff": {
+      "post": {
+        "description": "402 LIMIT_REACHED past the plan's team accounts; 409 EMAIL_TAKEN.",
+        "operationId": "add_staff_api_v1_institute_staff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Staff",
+        "tags": [
+          "institute"
+        ]
+      }
+    },
+    "/api/v1/institute/student-cap": {
+      "put": {
+        "operationId": "student_cap_api_v1_institute_student_cap_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Student Cap",
+        "tags": [
+          "institute"
         ]
       }
     },
@@ -9171,6 +12675,157 @@
         ]
       }
     },
+    "/api/v1/me/feed": {
+      "get": {
+        "description": "Openings for you. Free: followed companies + Open Search, 24 h after we find them.",
+        "operationId": "feed_api_v1_me_feed_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Track"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feed",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/follows": {
+      "get": {
+        "description": "Companies to follow, those with the most new fresher jobs this week first.",
+        "operationId": "follows_api_v1_me_follows_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Follows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Follows",
+        "tags": [
+          "me"
+        ]
+      },
+      "put": {
+        "description": "Free: up to 10, changed once a week. 402 LIMIT_REACHED otherwise.",
+        "operationId": "set_follows_api_v1_me_follows_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Follows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Follows",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/gaps": {
+      "get": {
+        "description": "What your resume doesn't show, across every job you checked (Free: the top one).",
+        "operationId": "gaps_api_v1_me_gaps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gaps"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gaps",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/jobs": {
       "get": {
         "description": "The jobs the hiring team published, with your match where you checked it.",
@@ -9231,6 +12886,92 @@
           }
         },
         "summary": "My Job",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{opening_id}/fixes": {
+      "get": {
+        "description": "How to fix my resume for this job (status \"none\" until asked for).",
+        "operationId": "fixes_api_v1_me_jobs__opening_id__fixes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeFixesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixes",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "description": "Write fixes for my checked resume (once per check; poll the GET).",
+        "operationId": "request_fixes_api_v1_me_jobs__opening_id__fixes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeFixesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Fixes",
         "tags": [
           "me"
         ]
@@ -9540,6 +13281,143 @@
         ]
       }
     },
+    "/api/v1/me/jobs/{opening_id}/tracker": {
+      "put": {
+        "description": "The tracker on a published job you checked.",
+        "operationId": "set_published_tracker_api_v1_me_jobs__opening_id__tracker_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Opening Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Published Tracker",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/open-search": {
+      "post": {
+        "description": "Search job boards (one page, up to 10 jobs). A search run recently by anyone is free;\nelse it counts one of your searches. 503 OPEN_SEARCH_UNAVAILABLE when it can't run.",
+        "operationId": "open_search_api_v1_me_open_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSearchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Search",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/plan": {
+      "get": {
+        "description": "My plan: what's included, what's left this month, the trial's end.",
+        "operationId": "my_plan_api_v1_me_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Plan",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/plans": {
+      "get": {
+        "description": "The student plans on offer, with prices and limits.",
+        "operationId": "plans_api_v1_me_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOffer"
+                  },
+                  "title": "Response Plans Api V1 Me Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Plans",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/profile": {
       "get": {
         "operationId": "my_profile_api_v1_me_profile_get",
@@ -9709,6 +13587,583 @@
           }
         },
         "summary": "Set Default Resume",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked": {
+      "get": {
+        "description": "Jobs you added, newest first, each with its match, readiness and tracker.",
+        "operationId": "tracked_api_v1_me_tracked_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedJobs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Tracked",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "description": "Add an opening or a pasted JD: it is read, matched, and prep made in the background.\nCounts one job added. 402 LIMIT_REACHED when this month's jobs are used.",
+        "operationId": "add_job_api_v1_me_tracked_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddJobInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Job",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}": {
+      "delete": {
+        "operationId": "remove_job_api_v1_me_tracked__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Job",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "tracked_one_api_v1_me_tracked__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tracked One",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/fixes": {
+      "get": {
+        "operationId": "own_fixes_api_v1_me_tracked__job_id__fixes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeFixesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Fixes",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "operationId": "request_own_fixes_api_v1_me_tracked__job_id__fixes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeFixesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Own Fixes",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/practice": {
+      "get": {
+        "operationId": "own_practice_api_v1_me_tracked__job_id__practice_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Practice",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/practice/{key}": {
+      "patch": {
+        "operationId": "save_own_practice_api_v1_me_tracked__job_id__practice__key__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Own Practice",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/prep": {
+      "get": {
+        "operationId": "own_prep_api_v1_me_tracked__job_id__prep_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Prep",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/prep/events": {
+      "post": {
+        "operationId": "own_prep_events_api_v1_me_tracked__job_id__prep_events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Prep Events",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/prep/report": {
+      "post": {
+        "operationId": "own_prep_report_api_v1_me_tracked__job_id__prep_report_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Prep Report",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/recheck": {
+      "post": {
+        "description": "Check again with another resume (at most 3 re-checks per job).",
+        "operationId": "recheck_api_v1_me_tracked__job_id__recheck_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MatchRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recheck",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/tracked/{job_id}/tracker": {
+      "put": {
+        "operationId": "set_tracker_api_v1_me_tracked__job_id__tracker_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedJobDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Tracker",
         "tags": [
           "me"
         ]
@@ -10887,7 +15342,7 @@
         ]
       },
       "get": {
-        "description": "Every blocked link, newest first.",
+        "description": "The institute's blocked links, newest first.",
         "operationId": "blocked_api_v1_prep_blocked_get",
         "responses": {
           "200": {
@@ -10913,7 +15368,26 @@
     },
     "/api/v1/programs": {
       "get": {
+        "description": "The programmes of the institute with this code; a signed-in account's own institute's\nwithout one.",
         "operationId": "list_programs_api_v1_programs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -10928,6 +15402,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Programs",
@@ -10936,7 +15420,7 @@
         ]
       },
       "post": {
-        "description": "409 PROGRAM_EXISTS when the name (ignoring case) is taken.",
+        "description": "409 PROGRAM_EXISTS when the name (ignoring case) is taken in this institute.",
         "operationId": "create_api_v1_programs_post",
         "requestBody": {
           "content": {
@@ -10971,6 +15455,49 @@
           }
         },
         "summary": "Create",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/api/v1/programs/institute": {
+      "get": {
+        "description": "The sign-up form checks a code: the institute's name if it is right.",
+        "operationId": "institute_api_v1_programs_institute_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteLookup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Institute",
         "tags": [
           "programs"
         ]

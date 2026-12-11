@@ -38,6 +38,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.billing import service as billing
 from app.core.call_context import calls_for
 from app.core.config import Settings
 from app.core.errors import (
@@ -752,7 +753,7 @@ async def get_or_create_board(session: AsyncSession, owner: User) -> OpeningBoar
 
 # The Openings page's two lists: company openings (careers sites and ones added by hand)
 # and Global search (job boards through JSearch; the vendor is never named in the app).
-ORIGINS = {"companies": "Company openings", "global": "Global search"}
+ORIGINS = {"companies": "Company openings", "global": jsearch.SECTOR}
 
 
 def origin(source: str) -> str:
@@ -1089,6 +1090,21 @@ async def set_published(
         raise OpeningClosedError("This opening no longer takes applications")
     board = await get_or_create_board(session, owner)
     if published:
+        # An institute's publishing counts against its plan (docs/adr/0018); publishing the
+        # same opening again doesn't (same ref). Publishing never runs a model by itself.
+        sub = await billing.subscription_for(session, owner)
+        event = await billing.hold(
+            session,
+            sub,
+            meter="publish",
+            ref=f"opening:{opening_id}",
+            user_id=owner.id,
+            message="Your plan's published jobs for this month are used",
+        )
+        if event is not None and sub is not None:
+            await billing.settle_ref(
+                session, sub.id, "publish", f"opening:{opening_id}", ok=True, note=None
+            )
         await session.execute(
             insert(OpeningShare)
             .values(board_id=board.id, opening_id=opening_id, shared_by=owner.id)
@@ -1113,6 +1129,13 @@ async def publish(
     opening = await _get(session, opening_id)
     if _is_closed(opening):
         raise OpeningClosedError("This opening no longer takes applications")
+    await billing.ensure_room(
+        session,
+        await billing.subscription_for(session, owner),
+        meter="publish",
+        ref=f"opening:{opening_id}",
+        message="Your plan's published jobs for this month are used",
+    )
     try:
         job = await create_job(session, storage, settings, owner, opening_id)
     except ValidationFailedError as error:
@@ -1287,7 +1310,14 @@ def jd_text(opening: Opening) -> str:
 
 
 async def create_job(
-    session: AsyncSession, storage: Storage, settings: Settings, owner: User, opening_id: UUID
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    owner: User,
+    opening_id: UUID,
+    *,
+    student: bool = False,
+    prep_videos: bool = True,
 ) -> Job:
     """A job in the owner's workspace from this opening (the JD is parsed in the
     background like any pasted JD). The same opening twice returns the same job."""
@@ -1302,7 +1332,15 @@ async def create_job(
             "The careers site didn't return this opening's description; try again later"
         )
     company, opening_pk = opening.company, opening.id
-    job = await job_service.create_job(session, storage, settings, owner, jd_text(opening))
+    job = await job_service.create_job(
+        session,
+        storage,
+        settings,
+        owner,
+        jd_text(opening),
+        student=student,
+        prep_videos=prep_videos,
+    )
     job = await job_service.get_owned_job(session, owner, job.id)
     job.opening_id = opening_pk
     if not job.company:

@@ -33,8 +33,17 @@ function renderAt(path: string) {
   return memory
 }
 
+/** An account in an institute (its students see the jobs their institute publishes). */
 const user = (role: string) => ({
-  body: { id: 'u1', email: 'x@y.io', name: 'Asha Kumar', is_demo: false, role },
+  body: {
+    id: 'u1',
+    email: 'x@y.io',
+    name: 'Asha Kumar',
+    is_demo: false,
+    role,
+    email_verified: true,
+    organization: 'Test Institute',
+  },
 })
 const HEALTH = { body: { status: 'ok', version: '0.1.0', env: 'dev' } }
 
@@ -88,7 +97,7 @@ const PROFILE = {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('each account stays in its own area', () => {
-  it('sends a candidate from team pages to their jobs, with only a Jobs nav item', async () => {
+  it('sends a candidate from team pages to their jobs, with only Jobs and Plan', async () => {
     stubApi({
       '/auth/me': user('candidate'),
       '/health': HEALTH,
@@ -101,6 +110,7 @@ describe('each account stays in its own area', () => {
     expect(memory.state.location.pathname).toBe('/my/jobs')
     expect(screen.queryByRole('link', { name: 'Openings' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Search' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Plan' })).toBeInTheDocument()
     expect(screen.getByText('Candidate')).toBeInTheDocument()
     expect(await screen.findByText('No jobs shared yet')).toBeInTheDocument()
   })
@@ -120,6 +130,7 @@ describe('each account stays in its own area', () => {
       '/me/resumes': { body: [] },
       '/me/profile': PROFILE,
       '/me/jobs': { body: { jobs: [], has_resume: false } },
+      '/programs/institute': { body: { found: true, name: 'Test Institute' } },
       '/programs': { body: [{ id: 'p1', name: 'MBA 2027 · Marketing' }] },
     })
     const memory = renderAt('/login')
@@ -129,7 +140,10 @@ describe('each account stays in its own area', () => {
     })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'asha@x.io' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-123' } })
-    // From the team's list (required while it has any).
+    // The institute's code shows its name and then its programmes.
+    fireEvent.change(screen.getByLabelText(/Institute code/), { target: { value: 'abcd2345' } })
+    expect(await screen.findByText('Joining Test Institute')).toBeInTheDocument()
+    // From the institute's list (required while it has any).
     fireEvent.change(await screen.findByLabelText('Programme'), { target: { value: 'p1' } })
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }))
     await waitFor(() => expect(memory.state.location.pathname).toBe('/my/jobs'))
@@ -139,6 +153,9 @@ describe('each account stays in its own area', () => {
       email: 'asha@x.io',
       password: 'secret-123',
       program_id: 'p1',
+      invite_code: 'abcd2345',
+      college: null,
+      referral_code: null,
     })
   })
 })
