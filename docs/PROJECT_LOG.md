@@ -18,7 +18,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Institutes and plans (2026-12-11):** every team account and student belongs to an institute, or is a student on their own plan. `admin` is the platform admin (`/admin` console); `org_admin` runs an institute (`/institute`). Limits, trials and the usage ledger are in [ADR-0018](adr/0018-institutes-plans-and-limits.md). `make billing who=…` explains any account's limits.
 - **Demo candidates:** `make demo-candidates` adds 12 candidate accounts with analytics (run again once scoring and prep finish).
 - **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
-- **Branch:** `feat/phase-1-core-pipeline`; no pull request yet, so CI has not run on it.
+- **Branch:** `feat/phase-1-core-pipeline` (pushed); no pull request yet, so CI has not run on it. Demo videos are kept locally only: the pre-commit hook refuses files over 1 MB.
 - **LLM:** default Claude Haiku 5.5; the local `.env` stays on `manual/claude-session` (this Claude Code session answers prompts).
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
@@ -41,7 +41,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Demo for plans, institutes and the console; pricing docs updated
+### 2026-12-11 · Demo for plans, institutes and the console; pricing docs updated (`5ff7e97`)
 - **What:**
   - **`make demo-plans`:** a platform admin; institutes on Trial (day 22 of 30, 3 students) and Intensive; students on their own plans (Free, Trial invited by Meera, Standard set in the console with a reason, one not yet confirmed) with 6 real matches, a tracker and 12 fixes; console history. Accounts are in `docs/demo-accounts.md`. It goes through the real services and ledgers, and is safe to run again.
   - **Demo video** `demo/videos/2026-12-11_plans-and-console_v1.mp4` (1:38): Standard student, Free student, institute, admin console. Recorded by `demo/recording/record_plans.py`. It only looks: nothing submitted, no model calls.
@@ -53,7 +53,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - Kavya's 12 fixes were written; `make billing who=kavya@demo.jdscorer.app` shows Standard v2, 2 of 30 jobs, and the change's reason.
   - The video's frames were checked against their captions; a caption that lagged into the next page is fixed by clearing captions before moving on.
 
-### 2026-12-11 · Resume fixes for one job ([ADR-0019](adr/0019-resume-fixes.md))
+### 2026-12-11 · Resume fixes for one job ([ADR-0019](adr/0019-resume-fixes.md)) (`5ff7e97`)
 - **What:**
   - **The call:** a separate model call (`resume_fixes.v1`), made only when the student opens **Fixes**, once per scoring run. Its input is the requirements the resume misses or partly shows, plus the redacted resume. Its output is what to add, where, and only if it's true; it never invents experience.
   - **Storage:** `resume_fix_sets` (migration 0025), written by the worker; purpose and trigger `resume_fix`.
@@ -67,7 +67,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **To do once you want it for existing clients:** console → Plans → move clients from v1 to v2. New sign-ups and new institutes get v2 already.
 - **Dev data left:** Siobhán's fix set on the Diageo job, hidden now that the override is gone.
 
-### 2026-12-11 · Institutes, plans and limits, the student's own flow, the admin console (built)
+### 2026-12-11 · Institutes, plans and limits, the student's own flow, the admin console (built) (`5ff7e97`)
 - **What** ([ADR-0018](adr/0018-institutes-plans-and-limits.md), plan Phases 0–6):
   - **Institutes split the data.** Migration 0024 turned the single workspace into "Demo Institute". Analytics, published jobs, programmes and prep blocks are per institute. Students join with an invite code. New `org_admin` role. `admin` is now the platform admin.
   - **Plans as data.** Versioned `plans`, `subscriptions` with overrides, seats and a per-student cap, a `usage_events` ledger (held → charged / refunded), and grants. Limits are enforced on Check my match, team uploads, publishing, added jobs, re-checks, Open Search, resumes, staff, programmes and seats. A plan that has ended is read-only.
@@ -109,7 +109,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - `EMAIL_BACKEND=smtp` with SMTP settings outside dev.
 - **Dev data left:** "Demo Institute" and its Standard subscription. The live-check student and the prompt it left waiting were removed.
 
-### 2026-12-11 · Plan: plans, limits, trials and the admin console (proposed, not built)
+### 2026-12-11 · Plan: plans, limits, trials and the admin console (proposed, not built) (`5ff7e97`)
 - **What:** [plan-plans-limits-admin-console.md](plan-plans-limits-admin-console.md). It covers student plans (Free, 7-day reverse trial, Standard, Intensive), institute plans (30-day trial, Standard, Intensive, pooled checks), a billing change (joined students, season months), the `/admin` console, the data model and enforcement, 8 phases, and 20 use cases.
 - **Why:** you asked for an admin dashboard to configure clients, limits and actions, with plans based on industry practice.
 - **Found:** there is no institute (organisation) model; every team shares one workspace. Phase 1 splits data by institute before any limits. There is no email verification or rate limiting either (a risk for trial abuse).
@@ -118,7 +118,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Checked on the catalogue:** only 1.4% of openings close within a day, so the 24 h delay is fair but a weak upgrade reason. Only 43 entry-level jobs from 15 companies in a week of careers-site data, while 51 of 69 Open Search jobs are entry-level. So Free also gets the Open Search fresher feed, and the company dropdown shows fresher counts. Value ideas added in §6.4.
 - **Same day, student plan reworked around the student's own flow** (you: Free shows jobs from 10 chosen companies 1 day late, 3 Open Search searches, 3–5 jobs added with JD read + match, lite prep from Wikidata and Google News). The student unit is now **job added**, the first read of a catalogue JD goes on the platform budget, and Free costs at most ≈ ₹1.3 a student a month. JSearch must move off the 200-credit tier first (third-party price ≈ ₹0.23 a credit).
 
-### 2026-12-07 · Global search is "Open Search" on screen
+### 2026-12-07 · Global search is "Open Search" on screen (`5ff7e97`)
 - **What:**
   - Every label people see now says **Open Search**: the Openings tab (phones too), the header button, the admin page and its Edit card, the badge, the empty state, and the error messages.
   - The Published tab's origin filter and the Sector filter say it too. Migration **0023** renamed the stored name and sector of the feed row and its 41 jobs.
@@ -131,7 +131,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Note:** "OpenSearch" is Amazon's search product; check before using the name in a logo or trademark.
 - **Follow-up:** the demo video (`2026-12-04_global-search_v1.mp4`) still says "Global search"; re-record it with `record_global_search.py`.
 
-### 2026-12-04 · Global search: date range, closed jobs and credits written down
+### 2026-12-04 · Global search: date range, closed jobs and credits written down (`5ff7e97`)
 - **What:** ADR-0017 now has a "Date range" section, and its Consequences cover closed jobs that are still listed and jobs whose description asks for years of experience. A Global search demo video was recorded (see `demo/README.md`).
 - **Date range:** a search's first run (or one more than 78 h after its last call) asks for `week`; every scheduled run (72 h apart) asks for `3days`. Undated jobs are dated when found and stay listed up to 7 days.
 - **Closed jobs (you: "apply page is not found"):** "Associate Financial Analyst" (LinkedIn) was closed within a day ("No longer accepting applications", your screenshot) while Google still listed it.
