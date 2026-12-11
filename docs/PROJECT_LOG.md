@@ -41,7 +41,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Ops tab: anyone by email, trials for any email, daily numbers ([ADR-0020](adr/0020-ops-tab.md)) (`pending`)
+### 2026-12-11 · Ops tab: anyone by email, trials for any email, daily numbers ([ADR-0020](adr/0020-ops-tab.md)) (`62b635b`)
 - **What:**
   - **Today tab,** now the first tab of `/admin`:
     - look up any email: account, institute, plan, own usage for 30 days, model cost this month, emails sent, trial offers, History;
