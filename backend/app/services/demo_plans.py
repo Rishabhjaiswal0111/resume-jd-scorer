@@ -13,6 +13,7 @@ Accounts (password: the demo password):
 - Students on their own plans: Meera (Free, 10 companies followed, 2 jobs), Arjun (Trial,
   invited by Meera, 2 jobs), Kavya (Standard, set in the console, 2 jobs, fixes,
   tracker), Rohan (signed up, email not confirmed yet).
+- A 14-day trial offer for nisha@demo.jdscorer.app, who has no account (the ops tab).
 The resumes are synthetic, from the eval corpus, already used by the demo candidates.
 """
 
@@ -36,14 +37,16 @@ from app.db.models import (
     Organization,
     Program,
     Subscription,
+    TrialOffer,
     User,
 )
-from app.schemas.admin import ActionInput
+from app.schemas.admin import ActionInput, OpsTrialInput
 from app.schemas.me import AddJobInput
 from app.services import (
     admin_service,
     auth_service,
     institute_service,
+    ops_service,
     program_service,
     resume_fix_service,
     student_service,
@@ -56,6 +59,7 @@ log = get_logger(__name__)
 
 DOMAIN = "demo.jdscorer.app"
 ADMIN_EMAIL = "admin@jdscorer.app"
+OFFER_EMAIL = f"nisha@{DOMAIN}"  # no account: a trial offer (ADR-0020)
 # (opening title, company) pairs: open demo jobs; resumes by their corpus file name.
 STUDENTS = {
     "meera": (
@@ -265,6 +269,26 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
                 reason="Demo: extra checks for the placement week",
             ),
         )
+
+    # ---------------------------------------------------------------- ops: a trial offer
+    # Someone met at a college fair who hasn't signed up: the Today tab shows the offer, and
+    # it becomes a 14-day trial if that email signs up (ADR-0020). Made through the ops tab's
+    # own service, so its History row is real.
+    have_offer = (
+        await session.execute(select(TrialOffer.id).where(TrialOffer.email == OFFER_EMAIL))
+    ).first()
+    if have_offer is None:
+        await ops_service.trial(
+            session,
+            admin,
+            OpsTrialInput(
+                email=OFFER_EMAIL,
+                action="start",
+                days=14,
+                reason="Demo: met at the Hill College placement fair",
+            ),
+        )
+        summary.created.append(f"trial offer for {OFFER_EMAIL}")
 
     # ---------------------------------------------------------------- students on their own
     users: dict[str, User] = {}

@@ -35,11 +35,27 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 | New dependencies must be released at least 2 weeks ago; pin exact versions | Supply-chain safety |
 | Never commit real candidate data (resumes, names, employers) | Privacy; the repo is on GitHub |
 | UI follows [design-system.md](design-system.md); recruiter language; no cost or model on user pages | Consistent, client-ready UI; cost is admin data |
+| Every feature updates the demo: seed it (`make demo…`, re-runnable), add it to `scripts/demo-ready.sh` (rebuild + a sign-in check), list accounts in `docs/demo-accounts.md` one email per row, reinstall `make demo-app` | The Windows **JD Scorer Demo** app is how the product is shown; what it doesn't seed or check can't be demoed |
 | Any score-math change bumps `ENGINE_VERSION`; prompts are immutable once used (new `vN` file instead) | Old runs stay explainable and replayable |
 
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · The Windows demo app has everything up to the ops tab (`pending`)
+- **What:**
+  - **Rebuild demo data** (`scripts/demo-ready.sh rebuild`) now also runs `make demo-plans`, so it creates the platform admin, the institutes, the students on their own plans, Kavya's fixes and the console history.
+  - **Get demo ready** checks one sign-in of each kind: the team admin, five candidates, `admin@jdscorer.app`, an institute admin, and a Standard and a Free student. Its result line names the console sign-in.
+  - **`make demo-plans` adds a 14-day trial offer** for `nisha@demo.jdscorer.app`, who has no account. It's made through the ops service, so Today and History show it.
+  - **`docs/demo-accounts.md`:** one email per row (the app's Accounts window skipped the Hill College students' shared row), and "Where to look" rows for the offer.
+  - **Reinstalled** with `make demo-app`.
+- **Why:** the demo app is how the product is shown. It could neither rebuild nor check anything from the plans or console work.
+- **Checked:**
+  - `JDScorerDemo.exe --accounts-dump` lists the Hill students and the offer.
+  - `JDScorerDemo.exe --check`: all 10 steps OK, including the new sign-ins. The answerer it started was stopped.
+  - `make demo-plans` twice: the second run made nothing new.
+- **Found:** the first `make demo-app` stopped at the Desktop copy without its message; the rerun installed cleanly (the new .exe was most likely still being scanned).
+- **From now on:** a standing rule above.
 
 ### 2026-12-11 · Review: ops tab use cases and one consistent console UI (`962afb4`)
 - **Ops tab fixes** ([ADR-0020](adr/0020-ops-tab.md), "Review"):

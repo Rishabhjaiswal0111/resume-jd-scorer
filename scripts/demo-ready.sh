@@ -4,7 +4,7 @@
 #
 #   scripts/demo-ready.sh            check + start everything, verify demo sign-ins
 #   scripts/demo-ready.sh stop       stop API, web and Postgres (data is kept)
-#   scripts/demo-ready.sh rebuild    rebuild demo data (make demo + make demo-candidates)
+#   scripts/demo-ready.sh rebuild    rebuild demo data (make demo, demo-candidates, demo-plans)
 #
 # Besides normal output it prints machine-readable lines for the Windows app:
 #   @@step|<id>|<run|ok|warn|fail>|<message>
@@ -77,6 +77,8 @@ if [ "${1:-}" = "rebuild" ]; then
   api_ready || fail rebuild "The API isn't running" "Click 'Get demo ready' first, then rebuild."
   make demo || fail rebuild "make demo failed" "Read the log above; copy the report and paste it to Claude."
   make demo-candidates || fail rebuild "make demo-candidates failed" \
+    "Read the log above; copy the report and paste it to Claude."
+  make demo-plans || fail rebuild "make demo-plans failed" \
     "Read the log above; copy the report and paste it to Claude."
   ok rebuild "Demo data rebuilt"
   N=$(scripts/pending.sh --count)
@@ -177,12 +179,16 @@ bad=()
 for e in siobhan.o.briain yuki.petrov elena.kowal noah.sutherland fatima.okoye; do
   sign_in "$e@students.example.edu" || bad+=("$e")
 done
+# Institutes, plans and the admin console (make demo-plans): one of each kind.
+for e in admin@jdscorer.app head@hill.demo.jdscorer.app kavya@demo.jdscorer.app meera@demo.jdscorer.app; do
+  sign_in "$e" || bad+=("$e")
+done
 rm -f "$JAR"
 if [ ${#bad[@]} -gt 0 ]; then
-  warn accounts "Admin signs in; candidate(s) missing: ${bad[*]}" \
-    "Click 'Rebuild demo data' to add the 12 demo candidates."
+  warn accounts "Admin signs in; demo account(s) missing: ${bad[*]}" \
+    "Click 'Rebuild demo data' to add the demo candidates, institutes and students."
 else
-  ok accounts "Admin and candidate accounts sign in"
+  ok accounts "Team, candidate, institute, student and console accounts sign in"
 fi
 
 step llm "Checking the LLM"
@@ -215,5 +221,6 @@ echo
 echo "App:      $WEB"
 echo "API docs: $API/docs"
 echo "Admin:    demo@jdscorer.app / demo1234   (candidates: see docs/demo-accounts.md, password demo1234)"
-echo "@@info|Sign in as  demo@jdscorer.app  /  demo1234   (Accounts lists every demo sign-in)"
+echo "Console:  admin@jdscorer.app / demo1234   (Admin -> Today)"
+echo "@@info|Sign in as  demo@jdscorer.app  /  demo1234   ·  admin console: admin@jdscorer.app   (Accounts lists every sign-in)"
 [ "$WARNED" = 1 ] && echo "@@done|warn" || echo "@@done|ok"

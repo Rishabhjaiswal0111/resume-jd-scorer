@@ -49,7 +49,7 @@ All passwords are `demo1234`. Candidates start on **Jobs for you**.
 
 ## Institutes, plans and the admin console
 
-Made by `make demo-plans` (see "Rebuild the demo"). All passwords are `demo1234`.
+Made by `make demo-plans` (see "Rebuild the demo"; the Windows app's **Rebuild demo data** runs it too). All passwords are `demo1234`. One email per row: the Windows app's Accounts window reads these tables.
 
 | Role | Email | Password | What it shows |
 |---|---|---|---|
@@ -60,7 +60,9 @@ Made by `make demo-plans` (see "Rebuild the demo"). All passwords are `demo1234`
 | Student, Free | `meera@demo.jdscorer.app` | `demo1234` | 10 companies followed, jobs a day later; 1 fix, the rest locked; 2 extra jobs for inviting Arjun |
 | Student, Trial | `arjun@demo.jdscorer.app` | `demo1234` | The 7-day trial; joined with Meera's invite |
 | Student, email not confirmed | `rohan@demo.jdscorer.app` | `demo1234` | The code screen (dev shows the code); Free until confirmed |
-| Students of Hill College | `neha@hill.demo.jdscorer.app`, `aditya@hill.demo.jdscorer.app`, `farah@hill.demo.jdscorer.app` | `demo1234` | Students in an institute: the jobs it publishes |
+| Student of Hill College | `neha@hill.demo.jdscorer.app` | `demo1234` | Student in an institute: the jobs it publishes |
+| Student of Hill College | `aditya@hill.demo.jdscorer.app` | `demo1234` | Student in an institute: the jobs it publishes |
+| Student of Hill College | `farah@hill.demo.jdscorer.app` | `demo1234` | Student in an institute: the jobs it publishes |
 
 `demo@jdscorer.app` is the platform admin too, and is in **Demo Institute** (Standard plan). `make billing who=<email or institute>` explains any account's plan and usage.
 
@@ -89,6 +91,7 @@ These are from earlier live checks and have no programme. Each uses the password
 | Sign-up with a programme | (signed out) | http://localhost:5173/signup |
 | The admin console | `admin@jdscorer.app` | Admin → Clients → Hill College of Management |
 | Ops: look up an email, start or stop a trial | `admin@jdscorer.app` | Admin → Today → `meera@demo.jdscorer.app` |
+| A trial offer for someone not signed up yet | `admin@jdscorer.app` | Admin → Today → `nisha@demo.jdscorer.app` (14 days; it starts if Nisha signs up) |
 | An institute's own page | `head@hill.demo.jdscorer.app` | Institute |
 | Resume fixes (all) | `kavya@demo.jdscorer.app` | Jobs → Assistant Manager - Unit Supply Chain → Fixes |
 | Free: the feed a day later, the plan page | `meera@demo.jdscorer.app` | Jobs → Find jobs; Plan |
@@ -103,5 +106,6 @@ make demo-plans        # institutes, students on their own plans, fixes, console
 ```
 
 - **Order:** run `make demo-candidates` after `make demo`, and `make demo-plans` after that (run it again once its jobs are scored, to ask for Kavya's fixes). Run it again once scoring and prep have finished to add the prep activity. It's safe to repeat.
+- **Windows app:** **Rebuild demo data** in JD Scorer Demo runs all three in this order (`scripts/demo-ready.sh rebuild`). **Get demo ready** checks one sign-in of each kind: the team admin, five candidates, the platform admin, an institute admin, and a Standard and a Free student.
 - **Manual mode:** the LLM runs in manual mode here. JD reads and match checks wait in `backend/var/manual_llm/` until answered. `make start` and the demo app start the automatic answerer (`make answerer`), which answers each one in about 10 s with Claude Code. `make pending` lists any still waiting.
 - **Data changes:** scores and activity above change if the data is rebuilt or used.

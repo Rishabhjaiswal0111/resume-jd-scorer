@@ -709,7 +709,7 @@ namespace JDScorerDemo
         void Rebuild()
         {
             DialogResult r = MessageBox.Show(this,
-                "Rebuild the demo data?\n\nThis runs make demo and make demo-candidates. In manual LLM mode, new scoring waits until Claude Code answers the pending prompts.",
+                "Rebuild the demo data?\n\nThis runs make demo, make demo-candidates and make demo-plans (institutes, students on their own plans, the admin console). In manual LLM mode, new scoring waits until Claude Code answers the pending prompts.",
                 "Rebuild demo data", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
             if (r == DialogResult.OK) Run("rebuild");
         }
