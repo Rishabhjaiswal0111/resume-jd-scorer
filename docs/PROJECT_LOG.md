@@ -41,7 +41,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-11 · Review: ops tab use cases and one consistent console UI (`pending`)
+### 2026-12-11 · Review: ops tab use cases and one consistent console UI (`962afb4`)
 - **Ops tab fixes** ([ADR-0020](adr/0020-ops-tab.md), "Review"):
   - "Paid" became **New paying**: an upgrade between paid plans no longer counts.
   - The lookup is a POST, so emails stay out of URLs and access logs.
