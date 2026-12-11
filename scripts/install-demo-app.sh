@@ -45,7 +45,10 @@ cp "$DEST/JDScorerDemo.exe" "$(wslpath -u "$DESKTOP_WIN")/JD Scorer Demo.exe" 2>
   \$lnk.WorkingDirectory = '$DEST_WIN'
   \$lnk.Description = 'Get the JD Scorer demo ready'
   \$lnk.Save()
-  Remove-Item -ErrorAction SilentlyContinue (Join-Path ([Environment]::GetFolderPath('Desktop')) 'JD Scorer Demo.lnk')
+  # An old Desktop shortcut (the .exe is there now). Only if present: a failed Remove-Item,
+  # even silenced, makes powershell exit 1 and stops this script before 'Installed'.
+  \$old = Join-Path ([Environment]::GetFolderPath('Desktop')) 'JD Scorer Demo.lnk'
+  if (Test-Path \$old) { Remove-Item \$old }
 ") | tr -d '\r'
 
 printf '\033[32mInstalled: %s\\JD Scorer Demo.exe  (also in the Start menu)\033[0m\n' "$DESKTOP_WIN"

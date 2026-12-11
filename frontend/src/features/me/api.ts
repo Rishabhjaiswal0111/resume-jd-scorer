@@ -44,6 +44,53 @@ export function useMyResumes() {
 }
 
 /** Add a resume to my library (the first one, or `makeDefault`, becomes the default). */
+export type ResumePreview = components['schemas']['ResumePreview']
+
+/** One of my resumes as we read it (loaded when its preview opens). */
+export function useResumePreview(id: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.myResumes, id] as const,
+    queryFn: () => apiFetch<ResumePreview>(`/me/resumes/${id}`),
+    enabled: Boolean(id),
+  })
+}
+
+export function useRemoveResume() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<MyResume[]>(`/me/resumes/${id}`, { method: 'DELETE' }),
+    onSuccess: (list) => queryClient.setQueryData(queryKeys.myResumes, list),
+  })
+}
+
+/** How many resumes the plan keeps (Free: 1, so a new upload replaces it). Same cache as
+ * the plan page. */
+export function useResumeLimit(): number | undefined {
+  const plan = useQuery({
+    queryKey: queryKeys.myPlan,
+    queryFn: () => apiFetch<components['schemas']['MyPlan']>('/me/plan'),
+    staleTime: 30_000,
+  })
+  return plan.data?.limits.resumes
+}
+
+export const RESUME_MAX_BYTES = 10 * 1024 * 1024 // the API's max_upload_bytes
+
+/** Why this pick can't be uploaded, checked before sending (the API checks again):
+ * one file, a PDF, not empty, at most 10 MB. */
+export function resumeFileProblem(files: File[]): string | null {
+  if (files.length > 1) return 'Add one resume at a time.'
+  const file = files[0]
+  if (!file) return null
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+  if (!pdf)
+    return 'We only take PDF resumes for now. Save or export your resume as a PDF (Word or Google Docs: File, then Download or Save as PDF) and upload that.'
+  if (file.size === 0) return "This file is empty. Choose your resume's PDF again."
+  if (file.size > RESUME_MAX_BYTES)
+    return 'This file is over 10 MB. Export a smaller PDF (most resumes are under 1 MB).'
+  return null
+}
+
 export function useAddResume() {
   const queryClient = useQueryClient()
   return useMutation({

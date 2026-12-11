@@ -36,6 +36,24 @@
 - **Library and default:** `candidate_resumes` holds each account's resumes; `users.resume_document_id` is the default. The first resume becomes the default.
 - **A different resume per job:** "Check my match" takes `resume_id` (the default when none is given). Checking a job again with another resume re-points the same application and re-scores it, so there is still one application per account and job, and scores can differ by job.
 - **Isolation:** another account's resume id answers 404.
+- **Update 11 Dec: PDF only, a preview, remove.**
+  - **PDF only for now.** The page says so ("PDF only, up to 10 MB") and checks a pick before uploading: one file, a PDF, not empty, at most 10 MB. The API checks again.
+  - **Plain messages:** a file the API can't use gets the same code with words a student can act on (`applicant_service.resume_problem`):
+    - not a PDF (Word, text, an image): export as PDF;
+    - empty;
+    - over 10 MB;
+    - more than 20 pages;
+    - too much text;
+    - damaged or cut short;
+    - password-protected;
+    - a scan or a picture with no text;
+    - fonts that don't map to letters.
+
+    The team's uploads keep the engine's wording.
+  - **The same file again** keeps one entry, and the page says "already in your resumes".
+  - **Preview:** `GET /me/resumes/{id}` (what we read: name, pages, text) and `GET /me/resumes/{id}/file` (the PDF, inline): the PDF on wide screens, the text on phones.
+  - **Remove:** `DELETE /me/resumes/{id}` takes a resume out of the library. Jobs already checked with it keep it. The default can't go until another is the default.
+  - **A plan that keeps one resume (Free):** the upload says a new one replaces it.
 
 ### 7. The team sees who applied
 - **Who:** `users.program` (degree / programme, asked at sign-up, editable). An application's candidate row carries the account's name, not a name guessed from the PDF.

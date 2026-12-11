@@ -236,5 +236,5 @@ echo
 echo "App:      $WEB"
 echo "API docs: $API/docs"
 echo "Logins:   see above, or docs/demo-accounts.md (Demo logins)"
-echo "@@info|Each opens in a new tab, already signed in   (Accounts lists every sign-in)"
+echo "@@info|Each opens already signed in, on its own address   (Accounts lists every sign-in)"
 [ "$WARNED" = 1 ] && echo "@@done|warn" || echo "@@done|ok"

@@ -23,7 +23,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 534 backend + 85 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Tests:** 544 backend + 89 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -41,6 +41,21 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · Demo logins open in a private window; resumes: PDF only, preview, remove (`pending`)
+- **What:**
+  - **Private windows:** the demo app's **Open as** buttons open the default browser privately (Edge InPrivate, Chrome / Brave Incognito, Firefox private), already signed in by the sign-in link. Nothing stays signed in after the window closes. The browser is read from Windows' default; Edge is the fallback. **Private window** (ticked by default) switches back to a normal tab. `--browser-command URL OUT` prints the command (here: `msedge.exe --inprivate …`).
+  - **Students' resumes ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md) §6, update):**
+    - "PDF only, up to 10 MB" on the upload, checked before uploading (one file, PDF, not empty, ≤ 10 MB).
+    - Every file the API refuses gets the same code and a message saying what to do. Checked live with real files: empty, Word, text, renamed text, over 10 MB, truncated, corrupt, password-protected, scanned, a blank page, 25 pages.
+    - The same file again: "already in your resumes".
+    - **Preview** of each resume (the PDF; the text on phones) and **Remove** (not the default; checked jobs keep theirs).
+    - A plan that keeps one resume says a new one replaces it.
+- **Found, and fixed:** `make demo-app` "failed once, then worked" because its PowerShell step exited 1 when there was no old Desktop shortcut to remove. It installs cleanly now.
+- **Checked:**
+  - Tests: 544 backend (+10 in `test_resume_library.py`: 8 refused files, the page limit, then preview, the file, a duplicate, another student's 404, the default kept, remove) and 89 frontend (+4 in `ResumesCard.test.tsx`).
+  - Browser as the individual student at 1280 and 390 px: the preview opens (text on the phone), and a Word file is refused before uploading.
+  - The installed demo app: 10 of 10 OK, the four buttons and the Private window box.
 
 ### 2026-12-11 · Four separate demo logins, opened from the demo app (`6d08559`)
 - **What:**

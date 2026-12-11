@@ -38,6 +38,15 @@ class ProfileUpdate(BaseModel):
     program_id: UUID | None = None
 
 
+class ResumePreview(BaseModel):
+    """One of my resumes as we read it: what the match check sees."""
+
+    id: UUID
+    filename: str
+    page_count: int
+    text: str
+
+
 class MyResume(BaseModel):
     id: UUID
     filename: str

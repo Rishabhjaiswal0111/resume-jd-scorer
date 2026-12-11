@@ -3,12 +3,13 @@ the job's interview prep (docs/adr/0015). Candidates only: the team gets 403."""
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import candidate_user
-from app.api.uploads import read_pdf
+from app.api.uploads import inline_file, read_pdf
 from app.core.config import Settings, get_settings
+from app.core.errors import PdfScannedError, PdfTooLargeError, PdfUnreadableError
 from app.db.models import User
 from app.db.session import get_session, get_sessionmaker
 from app.schemas.engagement import ItemFlag, PortalReport, PortalView
@@ -27,6 +28,7 @@ from app.schemas.me import (
     OpenSearchInput,
     OpenSearchResult,
     ProfileUpdate,
+    ResumePreview,
     TrackedJobDetail,
     TrackedJobs,
     TrackerInput,
@@ -94,10 +96,52 @@ async def add_resume(
 ) -> MyResume:
     """Add a resume (PDF). The first one is the default; `make_default` makes this one it.
     Jobs already checked keep the resume they were checked with."""
-    pdf = await read_pdf(resume, settings)
-    return await applicant_service.add_resume(
-        session, get_storage(), settings, user, pdf, make_default=make_default
+    try:
+        pdf = await read_pdf(resume, settings)
+        if not pdf.data:
+            raise PdfUnreadableError("Empty file", details={"reason": "empty"})
+        return await applicant_service.add_resume(
+            session, get_storage(), settings, user, pdf, make_default=make_default
+        )
+    except (PdfUnreadableError, PdfScannedError, PdfTooLargeError) as error:
+        # The same code, in words for a student: PDF only, and what to do.
+        raise applicant_service.resume_problem(
+            error, settings.max_upload_bytes, settings.max_pdf_pages
+        ) from error
+
+
+@router.get("/resumes/{resume_id}", response_model=ResumePreview)
+async def resume_preview(
+    resume_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResumePreview:
+    """One of my resumes as we read it (what the match check sees)."""
+    document, text = await applicant_service.resume_preview(session, get_storage(), user, resume_id)
+    return ResumePreview(
+        id=resume_id, filename=document.original_filename, page_count=document.page_count, text=text
     )
+
+
+@router.get("/resumes/{resume_id}/file", response_class=Response)
+async def resume_file(
+    resume_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    """The PDF itself, for the in-page preview."""
+    document, _ = await applicant_service.resume_preview(session, get_storage(), user, resume_id)
+    return inline_file(document, await get_storage().get(document.storage_key))
+
+
+@router.delete("/resumes/{resume_id}", response_model=list[MyResume])
+async def remove_resume(
+    resume_id: UUID,
+    user: User = Depends(candidate_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[MyResume]:
+    """Take a resume out of my library (not the default; checked jobs keep theirs)."""
+    return await applicant_service.remove_resume(session, get_storage(), user, resume_id)
 
 
 @router.post("/resumes/{resume_id}/default", response_model=list[MyResume])

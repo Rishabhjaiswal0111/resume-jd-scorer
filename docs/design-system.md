@@ -50,7 +50,7 @@ Generic (`src/components/ui/`):
 | `Stat` | a labelled number in a `<dl>` (headline counts) |
 | `Input`, `Textarea` | every text field (same border, radius and focus ring) |
 | `Select` | a native `<select>` styled like `Input` (best on phones and screen readers) |
-| `FilesDropzone` | uploading one or many files at once; `compact` makes it a single row above a list |
+| `FilesDropzone` | uploading one or many files at once; `compact` makes it a single row above a list; `single` for one file ("Choose a file"). Say what's accepted in `hint` ("PDF only, up to 10 MB") and check a pick before uploading |
 | `DocumentPreview` | a stored PDF shown inline with a PDF / Text switch and "Open original"; text by default below `md` (phones don't render PDFs inline) |
 | `Tabs` | page sections (underline tabs with optional counts); the caller renders the panel. Labels never wrap: give a `shortLabel` (shown below `sm`) when a long label would not fit on a phone |
 | `HighlightedText` | search snippets: `\u0001…\u0002` markers become `<mark>`, never HTML |

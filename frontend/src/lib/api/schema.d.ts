@@ -1439,6 +1439,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/resumes/{resume_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resume Preview
+         * @description One of my resumes as we read it (what the match check sees).
+         */
+        get: operations["resume_preview_api_v1_me_resumes__resume_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove Resume
+         * @description Take a resume out of my library (not the default; checked jobs keep theirs).
+         */
+        delete: operations["remove_resume_api_v1_me_resumes__resume_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/resumes/{resume_id}/default": {
         parameters: {
             query?: never;
@@ -1450,6 +1474,26 @@ export interface paths {
         put?: never;
         /** Set Default Resume */
         post: operations["set_default_resume_api_v1_me_resumes__resume_id__default_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/resumes/{resume_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resume File
+         * @description The PDF itself, for the in-page preview.
+         */
+        get: operations["resume_file_api_v1_me_resumes__resume_id__file_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5037,6 +5081,23 @@ export interface components {
              */
             status: "none" | "queued" | "generating" | "ready" | "failed";
         };
+        /**
+         * ResumePreview
+         * @description One of my resumes as we read it: what the match check sees.
+         */
+        ResumePreview: {
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Page Count */
+            page_count: number;
+            /** Text */
+            text: string;
+        };
         /** RunDetail */
         RunDetail: {
             /** Cons */
@@ -8116,6 +8177,68 @@ export interface operations {
             };
         };
     };
+    resume_preview_api_v1_me_resumes__resume_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_resume_api_v1_me_resumes__resume_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyResume"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_default_resume_api_v1_me_resumes__resume_id__default_post: {
         parameters: {
             query?: never;
@@ -8135,6 +8258,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyResume"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_file_api_v1_me_resumes__resume_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -17,7 +17,7 @@ On Windows: double-click **JD Scorer Demo** (installed by `make demo-app`). Keep
 
 ## Demo logins
 
-One login per kind of user, each with its own email and password, so a demo never mixes them up. On Windows, **JD Scorer Demo** shows an **Open as** button for each once the demo is ready: it opens a new tab, already signed in, on its own address (`ops.localhost`, `demo.localhost`, `college.localhost`, `student.localhost`), so all four stay signed in side by side in one browser. By hand: http://ops.localhost:5173/api/v1/auth/demo-login/ops (and `demo`, `college`, `student`). Not available in production.
+One login per kind of user, each with its own email and password, so a demo never mixes them up. On Windows, **JD Scorer Demo** shows an **Open as** button for each once the demo is ready: it opens your default browser in a private window (InPrivate / Incognito; untick **Private window** for a normal tab), already signed in, on its own address (`ops.localhost`, `demo.localhost`, `college.localhost`, `student.localhost`), so all four stay signed in side by side in one browser. By hand: http://ops.localhost:5173/api/v1/auth/demo-login/ops (and `demo`, `college`, `student`). Not available in production.
 
 | Login | Email | Password | What it shows |
 |---|---|---|---|

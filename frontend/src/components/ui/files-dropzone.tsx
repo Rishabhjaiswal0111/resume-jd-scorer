@@ -14,6 +14,8 @@ export function FilesDropzone(props: {
   onFiles: (files: File[]) => void
   disabled?: boolean
   compact?: boolean
+  /** One file at a time ("Choose a file"); a drop of several still reaches onFiles. */
+  single?: boolean
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -54,14 +56,17 @@ export function FilesDropzone(props: {
         aria-hidden
       />
       <span className="text-sm">
-        <span className="font-medium text-primary">Choose files</span> or drag them here
+        <span className="font-medium text-primary">
+          {props.single ? 'Choose a file' : 'Choose files'}
+        </span>{' '}
+        {props.single ? 'or drag it here' : 'or drag them here'}
       </span>
       <span className="text-xs text-muted-foreground">{props.hint}</span>
       <input
         ref={input}
         id={id}
         type="file"
-        multiple
+        multiple={!props.single}
         accept={props.accept}
         aria-label={props.label}
         disabled={props.disabled}

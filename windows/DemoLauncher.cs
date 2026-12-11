@@ -7,6 +7,7 @@
 //   JDScorerDemo.exe                          open the window and get the demo ready
 //   JDScorerDemo.exe --check report.txt       no window: run the checks, write a report, exit 0/1/2
 //   JDScorerDemo.exe --screenshot out.png     open, run, save a picture of the window, close
+//   JDScorerDemo.exe --browser-command URL OUT  write the private-window command it would run
 //   --distro NAME  --project PATH             override the .ini
 //
 // Written for the C# 5 compiler that ships with Windows (.NET Framework 4.x): no $"" strings, no ?.
@@ -38,6 +39,13 @@ namespace JDScorerDemo
             Settings settings = Settings.Load(args);
             string dump = Settings.Arg(args, "--accounts-dump"); // testing: <markdown file> <output file>
             if (dump != null) { File.WriteAllText(args[args.Length - 1], AccountsForm.Dump(File.ReadAllText(dump))); return 0; }
+            string browser = Settings.Arg(args, "--browser-command"); // testing: <url> <out file>; opens nothing
+            if (browser != null)
+            {
+                string[] cmd = Browser.PrivateCommand(browser);
+                File.WriteAllText(args[args.Length - 1], cmd == null ? "normal tab: " + browser : cmd[0] + " " + cmd[1]);
+                return 0;
+            }
             string check = Settings.Arg(args, "--check");
             if (check != null) return Headless(settings, check);
 
@@ -59,6 +67,78 @@ namespace JDScorerDemo
             finished.WaitOne();
             File.WriteAllText(reportPath, runner.Report(), new UTF8Encoding(false));
             return result == "ok" ? 0 : result == "warn" ? 2 : 1;
+        }
+    }
+
+    // ------------------------------------------------------------------ browser
+
+    // Opens a URL in a private window of the default browser, so a demo login leaves
+    // nothing behind (no saved session, no history). The sign-in link still signs in.
+    static class Browser
+    {
+        // exe + arguments, or null when no browser with a private mode is found.
+        public static string[] PrivateCommand(string url)
+        {
+            string exe = DefaultBrowserExe();
+            string flag = exe == null ? null : PrivateFlag(exe);
+            if (flag == null)
+            {
+                exe = EdgeExe(); // part of every Windows 10/11
+                flag = exe == null ? null : "--inprivate";
+            }
+            if (flag == null) return null;
+            return new string[] { exe, flag + " \"" + url + "\"" };
+        }
+
+        public static void Open(string url, bool privately)
+        {
+            string[] cmd = privately ? PrivateCommand(url) : null;
+            if (cmd == null) { Process.Start(url); return; }
+            Process.Start(new ProcessStartInfo(cmd[0], cmd[1]) { UseShellExecute = false });
+        }
+
+        static string PrivateFlag(string exe)
+        {
+            string name = Path.GetFileName(exe).ToLowerInvariant();
+            if (name == "msedge.exe") return "--inprivate";
+            if (name == "firefox.exe") return "-private-window";
+            if (name == "chrome.exe" || name == "brave.exe" || name == "vivaldi.exe" || name == "chromium.exe") return "--incognito";
+            if (name == "opera.exe" || name == "launcher.exe") return "--private";
+            return null;
+        }
+
+        static string DefaultBrowserExe()
+        {
+            try
+            {
+                string progId = null;
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice"))
+                    if (k != null) progId = k.GetValue("ProgId") as string;
+                if (string.IsNullOrEmpty(progId)) return null;
+                string command = null;
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(progId + @"\shell\open\command"))
+                    if (k != null) command = k.GetValue("") as string;
+                if (string.IsNullOrEmpty(command)) return null;
+                command = command.Trim();
+                string exe = command.StartsWith("\"")
+                    ? command.Substring(1, command.IndexOf('"', 1) - 1)
+                    : command.Split(' ')[0];
+                return File.Exists(exe) ? exe : null;
+            }
+            catch { return null; }
+        }
+
+        static string EdgeExe()
+        {
+            foreach (string root in new string[] {
+                Environment.GetEnvironmentVariable("ProgramFiles(x86)"), Environment.GetEnvironmentVariable("ProgramFiles") })
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                string exe = Path.Combine(root, @"Microsoft\Edge\Application\msedge.exe");
+                if (File.Exists(exe)) return exe;
+            }
+            return null;
         }
     }
 
@@ -439,6 +519,7 @@ namespace JDScorerDemo
 
         Label headline, hintLabel, infoLabel;
         FlowLayoutPanel loginPanel;
+        CheckBox privateBox;
         readonly ToolTip tips = new ToolTip();
         Panel hintPanel;
         ListView list;
@@ -724,15 +805,25 @@ namespace JDScorerDemo
         void AddLogin(string[] parts)
         {
             if (loginPanel.Controls.Count == 0)
+            {
                 loginPanel.Controls.Add(new Label { Text = "Open as", AutoSize = true, ForeColor = Muted, Margin = new Padding(6, 12, 6, 0) });
+                // After the buttons (re-added below): private by default, so nothing is left signed in.
+                if (privateBox == null)
+                {
+                    privateBox = new CheckBox { Text = "Private window", Checked = true, AutoSize = true, Margin = new Padding(12, 11, 0, 0) };
+                    tips.SetToolTip(privateBox, "Incognito / InPrivate: signed in for this window only, nothing saved");
+                }
+            }
             string url = parts[4];
             Button b = MakeButton(parts[1], false, delegate
             {
-                try { Process.Start(url); }
+                try { Browser.Open(url, privateBox.Checked); }
                 catch (Exception ex) { MessageBox.Show(this, "Could not open the browser: " + ex.Message, Text); }
             });
-            tips.SetToolTip(b, parts[2] + "  /  " + parts[3] + "\nOpens in a new tab, signed in");
+            tips.SetToolTip(b, parts[2] + "  /  " + parts[3] + "\nOpens signed in");
+            loginPanel.Controls.Remove(privateBox);
             loginPanel.Controls.Add(b);
+            loginPanel.Controls.Add(privateBox);
             loginPanel.Visible = true;
         }
 

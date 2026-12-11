@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -353,6 +353,87 @@ async def _library_entry(session: AsyncSession, user: User, resume_id: UUID) -> 
     if row is None:
         raise NotFoundError("Resume not found")
     return row
+
+
+# What a student is told when a resume can't be used: what happened, then what to do.
+# (The team's uploads keep the engine's wording.) Keyed by the error's details["reason"]
+# or its code.
+RESUME_PROBLEMS = {
+    "empty": "This file is empty. Choose your resume's PDF again.",
+    "bad_magic": (
+        "We only take PDF resumes for now. Save or export your resume as a PDF "
+        "(Word or Google Docs: File, then Download or Save as PDF) and upload that."
+    ),
+    "encrypted": (
+        "This PDF is password-protected. Save a copy without a password and upload that."
+    ),
+    "broken_text_layer": (
+        "We can't read the text in this PDF. Export it again from the original document "
+        "and upload the new copy."
+    ),
+    "PDF_SCANNED": (
+        "We can't find any text in this PDF: it looks like a scan or a picture. Upload a PDF "
+        "exported from your document, where you can select the words."
+    ),
+    "PDF_UNREADABLE": (
+        "This PDF looks damaged and can't be opened. Export it again and upload the new copy."
+    ),
+}
+
+
+def resume_problem(error: AppError, max_bytes: int, max_pages: int) -> AppError:
+    """The same error (code, status, details) in words for a student."""
+    details = dict(error.details or {})
+    reason = str(details.get("reason", ""))
+    if error.code == "PDF_TOO_LARGE":
+        if "page_count" in details:
+            message = (
+                f"This PDF has {details['page_count']} pages. A resume can have at most "
+                f"{max_pages}: upload a shorter one."
+            )
+        elif "char_count" in details:
+            message = "This PDF has too much text for a resume. Upload a shorter one."
+        else:
+            message = (
+                f"This file is over {max_bytes // (1024 * 1024)} MB. Export a smaller PDF "
+                "(most resumes are under 1 MB)."
+            )
+    else:
+        message = RESUME_PROBLEMS.get(reason) or RESUME_PROBLEMS.get(error.code, error.message)
+    log.info("resume_refused", code=error.code, reason=reason or None)
+    refused = type(error)(message, details=details)
+    return refused
+
+
+async def resume_preview(
+    session: AsyncSession, storage: Storage, user: User, resume_id: UUID
+) -> tuple[Document, str]:
+    """One of my resumes and the text we read from it (404 for anyone else's)."""
+    document = await _library_entry(session, user, resume_id)
+    text = (await storage.get(document.text_storage_key)).decode("utf-8", "replace")
+    return document, text
+
+
+async def remove_resume(
+    session: AsyncSession, storage: Storage, user: User, resume_id: UUID
+) -> list[MyResume]:
+    """Take a resume out of my library. Jobs already checked with it keep it. The default
+    can't go: make another one the default first."""
+    document = await _library_entry(session, user, resume_id)
+    account = await session.get(User, user.id)
+    assert account is not None  # noqa: S101 - the signed-in user
+    if account.resume_document_id == document.id:
+        raise ValidationFailedError(
+            "This is your default resume. Make another one the default first, then remove it."
+        )
+    await session.execute(
+        delete(CandidateResume).where(
+            CandidateResume.id == resume_id, CandidateResume.user_id == user.id
+        )
+    )
+    await session.commit()
+    log.info("resume_removed", user_id=str(user.id), document_id=str(document.id))
+    return await my_resumes(session, storage, account)
 
 
 async def set_default(

@@ -8868,6 +8868,36 @@
         "title": "ResumeFixesView",
         "type": "object"
       },
+      "ResumePreview": {
+        "description": "One of my resumes as we read it: what the match check sees.",
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "page_count",
+          "text"
+        ],
+        "title": "ResumePreview",
+        "type": "object"
+      },
       "RunDetail": {
         "properties": {
           "cons": {
@@ -14257,6 +14287,96 @@
         ]
       }
     },
+    "/api/v1/me/resumes/{resume_id}": {
+      "delete": {
+        "description": "Take a resume out of my library (not the default; checked jobs keep theirs).",
+        "operationId": "remove_resume_api_v1_me_resumes__resume_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyResume"
+                  },
+                  "title": "Response Remove Resume Api V1 Me Resumes  Resume Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Resume",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "description": "One of my resumes as we read it (what the match check sees).",
+        "operationId": "resume_preview_api_v1_me_resumes__resume_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Preview",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/resumes/{resume_id}/default": {
       "post": {
         "operationId": "set_default_resume_api_v1_me_resumes__resume_id__default_post",
@@ -14299,6 +14419,43 @@
           }
         },
         "summary": "Set Default Resume",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/resumes/{resume_id}/file": {
+      "get": {
+        "description": "The PDF itself, for the in-page preview.",
+        "operationId": "resume_file_api_v1_me_resumes__resume_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume File",
         "tags": [
           "me"
         ]

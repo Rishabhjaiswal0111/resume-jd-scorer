@@ -1,13 +1,23 @@
-import { CircleCheck, CircleHelp, CircleMinus, CircleX, FileText, Pencil } from 'lucide-react'
+import {
+  CircleCheck,
+  CircleHelp,
+  CircleMinus,
+  CircleX,
+  FileText,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { DocumentPreview } from '@/components/ui/document-preview'
 import { Field } from '@/components/ui/field'
 import { FilesDropzone } from '@/components/ui/files-dropzone'
 import { Select } from '@/components/ui/select'
 import { WorkInProgress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ScoreRing } from '@/components/score/score-ring'
 import { VerdictBadge } from '@/components/score/verdict-badge'
 import { formatDate, formatDateTime } from '@/lib/format'
@@ -16,9 +26,13 @@ import { cn } from '@/lib/utils'
 
 import {
   isChecking,
+  resumeFileProblem,
   useAddResume,
   useMyProfile,
   useMyResumes,
+  useRemoveResume,
+  useResumeLimit,
+  useResumePreview,
   useSetDefaultResume,
   useUpdateProfile,
   type MatchBrief,
@@ -109,13 +123,63 @@ export function ProfileCard() {
   )
 }
 
-/** Your resumes: one default, more for particular jobs; add one or change the default. */
+/** One resume as we read it: the PDF (or its text on phones), loaded when opened. */
+function ResumePreviewPanel({ id }: { id: string }) {
+  const preview = useResumePreview(id)
+  if (preview.isPending) return <Skeleton className="h-40" />
+  if (preview.isError)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {preview.error.message}
+      </p>
+    )
+  return (
+    <DocumentPreview
+      title={preview.data.filename}
+      src={`/api/v1/me/resumes/${id}/file`}
+      isPdf
+      text={preview.data.text}
+    />
+  )
+}
+
+/** Your resumes: one default, more for particular jobs; add one, look at one, change the
+ * default or remove one. PDF only: checked here before uploading, and again by the API. */
 export function ResumesCard() {
   const resumes = useMyResumes()
   const add = useAddResume()
   const setDefault = useSetDefaultResume()
+  const remove = useRemoveResume()
+  const keeps = useResumeLimit()
   const [makeDefault, setMakeDefault] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const list = resumes.data ?? []
+
+  function upload(files: File[]) {
+    setNote(null)
+    const why = resumeFileProblem(files)
+    setProblem(why)
+    const file = files[0]
+    if (why || !file) return
+    const before = new Set(list.map((r) => r.id))
+    add.mutate(
+      { file, makeDefault },
+      {
+        onSuccess: (r) =>
+          setNote(before.has(r.id) ? `${r.filename} is already in your resumes.` : null),
+      },
+    )
+  }
+
+  function removeOne(id: string, filename: string) {
+    if (!window.confirm(`Remove ${filename}? Jobs you checked with it keep it.`)) return
+    if (open === id) setOpen(null)
+    remove.mutate(id)
+  }
+
+  const error = problem ?? (add.error ?? setDefault.error ?? remove.error)?.message
   return (
     <Card>
       <CardContent className="space-y-3 pt-4 sm:pt-6">
@@ -123,30 +187,50 @@ export function ResumesCard() {
         {list.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {list.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{r.filename}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {formatDate(r.uploaded_at)}
-                    {r.jobs ? ` · ${r.jobs} job${r.jobs === 1 ? '' : 's'}` : ''}
+              <li key={r.id} className="space-y-3 px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{r.filename}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDate(r.uploaded_at)}
+                      {r.jobs ? ` · ${r.jobs} job${r.jobs === 1 ? '' : 's'}` : ''}
+                    </span>
                   </span>
-                </span>
-                {r.is_default ? (
-                  <Badge tone="accent">Default</Badge>
-                ) : (
                   <Button
                     size="sm"
                     variant="ghost"
-                    pending={setDefault.isPending && setDefault.variables === r.id}
-                    disabled={setDefault.isPending}
-                    onClick={() => setDefault.mutate(r.id)}
+                    aria-expanded={open === r.id}
+                    onClick={() => setOpen(open === r.id ? null : r.id)}
                   >
-                    Make default
+                    {open === r.id ? 'Hide' : 'Preview'}
                   </Button>
-                )}
+                  {r.is_default ? (
+                    <Badge tone="accent">Default</Badge>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        pending={setDefault.isPending && setDefault.variables === r.id}
+                        disabled={setDefault.isPending}
+                        onClick={() => setDefault.mutate(r.id)}
+                      >
+                        Make default
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Remove ${r.filename}`}
+                        pending={remove.isPending && remove.variables === r.id}
+                        disabled={remove.isPending}
+                        onClick={() => removeOne(r.id, r.filename)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {open === r.id && <ResumePreviewPanel id={r.id} />}
               </li>
             ))}
           </ul>
@@ -157,12 +241,17 @@ export function ResumesCard() {
           <>
             <FilesDropzone
               compact
+              single
               label={list.length ? 'Add another resume' : 'Add your resume'}
-              hint="PDF"
+              hint={
+                keeps === 1 && list.length > 0
+                  ? 'PDF only, up to 10 MB · your plan keeps one: this replaces it'
+                  : 'PDF only, up to 10 MB'
+              }
               accept="application/pdf,.pdf"
-              onFiles={(files) => files[0] && add.mutate({ file: files[0], makeDefault })}
+              onFiles={upload}
             />
-            {list.length > 0 && (
+            {list.length > 0 && keeps !== 1 && (
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <input
                   type="checkbox"
@@ -175,9 +264,14 @@ export function ResumesCard() {
             )}
           </>
         )}
-        {(add.error ?? setDefault.error) && (
+        {error && (
           <p role="alert" className="text-sm text-destructive">
-            {(add.error ?? setDefault.error)?.message}
+            {error}
+          </p>
+        )}
+        {note && !error && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {note}
           </p>
         )}
       </CardContent>
