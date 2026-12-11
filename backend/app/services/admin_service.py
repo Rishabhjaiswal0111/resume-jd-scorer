@@ -210,6 +210,17 @@ async def _holder(
     return sub, None, user
 
 
+async def client_row(session: AsyncSession, kind: str, client_id: UUID) -> ClientRow:
+    """One client's list row (due changes applied; the caller commits)."""
+    sub, org, user = await _holder(session, kind, client_id)
+    if user is not None:
+        sub = await billing.apply_due(session, sub)
+    last = max(
+        (await _last_active(session, await _people_ids(session, org, user))).values(), default=None
+    )
+    return await _row(session, sub, org=org, user=user, last_active=last, now=datetime.now(UTC))
+
+
 async def _people_ids(
     session: AsyncSession, org: Organization | None, user: User | None
 ) -> list[UUID]:
@@ -452,6 +463,33 @@ async def act(
             seats=body.seats,
             reason=body.reason,
         )
+    elif body.action == "start_trial":
+        # A fresh trial (default length, or `days`): for someone on Free, whose trial
+        # ended, or an institute that ended. Never over a paid plan or a running trial.
+        if sub.status == "trial":
+            raise ValidationFailedError("Already on a trial: extend it instead")
+        if sub.status == "suspended":
+            raise ValidationFailedError("Suspended: resume it first")
+        if sub.status == "active" and not _is_free(sub):
+            raise ValidationFailedError("They're on a paid plan: change the plan instead")
+        code = catalog.INSTITUTE_TRIAL if org is not None else catalog.STUDENT_TRIAL
+        sub = await billing.start_subscription(
+            session,
+            await billing.plan_by_code(session, code),
+            organization_id=org.id if org else None,
+            user_id=None if org else _student(user).id,
+            reason=body.reason,
+            at=now,
+        )
+        if body.days:
+            sub.trial_ends_at = sub.period_end = now + timedelta(days=body.days)
+    elif body.action == "end_trial":
+        # Stop a trial now: a student goes to Free, an institute to "ended" (read-only).
+        if sub.status != "trial":
+            raise ValidationFailedError("It isn't on a trial")
+        sub.trial_ends_at = sub.period_end = now
+        await session.flush()
+        sub = await billing.apply_due(session, sub, now)
     elif body.action == "extend_trial" and org is None and not sub.plan.is_trial:
         # A student whose trial already ended is on Free: a new trial for these days.
         days = body.days or _require("days")
@@ -573,6 +611,10 @@ async def act(
     )
     await session.commit()
     return await client_detail(session, kind, client_id)
+
+
+def _is_free(sub: Subscription) -> bool:
+    return sub.plan.code == catalog.STUDENT_DEFAULT
 
 
 def _meter(name: str | None) -> str:

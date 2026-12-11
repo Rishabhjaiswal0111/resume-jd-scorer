@@ -102,7 +102,9 @@ class ActionInput(BaseModel):
 
     action: Literal[
         "change_plan",
+        "start_trial",
         "extend_trial",
+        "end_trial",
         "suspend",
         "resume",
         "grant",
@@ -207,3 +209,93 @@ class AdminAnalytics(BaseModel):
     cost: list[dict[str, Any]]  # per client this month: name, cost_usd, revenue_paise
     open_search: list[PoolUse]
     leads: list[Lead]  # colleges with students on their own plans
+
+
+# ---------------------------------------------------------------------- ops (ADR-0020)
+
+
+class OpsAccount(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    role: str
+    verified: bool
+    college: str | None
+    institute_id: UUID | None
+    institute: str | None
+    created_at: datetime
+    last_active: datetime | None
+
+
+class OpsOffer(BaseModel):
+    id: UUID
+    days: int
+    reason: str
+    by: str | None
+    created_at: datetime
+    expires_at: datetime
+    used_at: datetime | None
+    cancelled_at: datetime | None
+
+
+class OpsEmail(BaseModel):
+    at: datetime
+    template: str
+    subject: str
+    status: str
+    error: str | None
+
+
+class OpsPerson(BaseModel):
+    """Everything ops needs about one email, whether or not it has an account."""
+
+    email: str
+    account: OpsAccount | None
+    # What a trial action on this email changes: the student's own plan, their institute
+    # (for an institute's team account), an offer (no account yet), or nothing (why: note).
+    target: Literal["student", "institute", "offer", "none"]
+    target_id: UUID | None
+    note: str | None
+    client: ClientRow | None
+    usage: list[UsageDay]  # this person's counted actions, last 30 days
+    cost: list[CostMonth]  # this person's spend, this month
+    jobs: int  # jobs they own
+    emails: list[OpsEmail]  # last 10 sent to this address
+    offers: list[OpsOffer]
+    history: list[HistoryRow]  # console changes on them or their institute
+
+
+class OpsTrialInput(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    action: Literal["start", "extend", "end"]
+    days: int | None = Field(default=None, ge=1, le=90)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class OpsDay(BaseModel):
+    day: date
+    signups: int  # students on their own
+    institute_students: int  # joined with an institute code
+    verified: int
+    institutes: int  # new institutes
+    trials_started: int
+    trials_ended: int
+    paid_started: int
+    active: int  # accounts that signed in or used a meter
+    jobs_added: int
+    match_checks: int
+    open_search: int
+    rechecks: int
+    model_calls: int
+    model_errors: int
+    model_cost_usd: float
+    emails_sent: int
+    emails_failed: int
+
+
+class OpsDaily(BaseModel):
+    timezone: str
+    days: list[OpsDay]  # newest first
+    trials_ending: list[ClientRow]  # in the next 3 days
+    new_clients: list[ClientRow]  # last 7 days
+    unverified: list[OpsAccount]  # signed up over a day ago, not confirmed (last 14 days)

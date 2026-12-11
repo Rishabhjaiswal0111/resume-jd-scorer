@@ -253,7 +253,7 @@ async def apply_due(
                 plan,
                 user_id=sub.user_id,
                 at=sub.trial_ends_at,
-                reason="The 7-day trial ended",
+                reason="The trial ended",
             )
             return await apply_due(session, free, at)  # a late look: roll to this month
         sub.status = "ended"

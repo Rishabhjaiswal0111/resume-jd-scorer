@@ -22,9 +22,12 @@ from app.schemas.admin import (
     MovePlan,
     NewInstitute,
     NewPlanVersion,
+    OpsDaily,
+    OpsPerson,
+    OpsTrialInput,
     PlanRow,
 )
-from app.services import admin_service
+from app.services import admin_service, ops_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 Kind = Literal["institute", "student"]
@@ -149,3 +152,36 @@ async def analytics(
     session: AsyncSession = Depends(get_session), settings: Settings = Depends(get_settings)
 ) -> AdminAnalytics:
     return await admin_service.analytics(session, settings)
+
+
+# ---------------------------------------------------------------------- ops (ADR-0020)
+
+
+@router.get("/ops/person", response_model=OpsPerson)
+async def ops_person(
+    email: str = Query(min_length=3, max_length=320),
+    session: AsyncSession = Depends(get_session),
+) -> OpsPerson:
+    """Anyone by email: account, institute, plan, usage, emails sent, trial offers."""
+    return await ops_service.lookup(session, email)
+
+
+@router.post("/ops/trial", response_model=OpsPerson)
+async def ops_trial(
+    body: OpsTrialInput,
+    actor: User = Depends(require_platform_admin),
+    session: AsyncSession = Depends(get_session),
+) -> OpsPerson:
+    """Start, extend or stop a trial for any email. No account yet: a trial offer that
+    starts when the email signs up and confirms it."""
+    return await ops_service.trial(session, actor, body)
+
+
+@router.get("/ops/daily", response_model=OpsDaily)
+async def ops_daily(
+    days: int = Query(default=14, ge=1, le=90),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> OpsDaily:
+    """Day-by-day numbers (in the ops time zone) and the follow-up lists."""
+    return await ops_service.daily(session, settings, days)

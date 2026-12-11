@@ -172,6 +172,8 @@ class Settings(BaseSettings):
     # Credits a month for students' own Open Search searches, inside the JSearch plan
     # (the platform feed keeps jsearch_monthly_credits).
     student_search_monthly_credits: int = Field(default=0, ge=0)
+    # The ops tab's days run midnight to midnight here (docs/adr/0020).
+    ops_timezone: str = "Asia/Kolkata"
     # Abuse limits, whatever the plan (an hour, per account).
     safety_jobs_per_hour: int = Field(default=20, ge=1)
     safety_searches_per_hour: int = Field(default=5, ge=1)

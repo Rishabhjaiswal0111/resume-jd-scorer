@@ -34,6 +34,8 @@ export const queryKeys = {
   adminControls: ['admin', 'controls'] as const,
   adminAnalytics: ['admin', 'analytics'] as const,
   adminHistory: ['admin', 'history'] as const,
+  opsPerson: (email: string) => ['admin', 'ops', 'person', email] as const,
+  opsDaily: (days: number) => ['admin', 'ops', 'daily', days] as const,
   myResumes: ['me', 'resumes'] as const,
   myProfile: ['me', 'profile'] as const,
   analytics: ['analytics'] as const,

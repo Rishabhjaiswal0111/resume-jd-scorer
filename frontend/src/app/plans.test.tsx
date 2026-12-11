@@ -247,6 +247,7 @@ describe('the platform admin', () => {
     })
     const memory = renderAt('/')
     await waitFor(() => expect(memory.state.location.pathname).toBe('/admin'))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Clients' }))
     expect(await screen.findByRole('link', { name: 'Hill College' })).toHaveAttribute(
       'href',
       '/admin/clients/institute/i1',
@@ -254,6 +255,95 @@ describe('the platform admin', () => {
     expect(screen.getByText(/12 of 50 students/)).toBeInTheDocument()
     expect(screen.getByText('40 / 500')).toBeInTheDocument()
     expect(screen.getByText(/trial · 29d/)).toBeInTheDocument()
+  })
+
+  it('looks up any email and offers a trial to one with no account', async () => {
+    const day = (d: string) => ({
+      day: d,
+      signups: 0,
+      institute_students: 0,
+      verified: 0,
+      institutes: 0,
+      trials_started: 0,
+      trials_ended: 0,
+      paid_started: 0,
+      active: 0,
+      jobs_added: 0,
+      match_checks: 0,
+      open_search: 0,
+      rechecks: 0,
+      model_calls: 0,
+      model_errors: 0,
+      model_cost_usd: 0,
+      emails_sent: 0,
+      emails_failed: 0,
+    })
+    const nobody = {
+      email: 'nova@mail.com',
+      account: null,
+      target: 'offer',
+      target_id: null,
+      note: null,
+      client: null,
+      usage: [],
+      cost: [],
+      jobs: 0,
+      emails: [],
+      offers: [],
+      history: [],
+    }
+    const offered = {
+      ...nobody,
+      offers: [
+        {
+          id: 'o1',
+          days: 21,
+          reason: 'Fair lead',
+          by: 'x@y.io',
+          created_at: '2026-12-11T00:00:00Z',
+          expires_at: '2027-01-10T00:00:00Z',
+          used_at: null,
+          cancelled_at: null,
+        },
+      ],
+    }
+    const fetch = stubApi({
+      '/auth/me': { body: { ...me({ role: 'admin' }).body, name: 'Root' } },
+      '/health': HEALTH,
+      '/admin/ops/daily': {
+        body: {
+          timezone: 'Asia/Kolkata',
+          days: [{ ...day('2026-12-11'), signups: 4, active: 9 }, day('2026-12-10')],
+          trials_ending: [],
+          new_clients: [],
+          unverified: [],
+        },
+      },
+      '/admin/ops/person': { body: nobody },
+      'POST /admin/ops/trial': { body: offered },
+    })
+    renderAt('/admin')
+    expect(await screen.findByText('Days in Asia/Kolkata')).toBeInTheDocument()
+    expect(screen.getByText('Sign-ups today').nextSibling).toHaveTextContent('4')
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' Nova@Mail.com ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
+    expect(await screen.findByText('no account')).toBeInTheDocument()
+    expect(screen.getByText(/the trial starts when they sign up/)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Days'), { target: { value: '21' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Fair lead' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Offer a trial' }))
+    expect(await screen.findByText(/Offer: 21 days/)).toBeInTheDocument()
+    const sent = fetch.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/admin/ops/trial') && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
+      email: 'nova@mail.com',
+      action: 'start',
+      reason: 'Fair lead',
+      days: 21,
+    })
   })
 
   it('a recruiter has no Admin in the nav', async () => {

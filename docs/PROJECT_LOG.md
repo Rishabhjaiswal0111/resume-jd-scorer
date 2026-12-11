@@ -4,9 +4,9 @@ The running history of this project: each major change, the decision behind it, 
 
 **Keep it current.** Every major change adds an entry at the top of the timeline: what changed, why, how it was verified, the commit, and any follow-ups. Expensive-to-reverse decisions also get an ADR in [`adr/`](adr/).
 
-Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md) (score math) · [design-system.md](design-system.md) (UI) · [adr/](adr/) (architecture decisions).
+Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (ops) · [scoring-spec.md](scoring-spec.md) (score math) · [design-system.md](design-system.md) (UI) · [adr/](adr/) (architecture decisions).
 
-## Where things stand (2026-12-01)
+## Where things stand (2026-12-11)
 
 - **Working end to end:**
   - **Jobs and scoring:** sign in (or use the demo account), add jobs (PDF or pasted text, previewed first), drop many resumes on a job and watch them get scored in the background and ranked, and open a candidate for the scorecard next to the resume.
@@ -15,7 +15,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
   - **Interview prep:** a prep pack per job (company profile, news, videos), approved by the team, then a private prep link per candidate with engagement tracking ([ADR-0008](adr/0008-interview-prep-packs.md) to [ADR-0010](adr/0010-prep-content-safety.md)).
   - **Openings:** about 2,000 recent India openings from 76 companies' careers sites, job-board openings through Global search (scheduled, within a monthly credit budget, [ADR-0017](adr/0017-global-search-jsearch.md)), plus openings added by hand. Openings are filtered by track, role, city, company and level, show posted and apply-by dates, and are published to a shared candidate jobs page. Admins maintain the company list and start gatherings; recruiters see it read-only ([ADR-0012](adr/0012-job-openings.md) to [ADR-0014](adr/0014-opening-data-state-and-manual-openings.md)). The flow screen by screen is in [`screenshots/openings/`](screenshots/openings/README.md).
 - **Roles:** admin, recruiter and candidate. Candidates sign up at `/signup` and see published jobs, their match and approved prep ([ADR-0015](adr/0015-candidate-accounts-and-prep-controls.md)).
-- **Institutes and plans (2026-12-11):** every team account and student belongs to an institute, or is a student on their own plan. `admin` is the platform admin (`/admin` console); `org_admin` runs an institute (`/institute`). Limits, trials and the usage ledger are in [ADR-0018](adr/0018-institutes-plans-and-limits.md). `make billing who=…` explains any account's limits.
+- **Institutes and plans (2026-12-11):** every team account and student belongs to an institute, or is a student on their own plan. `admin` is the platform admin (`/admin` console); `org_admin` runs an institute (`/institute`). Limits, trials and the usage ledger are in [ADR-0018](adr/0018-institutes-plans-and-limits.md). `make billing who=…` explains any account's limits. Ops works from **Admin → Today** ([ADR-0020](adr/0020-ops-tab.md), [ops-runbook.md](ops-runbook.md)).
 - **Demo candidates:** `make demo-candidates` adds 12 candidate accounts with analytics (run again once scoring and prep finish).
 - **Demo:** `make demo` creates `demo@jdscorer.app` / `demo1234` (an admin) with jobs and synthetic resumes. New accounts are recruiters; `make admin email=…` promotes one and `make users` lists roles.
 - **Branch:** `feat/phase-1-core-pipeline` (pushed); no pull request yet, so CI has not run on it. Demo videos are kept locally only: the pre-commit hook refuses files over 1 MB.
@@ -23,7 +23,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 487 backend + 72 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Tests:** 532 backend + 83 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -40,6 +40,25 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [scoring-spec.md](scoring-spec.md)
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · Ops tab: anyone by email, trials for any email, daily numbers ([ADR-0020](adr/0020-ops-tab.md)) (`pending`)
+- **What:**
+  - **Today tab,** now the first tab of `/admin`:
+    - look up any email: account, institute, plan, own usage for 30 days, model cost this month, emails sent, trial offers, History;
+    - Start / Extend / Stop trial for that email;
+    - today's tiles and 14 days by day, counted in India time;
+    - trials ending in 3 days, new this week, and email not confirmed.
+  - **Console actions `start_trial` and `end_trial`,** also on the client page. A trial action on an institute's admin or recruiter email acts on the institute. On a student who joined with a code it is refused with a note.
+  - **Trial offers** (migration 0026 `trial_offers`) for an email with no account: used when it signs up and confirms, even while trials are paused. One open offer per email, valid 30 days.
+  - **Docs:** [ops-runbook.md](ops-runbook.md) (daily check, trials, common requests); plan §10.1; demo accounts; `.env.example` (`OPS_TIMEZONE`).
+- **Why:** ops needed a way in by email (from a call or a mail), not a client list, plus one daily view of sign-ups, activity, trials and errors.
+- **Checked:**
+  - Tests: 532 backend (+4 in `test_ops.py`) and 83 frontend (+1). ruff, mypy, tsc, eslint and prettier are clean. Migration 0026 was tested up, down and up, and `alembic check` is clean.
+  - On dev, today's eight counts matched direct SQL.
+  - Browser at 1280 and 390 px: the lookup (Kavya), an offer to `walkthrough-check@example.com`, then stopping it (two History rows left on dev). No console errors besides the expected 401 before sign-in. The by-day table was trimmed to fit 1280 px.
+- **Follow-ups:**
+  - CSV and a date range on Today.
+  - Make the follow-up lists direct queries once students number in the thousands (they reuse `list_clients`).
 
 ### 2026-12-11 · Demo for plans, institutes and the console; pricing docs updated (`5ff7e97`)
 - **What:**

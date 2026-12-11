@@ -2,7 +2,8 @@
 
 Why: a free trial and every counted action need a real inbox, so one person can't take a
 new trial with each made-up address. On confirmation a student on their own starts the
-7-day trial (once per account, unless trials are paused) and an invite from a classmate
+7-day trial (once per account, unless trials are paused), or the trial an ops offer
+promised this email (docs/adr/0020), and an invite from a classmate
 is credited to both.
 
 Limits: a new code at most once a minute and 5 an hour; 5 wrong tries spend a code;
@@ -23,7 +24,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ValidationFailedError
 from app.core.logging import get_logger
 from app.core.security import token_hash
-from app.db.models import EmailCode, Grant, Plan, Subscription, User
+from app.db.models import EmailCode, Grant, Plan, Subscription, TrialOffer, User
 from app.services import email_service
 
 log = get_logger(__name__)
@@ -134,12 +135,38 @@ async def on_verified(session: AsyncSession, settings: Settings, user: User) -> 
             .limit(1)
         )
     ).first()
-    if had_trial is None and not await controls.is_on(session, "pause_trials"):
+    offer = await _open_offer(session, user.email) if had_trial is None else None
+    if offer is not None:
+        # Ops promised this email a trial: it starts even while trials are paused.
+        plan = await billing.plan_by_code(session, catalog.STUDENT_TRIAL)
+        sub = await billing.start_subscription(
+            session, plan, user_id=user.id, reason=f"Trial offer: {offer.reason}"[:500]
+        )
+        sub.trial_ends_at = sub.period_end = sub.started_at + timedelta(days=offer.days)
+        offer.used_at, offer.used_by = datetime.now(UTC), user.id
+        log.info("trial_offer_used", user_id=str(user.id), offer_id=str(offer.id), days=offer.days)
+    elif had_trial is None and not await controls.is_on(session, "pause_trials"):
         plan = await billing.plan_by_code(session, catalog.STUDENT_TRIAL)
         await billing.start_subscription(
             session, plan, user_id=user.id, reason="Started when the email was confirmed"
         )
     await _credit_referral(session, user)
+
+
+async def _open_offer(session: AsyncSession, email: str) -> TrialOffer | None:
+    """The open, unexpired trial offer for this email (locked: it is used once)."""
+    return (
+        await session.execute(
+            select(TrialOffer)
+            .where(
+                TrialOffer.email == email.lower(),
+                TrialOffer.used_at.is_(None),
+                TrialOffer.cancelled_at.is_(None),
+                TrialOffer.expires_at > datetime.now(UTC),
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
 
 
 async def _credit_referral(session: AsyncSession, user: User) -> None:

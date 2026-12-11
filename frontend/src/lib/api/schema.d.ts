@@ -155,6 +155,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ops/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ops Daily
+         * @description Day-by-day numbers (in the ops time zone) and the follow-up lists.
+         */
+        get: operations["ops_daily_api_v1_admin_ops_daily_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ops Person
+         * @description Anyone by email: account, institute, plan, usage, emails sent, trial offers.
+         */
+        get: operations["ops_person_api_v1_admin_ops_person_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ops Trial
+         * @description Start, extend or stop a trial for any email. No account yet: a trial offer that
+         *     starts when the email signs up and confirms it.
+         */
+        post: operations["ops_trial_api_v1_admin_ops_trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -2095,7 +2156,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "change_plan" | "extend_trial" | "suspend" | "resume" | "grant" | "override" | "clear_override" | "reset_usage" | "set_seats" | "add_staff" | "new_code";
+            action: "change_plan" | "start_trial" | "extend_trial" | "end_trial" | "suspend" | "resume" | "grant" | "override" | "clear_override" | "reset_usage" | "set_seats" | "add_staff" | "new_code";
             /** Days */
             days?: number | null;
             /** Email */
@@ -4287,6 +4348,179 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** OpsAccount */
+        OpsAccount: {
+            /** College */
+            college: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Institute */
+            institute: string | null;
+            /** Institute Id */
+            institute_id: string | null;
+            /** Last Active */
+            last_active: string | null;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** OpsDaily */
+        OpsDaily: {
+            /** Days */
+            days: components["schemas"]["OpsDay"][];
+            /** New Clients */
+            new_clients: components["schemas"]["ClientRow"][];
+            /** Timezone */
+            timezone: string;
+            /** Trials Ending */
+            trials_ending: components["schemas"]["ClientRow"][];
+            /** Unverified */
+            unverified: components["schemas"]["OpsAccount"][];
+        };
+        /** OpsDay */
+        OpsDay: {
+            /** Active */
+            active: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Emails Failed */
+            emails_failed: number;
+            /** Emails Sent */
+            emails_sent: number;
+            /** Institute Students */
+            institute_students: number;
+            /** Institutes */
+            institutes: number;
+            /** Jobs Added */
+            jobs_added: number;
+            /** Match Checks */
+            match_checks: number;
+            /** Model Calls */
+            model_calls: number;
+            /** Model Cost Usd */
+            model_cost_usd: number;
+            /** Model Errors */
+            model_errors: number;
+            /** Open Search */
+            open_search: number;
+            /** Paid Started */
+            paid_started: number;
+            /** Rechecks */
+            rechecks: number;
+            /** Signups */
+            signups: number;
+            /** Trials Ended */
+            trials_ended: number;
+            /** Trials Started */
+            trials_started: number;
+            /** Verified */
+            verified: number;
+        };
+        /** OpsEmail */
+        OpsEmail: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Error */
+            error: string | null;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
+            /** Template */
+            template: string;
+        };
+        /** OpsOffer */
+        OpsOffer: {
+            /** By */
+            by: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Days */
+            days: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Used At */
+            used_at: string | null;
+        };
+        /**
+         * OpsPerson
+         * @description Everything ops needs about one email, whether or not it has an account.
+         */
+        OpsPerson: {
+            account: components["schemas"]["OpsAccount"] | null;
+            client: components["schemas"]["ClientRow"] | null;
+            /** Cost */
+            cost: components["schemas"]["CostMonth"][];
+            /** Email */
+            email: string;
+            /** Emails */
+            emails: components["schemas"]["OpsEmail"][];
+            /** History */
+            history: components["schemas"]["HistoryRow"][];
+            /** Jobs */
+            jobs: number;
+            /** Note */
+            note: string | null;
+            /** Offers */
+            offers: components["schemas"]["OpsOffer"][];
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "student" | "institute" | "offer" | "none";
+            /** Target Id */
+            target_id: string | null;
+            /** Usage */
+            usage: components["schemas"]["UsageDay"][];
+        };
+        /** OpsTrialInput */
+        OpsTrialInput: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "start" | "extend" | "end";
+            /** Days */
+            days?: number | null;
+            /** Email */
+            email: string;
+            /** Reason */
+            reason: string;
+        };
         /** Person */
         Person: {
             /** Email */
@@ -5567,6 +5801,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_daily_api_v1_admin_ops_daily_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsDaily"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_person_api_v1_admin_ops_person_get: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsPerson"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_trial_api_v1_admin_ops_trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsTrialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsPerson"];
                 };
             };
             /** @description Validation Error */

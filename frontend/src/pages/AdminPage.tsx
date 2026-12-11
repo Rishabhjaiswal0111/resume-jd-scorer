@@ -27,12 +27,13 @@ import {
   type ClientRow,
   type PlanRow,
 } from '@/features/admin/api'
+import { Ops } from '@/pages/AdminOpsTab'
 import { METER_LABEL } from '@/features/plans/api'
 import { PlanError } from '@/features/plans/parts'
 import { formatDate, formatDateTime } from '@/lib/format'
 
-type Tab = 'clients' | 'analytics' | 'plans' | 'controls' | 'history'
-const TABS: Tab[] = ['clients', 'analytics', 'plans', 'controls', 'history']
+type Tab = 'ops' | 'clients' | 'analytics' | 'plans' | 'controls' | 'history'
+const TABS: Tab[] = ['ops', 'clients', 'analytics', 'plans', 'controls', 'history']
 const STATUS_TONE = {
   trial: 'accent',
   active: 'strong',
@@ -541,15 +542,16 @@ function History() {
 export function AdminPage() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('tab') as Tab | null
-  const tab: Tab = requested && TABS.includes(requested) ? requested : 'clients'
+  const tab: Tab = requested && TABS.includes(requested) ? requested : 'ops'
   return (
     <div className="space-y-6">
       <PageHeader title="Admin" />
       <Tabs<Tab>
         label="Admin"
         value={tab}
-        onChange={(next) => setParams(next === 'clients' ? {} : { tab: next }, { replace: true })}
+        onChange={(next) => setParams(next === 'ops' ? {} : { tab: next }, { replace: true })}
         tabs={[
+          { value: 'ops', label: 'Today' },
           { value: 'clients', label: 'Clients' },
           { value: 'analytics', label: 'Numbers' },
           { value: 'plans', label: 'Plans' },
@@ -558,6 +560,7 @@ export function AdminPage() {
         ]}
       />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === 'ops' && <Ops />}
         {tab === 'clients' && <Clients />}
         {tab === 'analytics' && <Analytics />}
         {tab === 'plans' && <Plans />}

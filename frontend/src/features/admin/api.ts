@@ -15,6 +15,10 @@ export type AdminAnalytics = components['schemas']['AdminAnalytics']
 export type HistoryRow = components['schemas']['HistoryRow']
 export type NewInstitute = components['schemas']['NewInstitute']
 export type NewPlanVersion = components['schemas']['NewPlanVersion']
+export type OpsPerson = components['schemas']['OpsPerson']
+export type OpsDaily = components['schemas']['OpsDaily']
+export type OpsDay = components['schemas']['OpsDay']
+export type OpsTrialInput = components['schemas']['OpsTrialInput']
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 const post = (body: unknown, method = 'POST') => ({
@@ -113,6 +117,35 @@ export function useAdminHistory() {
   return useQuery({
     queryKey: queryKeys.adminHistory,
     queryFn: () => apiFetch<HistoryRow[]>('/admin/history'),
+  })
+}
+
+/** The ops tab (docs/adr/0020): anyone by email, trials for any email, daily numbers. */
+export function useOpsPerson(email: string) {
+  return useQuery({
+    queryKey: queryKeys.opsPerson(email),
+    queryFn: () => apiFetch<OpsPerson>(`/admin/ops/person?email=${encodeURIComponent(email)}`),
+    enabled: email.includes('@'),
+  })
+}
+
+export function useOpsTrial() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: OpsTrialInput) => apiFetch<OpsPerson>('/admin/ops/trial', post(body)),
+    onSuccess: (person) => {
+      queryClient.setQueryData(queryKeys.opsPerson(person.email), person)
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'ops', 'daily'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'clients'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'client'] })
+    },
+  })
+}
+
+export function useOpsDaily(days = 14) {
+  return useQuery({
+    queryKey: queryKeys.opsDaily(days),
+    queryFn: () => apiFetch<OpsDaily>(`/admin/ops/daily?days=${days}`),
   })
 }
 

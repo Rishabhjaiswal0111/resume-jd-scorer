@@ -53,7 +53,7 @@ Made by `make demo-plans` (see "Rebuild the demo"). All passwords are `demo1234`
 
 | Role | Email | Password | What it shows |
 |---|---|---|---|
-| Platform admin (no institute) | `admin@jdscorer.app` | `demo1234` | The admin console: clients, a client's page and actions, numbers, plans, switches |
+| Platform admin (no institute) | `admin@jdscorer.app` | `demo1234` | The admin console: Today (anyone by email, trials for any email, daily numbers), clients, a client's page and actions, numbers, plans, switches |
 | Institute admin, Hill College of Management | `head@hill.demo.jdscorer.app` | `demo1234` | Institute: a 30-day trial on day 22, 3 of 50 students, invite code, per-student cap |
 | Institute admin, Coastal Business School | `head@coastal.demo.jdscorer.app` | `demo1234` | Institute: Intensive, 200 seats, no students yet |
 | Student, Standard | `kavya@demo.jdscorer.app` | `demo1234` | My jobs with readiness and tracker; Fixes (12) on Assistant Manager - Unit Supply Chain; every company in Find jobs |
@@ -88,6 +88,7 @@ These are from earlier live checks and have no programme. Each uses the password
 | A first-time candidate | `fatima.okoye@…` | Jobs for you |
 | Sign-up with a programme | (signed out) | http://localhost:5173/signup |
 | The admin console | `admin@jdscorer.app` | Admin → Clients → Hill College of Management |
+| Ops: look up an email, start or stop a trial | `admin@jdscorer.app` | Admin → Today → `meera@demo.jdscorer.app` |
 | An institute's own page | `head@hill.demo.jdscorer.app` | Institute |
 | Resume fixes (all) | `kavya@demo.jdscorer.app` | Jobs → Assistant Manager - Unit Supply Chain → Fixes |
 | Free: the feed a day later, the plan page | `meera@demo.jdscorer.app` | Jobs → Find jobs; Plan |

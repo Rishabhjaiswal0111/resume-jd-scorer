@@ -251,8 +251,9 @@ Route `/admin`, for `role = admin` only, behind its own router dependency like `
 
 | Screen | What it shows | Actions |
 |---|---|---|
+| **Today** (ops, [ADR-0020](adr/0020-ops-tab.md)) | Anyone by email (account, institute, plan, usage, emails sent, trial offers, History) · today's numbers and 14 days by day (sign-ups, active, trials in / out, paid, jobs, checks, model calls and cost, errors) · trials ending in 3 days, new this week, email not confirmed | **Start / Extend / Stop trial** for any email (no account yet: a trial offer used at sign-up) |
 | **Clients** | One row per institute and per paying or trial student: name, type, plan, status (trial · active · past due · suspended · ended), trial days left, seats used / contracted, jobs or checks used / limit this month, last active. Filters: type, plan, status, "trial ending in 7 days", "hit a limit" | Open · New institute (starts a trial) |
-| **Client → Overview** | Plan + version, period, usage meters with bars, seats, staff list, programmes, last 30 days of activity | **Change plan** · **Extend trial** · **Suspend / Resume** · **Grant checks** (one-off, with a reason) · **Override a limit** (just for this client, optional end date) · **Reset this month's usage** · Add staff · Resend invite |
+| **Client → Overview** | Plan + version, period, usage meters with bars, seats, staff list, programmes, last 30 days of activity | **Change plan** · **Start / Extend / Stop trial** · **Suspend / Resume** · **Grant checks** (one-off, with a reason) · **Override a limit** (just for this client, optional end date) · **Reset this month's usage** · Add staff · Resend invite |
 | **Client → Usage** | Daily jobs added (students) or checks (institutes), Open Search searches and credits, answer reviews; per programme and per student (institutes); limit hits | CSV |
 | **Client → Cost** | AI cost from `llm_calls`, YouTube units and Open Search credits from `api_calls` / `jsearch_calls`, per month, next to plan revenue | — |
 | **Client → History** | Every change made to this client: who, when, old → new, reason | — |

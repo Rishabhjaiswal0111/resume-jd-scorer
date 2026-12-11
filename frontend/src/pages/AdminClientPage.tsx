@@ -26,6 +26,8 @@ type Action = ActionInput['action']
 
 const ACTIONS: { value: Action; label: string; institute?: boolean }[] = [
   { value: 'extend_trial', label: 'Extend trial' },
+  { value: 'start_trial', label: 'Start a new trial' },
+  { value: 'end_trial', label: 'Stop the trial now' },
   { value: 'change_plan', label: 'Change plan' },
   { value: 'grant', label: 'Grant extra' },
   { value: 'override', label: 'Override a limit' },
@@ -73,6 +75,7 @@ function ActionForm({
     const body: ActionInput = { action, reason: reason.trim() }
     if (action === 'change_plan') Object.assign(body, { plan_code: planCode, seats: n })
     if (action === 'extend_trial') body.days = n ?? 15
+    if (action === 'start_trial') body.days = n
     if (action === 'grant') Object.assign(body, { meter, qty: n })
     if (action === 'reset_usage') body.meter = meter
     if (action === 'override')
@@ -87,13 +90,20 @@ function ActionForm({
   const needs = {
     plan: action === 'change_plan',
     meter: action === 'grant' || action === 'reset_usage',
-    number: ['change_plan', 'extend_trial', 'grant', 'override', 'set_seats'].includes(action),
+    number: [
+      'change_plan',
+      'extend_trial',
+      'start_trial',
+      'grant',
+      'override',
+      'set_seats',
+    ].includes(action),
     name: ['override', 'clear_override', 'add_staff'].includes(action),
     until: action === 'override',
     staff: action === 'add_staff',
   }
   const numberLabel =
-    action === 'extend_trial'
+    action === 'extend_trial' || action === 'start_trial'
       ? 'Days'
       : action === 'grant'
         ? 'How many'

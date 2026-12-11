@@ -1189,6 +1189,34 @@ class Grant(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class TrialOffer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A student trial promised from the ops tab to an email that has no account yet. It
+    starts when that email signs up and confirms it, instead of the usual 7-day trial."""
+
+    __tablename__ = "trial_offers"
+    __table_args__ = (
+        # One open offer per email; used or cancelled ones stay as history.
+        Index(
+            "uq_trial_offers_open_email",
+            "email",
+            unique=True,
+            postgresql_where=text("used_at IS NULL AND cancelled_at IS NULL"),
+        ),
+        CheckConstraint("days BETWEEN 1 AND 90", name="days"),
+    )
+
+    email: Mapped[str] = mapped_column(String(320))  # lower-case
+    days: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # unused by then: void
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AdminAction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Every change made from the admin console or an institute's settings: who, what,
     before and after, and why. The History tab and the audit trail."""

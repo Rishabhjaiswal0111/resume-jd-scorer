@@ -7,7 +7,9 @@
           "action": {
             "enum": [
               "change_plan",
+              "start_trial",
               "extend_trial",
+              "end_trial",
               "suspend",
               "resume",
               "grant",
@@ -6955,6 +6957,517 @@
         "title": "OpeningList",
         "type": "object"
       },
+      "OpsAccount": {
+        "properties": {
+          "college": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "College"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institute"
+          },
+          "institute_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institute Id"
+          },
+          "last_active": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "verified",
+          "college",
+          "institute_id",
+          "institute",
+          "created_at",
+          "last_active"
+        ],
+        "title": "OpsAccount",
+        "type": "object"
+      },
+      "OpsDaily": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/OpsDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "new_clients": {
+            "items": {
+              "$ref": "#/components/schemas/ClientRow"
+            },
+            "title": "New Clients",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "trials_ending": {
+            "items": {
+              "$ref": "#/components/schemas/ClientRow"
+            },
+            "title": "Trials Ending",
+            "type": "array"
+          },
+          "unverified": {
+            "items": {
+              "$ref": "#/components/schemas/OpsAccount"
+            },
+            "title": "Unverified",
+            "type": "array"
+          }
+        },
+        "required": [
+          "timezone",
+          "days",
+          "trials_ending",
+          "new_clients",
+          "unverified"
+        ],
+        "title": "OpsDaily",
+        "type": "object"
+      },
+      "OpsDay": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "emails_failed": {
+            "title": "Emails Failed",
+            "type": "integer"
+          },
+          "emails_sent": {
+            "title": "Emails Sent",
+            "type": "integer"
+          },
+          "institute_students": {
+            "title": "Institute Students",
+            "type": "integer"
+          },
+          "institutes": {
+            "title": "Institutes",
+            "type": "integer"
+          },
+          "jobs_added": {
+            "title": "Jobs Added",
+            "type": "integer"
+          },
+          "match_checks": {
+            "title": "Match Checks",
+            "type": "integer"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "model_cost_usd": {
+            "title": "Model Cost Usd",
+            "type": "number"
+          },
+          "model_errors": {
+            "title": "Model Errors",
+            "type": "integer"
+          },
+          "open_search": {
+            "title": "Open Search",
+            "type": "integer"
+          },
+          "paid_started": {
+            "title": "Paid Started",
+            "type": "integer"
+          },
+          "rechecks": {
+            "title": "Rechecks",
+            "type": "integer"
+          },
+          "signups": {
+            "title": "Signups",
+            "type": "integer"
+          },
+          "trials_ended": {
+            "title": "Trials Ended",
+            "type": "integer"
+          },
+          "trials_started": {
+            "title": "Trials Started",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "signups",
+          "institute_students",
+          "verified",
+          "institutes",
+          "trials_started",
+          "trials_ended",
+          "paid_started",
+          "active",
+          "jobs_added",
+          "match_checks",
+          "open_search",
+          "rechecks",
+          "model_calls",
+          "model_errors",
+          "model_cost_usd",
+          "emails_sent",
+          "emails_failed"
+        ],
+        "title": "OpsDay",
+        "type": "object"
+      },
+      "OpsEmail": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "template",
+          "subject",
+          "status",
+          "error"
+        ],
+        "title": "OpsEmail",
+        "type": "object"
+      },
+      "OpsOffer": {
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used At"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "reason",
+          "by",
+          "created_at",
+          "expires_at",
+          "used_at",
+          "cancelled_at"
+        ],
+        "title": "OpsOffer",
+        "type": "object"
+      },
+      "OpsPerson": {
+        "description": "Everything ops needs about one email, whether or not it has an account.",
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpsAccount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "items": {
+              "$ref": "#/components/schemas/CostMonth"
+            },
+            "title": "Cost",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "emails": {
+            "items": {
+              "$ref": "#/components/schemas/OpsEmail"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryRow"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OpsOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "target": {
+            "enum": [
+              "student",
+              "institute",
+              "offer",
+              "none"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "title": "Usage",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "account",
+          "target",
+          "target_id",
+          "note",
+          "client",
+          "usage",
+          "cost",
+          "jobs",
+          "emails",
+          "offers",
+          "history"
+        ],
+        "title": "OpsPerson",
+        "type": "object"
+      },
+      "OpsTrialInput": {
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "extend",
+              "end"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "action",
+          "reason"
+        ],
+        "title": "OpsTrialInput",
+        "type": "object"
+      },
       "Person": {
         "properties": {
           "email": {
@@ -10559,6 +11072,139 @@
           }
         },
         "summary": "New Institute",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/daily": {
+      "get": {
+        "description": "Day-by-day numbers (in the ops time zone) and the follow-up lists.",
+        "operationId": "ops_daily_api_v1_admin_ops_daily_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsDaily"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ops Daily",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/person": {
+      "get": {
+        "description": "Anyone by email: account, institute, plan, usage, emails sent, trial offers.",
+        "operationId": "ops_person_api_v1_admin_ops_person_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "email",
+            "required": true,
+            "schema": {
+              "maxLength": 320,
+              "minLength": 3,
+              "title": "Email",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsPerson"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ops Person",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/trial": {
+      "post": {
+        "description": "Start, extend or stop a trial for any email. No account yet: a trial offer that\nstarts when the email signs up and confirms it.",
+        "operationId": "ops_trial_api_v1_admin_ops_trial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsTrialInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsPerson"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ops Trial",
         "tags": [
           "admin"
         ]
