@@ -182,13 +182,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Ops Person
-         * @description Anyone by email: account, institute, plan, usage, emails sent, trial offers.
+         * @description Anyone by email: account, institute, plan, usage, emails sent, trial offers. A POST
+         *     so the email stays out of URLs and access logs. Changes nothing (beyond applying a
+         *     trial end that was already due).
          */
-        get: operations["ops_person_api_v1_admin_ops_person_get"];
-        put?: never;
-        post?: never;
+        post: operations["ops_person_api_v1_admin_ops_person_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4448,6 +4450,11 @@ export interface components {
             /** Template */
             template: string;
         };
+        /** OpsLookup */
+        OpsLookup: {
+            /** Email */
+            email: string;
+        };
         /** OpsOffer */
         OpsOffer: {
             /** By */
@@ -5845,16 +5852,18 @@ export interface operations {
             };
         };
     };
-    ops_person_api_v1_admin_ops_person_get: {
+    ops_person_api_v1_admin_ops_person_post: {
         parameters: {
-            query: {
-                email: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsLookup"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -34,7 +34,7 @@ function AddStaff() {
     )
   }
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field id="staff-name" label="Name">
         <Input id="staff-name" required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
@@ -108,7 +108,7 @@ export function InstitutePage() {
           {o.warning}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat
           label="Plan"
           value={`${o.plan.plan}${o.plan.status !== 'active' && o.plan.status !== 'trial' ? ` · ${o.plan.status}` : ''}`}
@@ -128,7 +128,7 @@ export function InstitutePage() {
                 : '—'
           }
         />
-      </div>
+      </dl>
       <Card>
         <CardContent className="space-y-4 pt-5 pb-5">
           {o.plan.meters.map((m) => (

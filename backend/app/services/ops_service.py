@@ -16,8 +16,10 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.billing import catalog
 from app.billing import service as billing
@@ -49,7 +51,7 @@ from app.schemas.admin import (
     OpsTrialInput,
     UsageDay,
 )
-from app.services import admin_service
+from app.services import admin_service, verify_service
 from app.services.institute_service import audit
 
 log = get_logger(__name__)
@@ -220,21 +222,6 @@ async def lookup(session: AsyncSession, email: str) -> OpsPerson:
 # ---------------------------------------------------------------------- trials
 
 
-async def _open_offer(session: AsyncSession, email: str) -> TrialOffer | None:
-    return (
-        await session.execute(
-            select(TrialOffer)
-            .where(
-                TrialOffer.email == email,
-                TrialOffer.used_at.is_(None),
-                TrialOffer.cancelled_at.is_(None),
-                TrialOffer.expires_at > datetime.now(UTC),
-            )
-            .with_for_update()
-        )
-    ).scalar_one_or_none()
-
-
 def _offer_state(offer: TrialOffer) -> dict[str, Any]:
     return {
         "email": offer.email,
@@ -271,7 +258,7 @@ async def _offer_action(
     session: AsyncSession, actor: User, email: str, body: OpsTrialInput
 ) -> None:
     now = datetime.now(UTC)
-    offer = await _open_offer(session, email)
+    offer = await verify_service.open_offer(session, email)
     before = _offer_state(offer) if offer else None
     if body.action == "start":
         if offer is not None:
@@ -285,6 +272,13 @@ async def _offer_action(
             expires_at=now + timedelta(days=OFFER_VALID_DAYS),
         )
         session.add(offer)
+        try:
+            await session.flush()
+        except IntegrityError:  # another start for this email won the race
+            await session.rollback()
+            raise ValidationFailedError(
+                "This email already has an offer: extend or stop it"
+            ) from None
     elif offer is None:
         raise ValidationFailedError("No account and no open offer for this email")
     elif body.action == "extend":
@@ -348,10 +342,33 @@ async def daily(session: AsyncSession, settings: Settings, days: int = 14) -> Op
     trial_sub = select().select_from(Subscription).join(Plan, Plan.id == Subscription.plan_id)
     await count("trials_started", Subscription.started_at, trial_sub.where(Plan.is_trial.is_(True)))
     await count("trials_ended", Subscription.ended_at, trial_sub.where(Plan.is_trial.is_(True)))
+    # New paying: a paid plan started by a holder who had no paid plan before (an upgrade
+    # from Standard to Intensive isn't a new paying client).
+    earlier = aliased(Subscription)
+    earlier_plan = aliased(Plan)
+    paid_before = (
+        select(earlier.id)
+        .join(earlier_plan, earlier_plan.id == earlier.plan_id)
+        .where(
+            earlier.started_at < Subscription.started_at,
+            earlier_plan.is_trial.is_(False),
+            earlier_plan.code != catalog.STUDENT_DEFAULT,
+            or_(
+                and_(Subscription.user_id.is_not(None), earlier.user_id == Subscription.user_id),
+                and_(
+                    Subscription.organization_id.is_not(None),
+                    earlier.organization_id == Subscription.organization_id,
+                ),
+            ),
+        )
+        .exists()
+    )
     await count(
         "paid_started",
         Subscription.started_at,
-        trial_sub.where(Plan.is_trial.is_(False), Plan.code != catalog.STUDENT_DEFAULT),
+        trial_sub.where(
+            Plan.is_trial.is_(False), Plan.code != catalog.STUDENT_DEFAULT, ~paid_before
+        ),
     )
     for meter, name in (
         ("job_added", "jobs_added"),

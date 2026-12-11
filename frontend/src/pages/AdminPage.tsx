@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -27,20 +26,15 @@ import {
   type ClientRow,
   type PlanRow,
 } from '@/features/admin/api'
+import { HistoryItem, StatusBadge } from '@/features/admin/parts'
+import { useFromHere } from '@/lib/navigation'
 import { Ops } from '@/pages/AdminOpsTab'
 import { METER_LABEL } from '@/features/plans/api'
 import { PlanError } from '@/features/plans/parts'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 
 type Tab = 'ops' | 'clients' | 'analytics' | 'plans' | 'controls' | 'history'
 const TABS: Tab[] = ['ops', 'clients', 'analytics', 'plans', 'controls', 'history']
-const STATUS_TONE = {
-  trial: 'accent',
-  active: 'strong',
-  suspended: 'danger',
-  ended: 'outline',
-} as const
-
 function Usage({ row }: { row: ClientRow }) {
   const m = row.main_meter
   if (!m) return null
@@ -74,7 +68,7 @@ function NewInstituteForm({ onDone }: { onDone: () => void }) {
   return (
     <Card>
       <CardContent className="pt-4">
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field id="ni-name" label="Institute">
             <Input
               id="ni-name"
@@ -124,6 +118,7 @@ function Clients() {
   const [atLimit, setAtLimit] = useState(false)
   const [free, setFree] = useState(false)
   const [adding, setAdding] = useState(false)
+  const from = useFromHere('Clients')
   const clients = useClients({
     kind: kind || undefined,
     status: status || undefined,
@@ -195,6 +190,7 @@ function Clients() {
                 <div className="min-w-0 flex-1">
                   <Link
                     to={`/admin/clients/${r.kind}/${r.id}`}
+                    state={from}
                     className="font-medium hover:text-primary"
                   >
                     {r.name}
@@ -208,12 +204,7 @@ function Clients() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">
                   <span>{r.plan}</span>
-                  <Badge tone={STATUS_TONE[r.status as keyof typeof STATUS_TONE] ?? 'outline'}>
-                    {r.status}
-                    {r.trial_days_left !== null &&
-                      r.status === 'trial' &&
-                      ` · ${r.trial_days_left}d`}
-                  </Badge>
+                  <StatusBadge status={r.status} daysLeft={r.trial_days_left} />
                   <Usage row={r} />
                 </div>
               </li>
@@ -227,6 +218,7 @@ function Clients() {
 
 function Analytics() {
   const data = useAdminAnalytics()
+  const from = useFromHere('Numbers')
   if (data.isPending) return <Skeleton className="h-64" />
   if (data.isError)
     return (
@@ -239,13 +231,13 @@ function Analytics() {
   for (const u of a.usage) byMeter.set(u.meter, (byMeter.get(u.meter) ?? 0) + u.count)
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Booked this month" value={rupees(a.revenue_month_paise)} />
         <Stat label="Paying" value={`${a.paying_institutes} inst · ${a.paying_students} stud`} />
         <Stat label="In trial" value={`${a.trial_institutes} inst · ${a.trial_students} stud`} />
         <Stat label="Active today / week" value={`${a.active_day} / ${a.active_week}`} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      </dl>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Last 30 days</CardTitle>
@@ -326,7 +318,11 @@ function Analytics() {
             <ul className="space-y-1">
               {a.at_limit.map((r) => (
                 <li key={r.id}>
-                  <Link to={`/admin/clients/${r.kind}/${r.id}`} className="hover:text-primary">
+                  <Link
+                    to={`/admin/clients/${r.kind}/${r.id}`}
+                    state={from}
+                    className="hover:text-primary"
+                  >
                     {r.name}
                   </Link>
                   <span className="text-muted-foreground">
@@ -473,7 +469,7 @@ function Plans() {
       </p>
     )
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {plans.data.map((p) => (
         <PlanCard key={p.id} plan={p} versions={plans.data.filter((v) => v.code === p.code)} />
       ))}
@@ -525,12 +521,7 @@ function History() {
       <ul className="divide-y text-sm">
         {history.data.map((h, i) => (
           <li key={`${h.at}-${i}`} className="px-4 py-2">
-            <span className="font-medium">{h.action}</span>
-            <span className="text-muted-foreground">
-              {' '}
-              · {h.actor ?? 'system'} · {formatDateTime(h.at)}
-              {h.reason && ` · ${h.reason}`}
-            </span>
+            <HistoryItem row={h} />
           </li>
         ))}
       </ul>

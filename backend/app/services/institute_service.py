@@ -6,6 +6,7 @@ the platform's audit trail show who changed what, when and why.
 
 import secrets
 import string
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -157,6 +158,8 @@ async def add_staff(
         role=role,
         organization_id=organization_id,
         is_demo=False,
+        # Made by us or the institute, not signed up: nothing to confirm (as upsert_user).
+        email_verified_at=datetime.now(UTC),
     )
     session.add(user)
     await session.flush()

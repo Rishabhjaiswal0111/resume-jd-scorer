@@ -67,6 +67,12 @@ Score display (`src/components/score/`):
 | `scoreBand()` | the band behind any score colour (thresholds match the backend verdicts) |
 | `useScoreDisplay()` + `fitLabel()` | the header's **Score / Fit** switch. With numbers off, no score, points or "+N points" may appear anywhere: `ScoreRing` (pass `verdict`) shows the fit in words (large) or an icon (small); anything else that prints a score checks `showNumbers` and shows `fitLabel(score, verdict)` instead |
 
+Admin console (`src/features/admin/`), so every tab shows the same thing the same way:
+- **`StatusBadge`:** a plan status (trial in indigo with days left "trial · 8d", active, suspended, ended), on the Clients list, the client page and the Today card.
+- **`HistoryItem`:** one History line ("Extend trial · who · when · why"); `actionLabel()` turns `client.extend_trial` into "Extend trial".
+- **Labels, never codes:** `ROLE_LABEL` (student, institute admin, team, platform admin), `planLabel()` ("Standard"), and `METER_LABEL` from plans ("Match checks", "Re-checks").
+- **A reason field is labelled "Why"** (needed for every console change).
+
 Brand (`src/components/brand/`): `Logo` (mark + name) in the header.
 
 Interview prep (`src/features/prep/`): `PrepPackView` (company news, role videos, then one card per key skill) is shared by the job page and, later, the candidate portal. `VideoCard` is a 16:9 thumbnail with a duration chip and "channel · views". `NewsList` is `divide-y` rows of "publisher · date". `CompanySection` is "About {company}": the description, the Wikipedia lead, a `<dl>` of facts in 2–4 columns where every figure ends in a muted "(as of YYYY)", a source line (Wikipedia CC BY-SA · Wikidata), then the key-results news under small uppercase theme headings. The recruiter-only "Not this company? Hide" control appears only when the page passes `onHideProfile`. Every outside link opens in a new tab with `rel="noopener noreferrer nofollow"`, and text from the internet is shown as text only.
@@ -108,7 +114,7 @@ Page titles match the nav: **Jobs**, **Openings**, **Search**, **Analytics**; in
 - **Long work shows honest progress:** `WorkInProgress` with a real count when one is known (sync: "34 of 70 companies"; scoring: "3 of 8 scored"), a sliding bar when it isn't (reading a job description, scoring one resume, a company's Check now, gathering prep material, uploading). Never a made-up percentage.
 - **State changes look the same everywhere:** the button that started it shows `pending`; the result replaces the old state on screen (React Query `setQueryData` / invalidate), and a refusal is shown next to the control in `role="alert"` text. Optimistic flips (Publish) are corrected from the server when it answers.
 - **Page:** `PageHeader` → content `Card`s, `space-y-6` (`space-y-8` on the score page).
-- **Header (every role):** logo, main nav, then Score/Fit and sign out. Below `md`, a nav with more than one link gets its own row with the links spread evenly, so none is hidden; the user's name and role badges show from `lg`.
+- **Header (every role):** logo, main nav, then Score/Fit and sign out. Below `md`, a nav with more than one link gets its own row with the links spread evenly, so none is hidden (below `sm` the links' padding and gap shrink, so a team account's five links fit at 360 px); the user's name and role badges show from `lg`.
 - **Phone layouts:** a responsive grid always starts with `grid-cols-1` (`grid grid-cols-1 gap-6 lg:grid-cols-2`), or one long word widens the whole column off screen. Row actions (Hide / Block, counts next to a name) go on their own line below `sm` so the title keeps the width.
 - **Result (scorecard):** summary card (`ScoreRing`, title, `VerdictBadge`, one-line summary, `Stat`s) → Strengths / Concerns → screening questions → requirements grouped by type with `RatingIcon`s → collapsed Scoring details.
 - **Lists:** a `Card` with `divide-y` rows; each row is one link with a `ScoreRing size="sm"`, title + muted meta line, a badge, and a chevron.

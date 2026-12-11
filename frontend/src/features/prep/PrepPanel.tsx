@@ -165,7 +165,7 @@ export function PrepPanel({ job }: { job: Job }) {
         </ItemActionsContext.Provider>
       )}
       {pack.data && !pack.data.fetched_at && isPrepBusy(pack.data) && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Skeleton className="aspect-video" />
           <Skeleton className="aspect-video" />
           <Skeleton className="aspect-video" />

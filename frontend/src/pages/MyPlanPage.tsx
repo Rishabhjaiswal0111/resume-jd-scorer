@@ -98,7 +98,7 @@ export function MyPlanPage() {
         </CardContent>
       </Card>
       {offers.data && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {offers.data.map((o) => (
             <Card key={o.code} className={o.current ? 'border-primary' : undefined}>
               <CardHeader>

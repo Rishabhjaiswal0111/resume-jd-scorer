@@ -23,7 +23,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 532 backend + 83 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Tests:** 532 backend + 84 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -40,6 +40,30 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · Review: ops tab use cases and one consistent console UI (`pending`)
+- **Ops tab fixes** ([ADR-0020](adr/0020-ops-tab.md), "Review"):
+  - "Paid" became **New paying**: an upgrade between paid plans no longer counts.
+  - The lookup is a POST, so emails stay out of URLs and access logs.
+  - Two offers started at the same moment get a 422 instead of a 500.
+  - The card shows only the trial buttons that apply ("On a paid plan" otherwise). Stop asks first. The pressed button shows its pending state.
+  - Picking someone from a list scrolls to their card.
+  - Phones get a stacked day list instead of a sideways table.
+  - One section failing no longer blanks the whole tab.
+- **Found by the review, fixed:**
+  - Since Today became the default tab, **Back from a client page landed on Today**, not on the list it was opened from. Links from Clients, Numbers and Today now pass `useFromHere`.
+  - Team accounts added from the console or the institute page weren't marked as confirmed (unlike `upsert_user`). `add_staff` marks them now.
+- **One UI across the console** ([design-system.md](design-system.md)):
+  - Shared `StatusBadge` and `HistoryItem`: an ended client was red on its page and grey in the list, and History read `client.extend_trial` in one place and "extend trial" in another.
+  - Plain labels instead of codes: roles, plan names, meters (`Re-checks` added).
+  - "Why" for every reason field.
+- **Phone layouts and markup, app-wide:**
+  - 14 responsive grids (console, institute, plan, candidate and prep pages) now start with `grid-cols-1`.
+  - Three `Stat` rows are `<dl>`s.
+  - The header nav fits all five team links at 360 px (it cut off "Institute").
+- **Checked:**
+  - Tests: 532 backend and 84 frontend. New cases: an institute's student is refused with a note; an upgrade isn't new paying; the lookup refuses GET; the card shows no trial buttons on a paid plan, and Extend / Stop once an offer is open.
+  - Browser walk at 1280, 390 and 360 px: every console tab, a client page and Back from it, the institute page, and Kavya's and Meera's jobs and plan. No page scrolls sideways, and there are no console errors.
 
 ### 2026-12-11 · Ops tab: anyone by email, trials for any email, daily numbers ([ADR-0020](adr/0020-ops-tab.md)) (`62b635b`)
 - **What:**

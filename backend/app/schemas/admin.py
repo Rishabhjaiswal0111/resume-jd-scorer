@@ -265,6 +265,10 @@ class OpsPerson(BaseModel):
     history: list[HistoryRow]  # console changes on them or their institute
 
 
+class OpsLookup(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
 class OpsTrialInput(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     action: Literal["start", "extend", "end"]
@@ -280,7 +284,7 @@ class OpsDay(BaseModel):
     institutes: int  # new institutes
     trials_started: int
     trials_ended: int
-    paid_started: int
+    paid_started: int  # holders on their first paid plan (upgrades between paid plans don't count)
     active: int  # accounts that signed in or used a meter
     jobs_added: int
     match_checks: int

@@ -22,6 +22,7 @@ export const METER_LABEL: Record<string, string> = {
   open_search: 'Open Search searches',
   match_check: 'Match checks',
   publish: 'Jobs published',
+  recheck: 'Re-checks',
 }
 
 /** The codes a plan's limits answer with; the message from the API is already plain. */

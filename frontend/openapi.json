@@ -7232,6 +7232,21 @@
         "title": "OpsEmail",
         "type": "object"
       },
+      "OpsLookup": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "OpsLookup",
+        "type": "object"
+      },
       "OpsOffer": {
         "properties": {
           "by": {
@@ -11124,22 +11139,19 @@
       }
     },
     "/api/v1/admin/ops/person": {
-      "get": {
-        "description": "Anyone by email: account, institute, plan, usage, emails sent, trial offers.",
-        "operationId": "ops_person_api_v1_admin_ops_person_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "email",
-            "required": true,
-            "schema": {
-              "maxLength": 320,
-              "minLength": 3,
-              "title": "Email",
-              "type": "string"
+      "post": {
+        "description": "Anyone by email: account, institute, plan, usage, emails sent, trial offers. A POST\nso the email stays out of URLs and access logs. Changes nothing (beyond applying a\ntrial end that was already due).",
+        "operationId": "ops_person_api_v1_admin_ops_person_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsLookup"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

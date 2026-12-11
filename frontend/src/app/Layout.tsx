@@ -103,7 +103,7 @@ export function Layout({ area }: { area: 'staff' | 'candidate' }) {
             aria-label="Main"
             className={cn(
               // Many links on a phone: the row scrolls sideways, the page never does.
-              'flex min-w-0 [scrollbar-width:none] gap-1 overflow-x-auto text-sm whitespace-nowrap',
+              'flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto text-sm whitespace-nowrap sm:gap-1',
               ownRow && 'order-last basis-full pb-2 md:order-none md:basis-auto md:pb-0',
             )}
           >
@@ -113,7 +113,7 @@ export function Layout({ area }: { area: 'staff' | 'candidate' }) {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex-1 shrink-0 rounded-md px-2 py-1.5 text-center text-muted-foreground transition-colors hover:text-foreground md:flex-none md:py-1',
+                    'flex-1 shrink-0 rounded-md px-1.5 py-1.5 text-center text-muted-foreground transition-colors hover:text-foreground sm:px-2 md:flex-none md:py-1',
                     isActive &&
                       'bg-accent font-medium text-accent-foreground hover:text-accent-foreground',
                   )

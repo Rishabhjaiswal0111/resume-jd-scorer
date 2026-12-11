@@ -12,15 +12,19 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stat } from '@/components/ui/stat'
 import {
+  planLabel,
+  ROLE_LABEL,
   rupees,
   useClient,
   useClientAction,
   type ActionInput,
   type ClientDetail,
 } from '@/features/admin/api'
+import { HistoryItem, StatusBadge } from '@/features/admin/parts'
+import { METER_LABEL } from '@/features/plans/api'
 import { MeterBar, PlanError } from '@/features/plans/parts'
 import { isNotFound } from '@/lib/api/client'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 
 type Action = ActionInput['action']
 
@@ -112,7 +116,7 @@ function ActionForm({
           : 'Seats'
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field id="act" label="Action">
         <Select
           className="w-full"
@@ -137,7 +141,7 @@ function ActionForm({
           >
             {PLANS[kind].map((p) => (
               <option key={p} value={p}>
-                {p}
+                {planLabel(p)}
               </option>
             ))}
           </Select>
@@ -153,7 +157,7 @@ function ActionForm({
           >
             {METERS[kind].map((m) => (
               <option key={m} value={m}>
-                {m}
+                {METER_LABEL[m] ?? m}
               </option>
             ))}
           </Select>
@@ -260,11 +264,7 @@ export function AdminClientPage() {
           <Badge tone="outline">
             {r.plan} v{r.plan_version}
           </Badge>
-          <Badge
-            tone={r.status === 'active' ? 'strong' : r.status === 'trial' ? 'accent' : 'danger'}
-          >
-            {r.status}
-          </Badge>
+          <StatusBadge status={r.status} daysLeft={r.trial_days_left} />
         </h1>
         <p className="text-sm text-muted-foreground">
           {r.email ?? 'Institute'}
@@ -274,15 +274,15 @@ export function AdminClientPage() {
             ` · trial ends ${formatDate(r.trial_ends_at)}`}
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Booked this month" value={rupees(d.revenue_month_paise)} />
         {kind === 'institute' && (
           <Stat label="Students" value={`${d.students}${r.seats ? ` of ${r.seats}` : ''}`} />
         )}
         {kind === 'institute' && <Stat label="Programmes" value={d.programs} />}
         <Stat label="Last active" value={r.last_active ? formatDate(r.last_active) : '—'} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      </dl>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">This period</CardTitle>
@@ -303,7 +303,8 @@ export function AdminClientPage() {
             )}
             {d.grants.map((g, i) => (
               <p key={i} className="text-xs text-muted-foreground">
-                +{String(g.qty)} {String(g.meter)}: {String(g.reason)}
+                +{String(g.qty)} {METER_LABEL[String(g.meter)] ?? String(g.meter)}:{' '}
+                {String(g.reason)}
               </p>
             ))}
           </CardContent>
@@ -330,7 +331,7 @@ export function AdminClientPage() {
                     {s.name} <span className="text-muted-foreground">· {s.email}</span>
                   </span>
                   <span className="shrink-0 text-muted-foreground">
-                    {s.role}
+                    {ROLE_LABEL[s.role] ?? s.role}
                     {s.last_active && ` · ${formatDate(s.last_active)}`}
                   </span>
                 </li>
@@ -339,7 +340,7 @@ export function AdminClientPage() {
           </CardContent>
         </Card>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Cost</CardTitle>
@@ -373,12 +374,7 @@ export function AdminClientPage() {
               <ul className="space-y-1.5">
                 {d.history.map((h, i) => (
                   <li key={i}>
-                    <span className="font-medium">{h.action.replace('client.', '')}</span>
-                    <span className="text-muted-foreground">
-                      {' '}
-                      · {h.actor ?? 'system'} · {formatDateTime(h.at)}
-                      {h.reason && ` · ${h.reason}`}
-                    </span>
+                    <HistoryItem row={h} />
                   </li>
                 ))}
               </ul>

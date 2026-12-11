@@ -124,7 +124,8 @@ export function useAdminHistory() {
 export function useOpsPerson(email: string) {
   return useQuery({
     queryKey: queryKeys.opsPerson(email),
-    queryFn: () => apiFetch<OpsPerson>(`/admin/ops/person?email=${encodeURIComponent(email)}`),
+    // A POST: the email stays out of URLs and access logs.
+    queryFn: () => apiFetch<OpsPerson>('/admin/ops/person', post({ email })),
     enabled: email.includes('@'),
   })
 }
@@ -159,3 +160,33 @@ export const CONTROL_LABEL: Record<string, string> = {
 
 /** ₹ from paise, whole rupees. */
 export const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`
+
+const ACTION_LABEL: Record<string, string> = {
+  'trial_offer.start': 'Trial offer made',
+  'trial_offer.extend': 'Trial offer extended',
+  'trial_offer.end': 'Trial offer stopped',
+}
+
+/** "client.extend_trial" → "Extend trial"; "plan.move_clients" → "Plan: move clients". */
+export function actionLabel(action: string): string {
+  if (ACTION_LABEL[action]) return ACTION_LABEL[action]
+  const [scope = '', what = ''] = action.includes('.') ? action.split('.', 2) : ['', action]
+  const words = what.replaceAll('_', ' ')
+  if (!scope || scope === 'client') return words.charAt(0).toUpperCase() + words.slice(1)
+  const area = scope.replaceAll('_', ' ')
+  return `${area.charAt(0).toUpperCase()}${area.slice(1)}: ${words}`
+}
+
+/** Account roles in plain words (console only). */
+export const ROLE_LABEL: Record<string, string> = {
+  candidate: 'student',
+  org_admin: 'institute admin',
+  recruiter: 'team',
+  admin: 'platform admin',
+}
+
+/** "student_standard" → "Standard". */
+export const planLabel = (code: string) => {
+  const name = code.replace(/^(student|institute)_/, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}

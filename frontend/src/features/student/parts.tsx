@@ -310,7 +310,7 @@ function PasteJob({ onError }: { onError: (e: unknown) => void }) {
   }
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field id="paste-title" label="Job title" optional>
           <Input
             id="paste-title"

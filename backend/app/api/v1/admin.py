@@ -23,6 +23,7 @@ from app.schemas.admin import (
     NewInstitute,
     NewPlanVersion,
     OpsDaily,
+    OpsLookup,
     OpsPerson,
     OpsTrialInput,
     PlanRow,
@@ -157,13 +158,12 @@ async def analytics(
 # ---------------------------------------------------------------------- ops (ADR-0020)
 
 
-@router.get("/ops/person", response_model=OpsPerson)
-async def ops_person(
-    email: str = Query(min_length=3, max_length=320),
-    session: AsyncSession = Depends(get_session),
-) -> OpsPerson:
-    """Anyone by email: account, institute, plan, usage, emails sent, trial offers."""
-    return await ops_service.lookup(session, email)
+@router.post("/ops/person", response_model=OpsPerson)
+async def ops_person(body: OpsLookup, session: AsyncSession = Depends(get_session)) -> OpsPerson:
+    """Anyone by email: account, institute, plan, usage, emails sent, trial offers. A POST
+    so the email stays out of URLs and access logs. Changes nothing (beyond applying a
+    trial end that was already due)."""
+    return await ops_service.lookup(session, body.email)
 
 
 @router.post("/ops/trial", response_model=OpsPerson)

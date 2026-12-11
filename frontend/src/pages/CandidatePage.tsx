@@ -158,7 +158,7 @@ export function CandidatePage() {
         </div>
         <CandidatePager jobId={jobId} jobCandidateId={jobCandidateId} />
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section aria-label="Scorecard" className="min-w-0 space-y-6">
           {c.run && <RunResult run={c.run} />}
           {(c.status === 'queued' || c.status === 'scoring') && (

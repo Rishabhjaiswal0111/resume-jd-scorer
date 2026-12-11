@@ -332,9 +332,12 @@ describe('the platform admin', () => {
     expect(screen.getByText(/the trial starts when they sign up/)).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Days'), { target: { value: '21' } })
-    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Fair lead' } })
+    fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Fair lead' } })
     fireEvent.click(screen.getByRole('button', { name: 'Offer a trial' }))
     expect(await screen.findByText(/Offer: 21 days/)).toBeInTheDocument()
+    // An open offer can be extended or stopped, not offered again.
+    expect(screen.queryByRole('button', { name: 'Offer a trial' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Stop trial' })).toBeInTheDocument()
     const sent = fetch.mock.calls.find(
       ([url, init]) => String(url).endsWith('/admin/ops/trial') && init?.method === 'POST',
     )
@@ -344,6 +347,78 @@ describe('the platform admin', () => {
       reason: 'Fair lead',
       days: 21,
     })
+  })
+
+  it('offers no trial buttons to a student on a paid plan', async () => {
+    stubApi({
+      '/auth/me': { body: { ...me({ role: 'admin' }).body, name: 'Root' } },
+      '/health': HEALTH,
+      '/admin/ops/daily': {
+        body: {
+          timezone: 'Asia/Kolkata',
+          days: [],
+          trials_ending: [],
+          new_clients: [],
+          unverified: [],
+        },
+      },
+      '/admin/ops/person': {
+        body: {
+          email: 'kavya@mail.com',
+          account: {
+            id: 'k1',
+            name: 'Kavya Rao',
+            email: 'kavya@mail.com',
+            role: 'candidate',
+            verified: true,
+            college: 'Christ University',
+            institute_id: null,
+            institute: null,
+            created_at: '2026-12-11T00:00:00Z',
+            last_active: null,
+          },
+          target: 'student',
+          target_id: 'k1',
+          note: null,
+          client: {
+            kind: 'student',
+            id: 'k1',
+            name: 'Kavya Rao',
+            email: 'kavya@mail.com',
+            college: 'Christ University',
+            plan: 'Standard',
+            plan_code: 'student_standard',
+            plan_version: 2,
+            status: 'active',
+            trial_ends_at: null,
+            trial_days_left: null,
+            seats_used: null,
+            seats: null,
+            main_meter: null,
+            at_limit: [],
+            last_active: null,
+            created_at: '2026-12-11T00:00:00Z',
+          },
+          usage: [],
+          cost: [],
+          jobs: 2,
+          emails: [],
+          offers: [],
+          history: [],
+        },
+      },
+    })
+    renderAt('/admin')
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'kavya@mail.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
+    expect(await screen.findByText('On a paid plan')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /trial|Extend/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Kavya Rao' })).toHaveAttribute(
+      'href',
+      '/admin/clients/student/k1',
+    )
   })
 
   it('a recruiter has no Admin in the nav', async () => {

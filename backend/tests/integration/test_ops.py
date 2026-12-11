@@ -26,7 +26,7 @@ async def trial(root: AsyncClient, email: str, action: str, **extra: Any) -> htt
 
 
 async def person(root: AsyncClient, email: str) -> dict[str, Any]:
-    return ok(await root.get("/api/v1/admin/ops/person", params={"email": email}))  # type: ignore[no-any-return]
+    return ok(await root.post("/api/v1/admin/ops/person", json={"email": email}))  # type: ignore[no-any-return]
 
 
 async def test_a_trial_for_an_email_with_no_account_starts_at_sign_up(env: Env) -> None:
@@ -112,7 +112,9 @@ async def test_stopped_and_lapsed_offers_are_not_used(env: Env) -> None:
 
 
 async def test_institute_accounts_act_on_the_institute(env: Env) -> None:
-    await institute(env, "Hill College", plan="institute_trial")
+    hill = await institute(env, "Hill College", plan="institute_trial")
+    async with student(env, "Ravi", code=hill.invite_code):
+        pass
     async with (
         team(env, ROOT, "admin", org=None) as root,
         team(env, "dean@hill.example.com", "org_admin", org="Hill College"),
@@ -125,6 +127,13 @@ async def test_institute_accounts_act_on_the_institute(env: Env) -> None:
         assert restarted["client"]["status"] == "trial"
         assert restarted["client"]["trial_days_left"] in (14, 15)
         assert restarted["history"][0]["action"] == "client.start_trial"
+
+        # A student who joined with the code: their access is the institute's.
+        ravi = await person(root, "ravi@mail.example.com")
+        assert ravi["target"] == "none" and "Hill College" in ravi["note"]
+        assert ravi["account"]["institute"] == "Hill College"
+        assert ravi["client"]["kind"] == "institute"
+        error(await trial(root, "ravi@mail.example.com", "start"), 422, "VALIDATION_FAILED")
 
         # Neither the platform's own account nor a recruiter outside an institute.
         me = await person(root, ROOT)
@@ -164,3 +173,19 @@ async def test_daily_numbers_count_today_in_the_ops_time_zone(env: Env) -> None:
         assert [u["id"] for u in daily["unverified"]] == [str(bina)]
         # The ops account itself signed in today.
         assert today["active"] >= 1
+        assert today["paid_started"] == 0
+
+        # Asha pays (Standard), then upgrades (Intensive): one new paying client, not two.
+        sid = (await person(root, "asha@mail.example.com"))["account"]["id"]
+        for code in ("student_standard", "student_intensive"):
+            ok(
+                await root.post(
+                    f"/api/v1/admin/clients/student/{sid}/actions",
+                    json={"action": "change_plan", "plan_code": code, "reason": "Paid offline"},
+                )
+            )
+        daily = ok(await root.get("/api/v1/admin/ops/daily", params={"days": 1}))
+        assert daily["days"][0]["paid_started"] == 1
+        # The email never travels in a URL: the lookup is a POST.
+        res = await root.get("/api/v1/admin/ops/person", params={"email": "asha@mail.example.com"})
+        assert res.status_code == 405

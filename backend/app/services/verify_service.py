@@ -135,7 +135,7 @@ async def on_verified(session: AsyncSession, settings: Settings, user: User) -> 
             .limit(1)
         )
     ).first()
-    offer = await _open_offer(session, user.email) if had_trial is None else None
+    offer = await open_offer(session, user.email) if had_trial is None else None
     if offer is not None:
         # Ops promised this email a trial: it starts even while trials are paused.
         plan = await billing.plan_by_code(session, catalog.STUDENT_TRIAL)
@@ -153,7 +153,7 @@ async def on_verified(session: AsyncSession, settings: Settings, user: User) -> 
     await _credit_referral(session, user)
 
 
-async def _open_offer(session: AsyncSession, email: str) -> TrialOffer | None:
+async def open_offer(session: AsyncSession, email: str) -> TrialOffer | None:
     """The open, unexpired trial offer for this email (locked: it is used once)."""
     return (
         await session.execute(
