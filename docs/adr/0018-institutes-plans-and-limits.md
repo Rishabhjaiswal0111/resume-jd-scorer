@@ -9,7 +9,7 @@
 - **Model:** an `organizations` table and `users.organization_id`. Programmes and blocked prep links belong to an institute. The openings catalogue, the company list and the prep cache stay shared.
 - **Roles:**
   - `admin` is the **platform admin** (us): the `/admin` console, the shared openings list.
-  - New `org_admin` is an institute's head: its team, seats, invite code and per-student cap.
+  - New `org_admin` is an institute's head: its team, seats and invite code. It sees the per-student cap but can't change it: our ops team sets it from the console (`set_student_cap`, changed 11 Dec; `PUT /institute/student-cap` removed).
   - `recruiter` is institute staff.
 - **Where "same institute" is decided:** `app/services/tenancy.py` (`same_org`, `staff_ids`), used by every team-wide or candidate-facing read:
   - analytics: overview, per job, per candidate;

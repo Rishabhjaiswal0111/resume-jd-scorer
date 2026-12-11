@@ -653,23 +653,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/institute/student-cap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Student Cap */
-        put: operations["student_cap_api_v1_institute_student_cap_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -2158,7 +2141,9 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "change_plan" | "start_trial" | "extend_trial" | "end_trial" | "suspend" | "resume" | "grant" | "override" | "clear_override" | "reset_usage" | "set_seats" | "add_staff" | "new_code";
+            action: "change_plan" | "start_trial" | "extend_trial" | "end_trial" | "suspend" | "resume" | "grant" | "override" | "clear_override" | "reset_usage" | "set_seats" | "set_student_cap" | "add_staff" | "new_code";
+            /** Cap */
+            cap?: number | null;
             /** Days */
             days?: number | null;
             /** Email */
@@ -2652,11 +2637,6 @@ export interface components {
             added: components["schemas"]["CandidateBrief"][];
             /** Errors */
             errors: components["schemas"]["UploadError"][];
-        };
-        /** CapInput */
-        CapInput: {
-            /** Per Student Cap */
-            per_student_cap: number | null;
         };
         /** ClientDetail */
         ClientDetail: {
@@ -6589,39 +6569,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffMember"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    student_cap_api_v1_institute_student_cap_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CapInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InstituteOverview"];
                 };
             };
             /** @description Validation Error */

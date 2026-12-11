@@ -162,6 +162,7 @@ export const CONTROL_LABEL: Record<string, string> = {
 export const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`
 
 const ACTION_LABEL: Record<string, string> = {
+  'client.set_student_cap': 'Set checks per student',
   'trial_offer.start': 'Trial offer made',
   'trial_offer.extend': 'Trial offer extended',
   'trial_offer.end': 'Trial offer stopped',

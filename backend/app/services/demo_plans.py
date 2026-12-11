@@ -7,7 +7,8 @@ answerer` answers them); run it again once they're done to ask for the fixes.
 
 Accounts (password: the demo password):
 - admin@jdscorer.app: the platform admin (no institute): the /admin console.
-- Institutes: Hill College of Management (Trial, day 22 of 30, 3 students),
+- Institutes: Hill College of Management (Trial, day 22 of 30, 3 students, 30 checks
+  per student set from the console),
   Coastal Business School (Intensive, 200 seats). Each has an admin
   (head@hill.demo.jdscorer.app, head@coastal.demo.jdscorer.app).
 - Students on their own plans: Meera (Free, 10 companies followed, 2 jobs), Arjun (Trial,
@@ -267,6 +268,20 @@ async def seed(session: AsyncSession, storage: Storage, settings: Settings) -> S
                 meter="match_check",
                 qty=100,
                 reason="Demo: extra checks for the placement week",
+            ),
+        )
+
+    if not await _once(session, "client.set_student_cap", {"organization_id": hill.id}):
+        # Set by our ops team (an institute's admin can't): no student uses more than this.
+        await admin_service.act(
+            session,
+            admin,
+            "institute",
+            hill.id,
+            ActionInput(
+                action="set_student_cap",
+                cap=30,
+                reason="Demo: the placement cell asked for 30 checks each",
             ),
         )
 

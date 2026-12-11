@@ -197,23 +197,3 @@ async def new_code(session: AsyncSession, actor: User, organization_id: UUID) ->
     )
     await session.commit()
     return org
-
-
-async def set_student_cap(
-    session: AsyncSession, actor: User, organization_id: UUID, cap: int | None
-) -> Subscription:
-    if cap is not None and cap < 1:
-        raise ValidationFailedError("A cap is at least 1 check a month")
-    sub = await billing.org_subscription(session, organization_id)
-    before = sub.per_student_cap
-    sub.per_student_cap = cap
-    await audit(
-        session,
-        actor,
-        "institute.student_cap",
-        organization_id=organization_id,
-        before={"per_student_cap": before},
-        after={"per_student_cap": cap},
-    )
-    await session.commit()
-    return sub

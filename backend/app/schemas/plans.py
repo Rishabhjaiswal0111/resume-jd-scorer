@@ -66,10 +66,6 @@ class StaffInput(BaseModel):
     role: str = "recruiter"
 
 
-class CapInput(BaseModel):
-    per_student_cap: int | None
-
-
 class PlanOffer(BaseModel):
     """A student plan as offered now (the newest version that isn't retired)."""
 

@@ -9,7 +9,7 @@ from app.api.deps import require_org_admin, staff_user
 from app.core.errors import NotFoundError
 from app.db.models import User
 from app.db.session import get_session
-from app.schemas.plans import CapInput, InstituteOverview, MyPlan, StaffInput, StaffMember
+from app.schemas.plans import InstituteOverview, MyPlan, StaffInput, StaffMember
 from app.services import institute_service, plan_view_service
 
 router = APIRouter(prefix="/institute", tags=["institute"])
@@ -44,19 +44,6 @@ async def new_code(
     """A new invite code; the old one stops working."""
     assert user.organization_id is not None  # noqa: S101 - require_org_admin
     await institute_service.new_code(session, user, user.organization_id)
-    return await plan_view_service.institute_overview(session, user)
-
-
-@router.put("/student-cap", response_model=InstituteOverview)
-async def student_cap(
-    body: CapInput,
-    user: User = Depends(require_org_admin),
-    session: AsyncSession = Depends(get_session),
-) -> InstituteOverview:
-    assert user.organization_id is not None  # noqa: S101 - require_org_admin
-    await institute_service.set_student_cap(
-        session, user, user.organization_id, body.per_student_cap
-    )
     return await plan_view_service.institute_overview(session, user)
 
 

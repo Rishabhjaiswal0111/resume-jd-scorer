@@ -54,7 +54,7 @@ Made by `make demo-plans` (see "Rebuild the demo"; the Windows app's **Rebuild d
 | Role | Email | Password | What it shows |
 |---|---|---|---|
 | Platform admin (no institute) | `admin@jdscorer.app` | `demo1234` | The admin console: Today (anyone by email, trials for any email, daily numbers), clients, a client's page and actions, numbers, plans, switches |
-| Institute admin, Hill College of Management | `head@hill.demo.jdscorer.app` | `demo1234` | Institute: a 30-day trial on day 22, 3 of 50 students, invite code, per-student cap |
+| Institute admin, Hill College of Management | `head@hill.demo.jdscorer.app` | `demo1234` | Institute: a 30-day trial on day 22, 3 of 50 students, invite code, 30 checks per student (set by our team, shown read-only) |
 | Institute admin, Coastal Business School | `head@coastal.demo.jdscorer.app` | `demo1234` | Institute: Intensive, 200 seats, no students yet |
 | Student, Standard | `kavya@demo.jdscorer.app` | `demo1234` | My jobs with readiness and tracker; Fixes (12) on Assistant Manager - Unit Supply Chain; every company in Find jobs |
 | Student, Free | `meera@demo.jdscorer.app` | `demo1234` | 10 companies followed, jobs a day later; 1 fix, the rest locked; 2 extra jobs for inviting Arjun |

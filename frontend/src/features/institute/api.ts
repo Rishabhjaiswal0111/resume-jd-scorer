@@ -33,16 +33,6 @@ export function useNewCode() {
   )
 }
 
-export function useStudentCap() {
-  return useInstituteChange((cap: number | null) =>
-    apiFetch<InstituteOverview>('/institute/student-cap', {
-      method: 'PUT',
-      headers: JSON_HEADERS,
-      body: JSON.stringify({ per_student_cap: cap }),
-    }),
-  )
-}
-
 export function useAddStaff() {
   return useInstituteChange(
     (body: { email: string; name: string; password: string; role: string }) =>

@@ -575,6 +575,12 @@ async def act(
         if org is None:
             raise ValidationFailedError("Seats are for institutes")
         sub.seats_contracted = body.seats or _require("seats")
+    elif body.action == "set_student_cap":
+        # Checks one student may use a month from the institute's pool. Set by our ops
+        # team only (not the institute's admin); no cap clears it.
+        if org is None:
+            raise ValidationFailedError("A per-student cap is for institutes")
+        sub.per_student_cap = body.cap
     elif body.action == "add_staff":
         if org is None:
             raise ValidationFailedError("Team accounts are for institutes")

@@ -482,7 +482,28 @@ async def test_u9_u12_u13_institute_seats_cap_and_read_only(env: Env, sites: Fak
             overview = ok(await head.get("/api/v1/institute"))
             assert overview["seats_used"] == 2 and overview["seats"] == 2
             assert overview["invite_code"] == org.invite_code
-            ok(await head.put("/api/v1/institute/student-cap", json={"per_student_cap": 1}))
+            # The cap is ours to set (the ops team, in the console), not the institute's.
+            res = await head.put("/api/v1/institute/student-cap", json={"per_student_cap": 1})
+            assert res.status_code in (404, 405)
+            async with team(env, "root@platform.example.com", "admin", org=None) as root:
+                url = f"/api/v1/admin/clients/institute/{org.id}/actions"
+                error(
+                    await root.post(
+                        url, json={"action": "set_student_cap", "cap": 0, "reason": "x1"}
+                    ),
+                    422,
+                    "VALIDATION_FAILED",
+                )
+                capped = ok(
+                    await root.post(
+                        url,
+                        json={"action": "set_student_cap", "cap": 1, "reason": "Cell asked for 1"},
+                    )
+                )
+                assert capped["per_student_cap"] == 1
+                assert capped["history"][0]["action"] == "client.set_student_cap"
+                assert capped["history"][0]["after"]["per_student_cap"] == 1
+            assert ok(await head.get("/api/v1/institute"))["per_student_cap"] == 1
 
             env.fake.add(claude_message(RUBRIC), claude_message(RUBRIC))
             opening = ok(await head.post("/api/v1/openings", json=MANUAL), 201)

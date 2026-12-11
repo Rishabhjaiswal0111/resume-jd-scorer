@@ -17,11 +17,25 @@
               "clear_override",
               "reset_usage",
               "set_seats",
+              "set_student_cap",
               "add_staff",
               "new_code"
             ],
             "title": "Action",
             "type": "string"
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
           },
           "days": {
             "anyOf": [
@@ -1538,26 +1552,6 @@
           "errors"
         ],
         "title": "CandidateUploadResult",
-        "type": "object"
-      },
-      "CapInput": {
-        "properties": {
-          "per_student_cap": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Per Student Cap"
-          }
-        },
-        "required": [
-          "per_student_cap"
-        ],
-        "title": "CapInput",
         "type": "object"
       },
       "ClientDetail": {
@@ -12114,47 +12108,6 @@
           }
         },
         "summary": "Add Staff",
-        "tags": [
-          "institute"
-        ]
-      }
-    },
-    "/api/v1/institute/student-cap": {
-      "put": {
-        "operationId": "student_cap_api_v1_institute_student_cap_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CapInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InstituteOverview"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Student Cap",
         "tags": [
           "institute"
         ]

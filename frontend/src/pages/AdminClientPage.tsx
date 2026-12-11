@@ -40,6 +40,7 @@ const ACTIONS: { value: Action; label: string; institute?: boolean }[] = [
   { value: 'suspend', label: 'Suspend' },
   { value: 'resume', label: 'Resume' },
   { value: 'set_seats', label: 'Set seats', institute: true },
+  { value: 'set_student_cap', label: 'Set checks per student', institute: true },
   { value: 'add_staff', label: 'Add a team account', institute: true },
   { value: 'new_code', label: 'New invite code', institute: true },
 ]
@@ -86,6 +87,7 @@ function ActionForm({
       Object.assign(body, { name, value: n, until: until ? new Date(until).toISOString() : null })
     if (action === 'clear_override') body.name = name
     if (action === 'set_seats') body.seats = n
+    if (action === 'set_student_cap') body.cap = n ?? null // empty: no cap
     if (action === 'add_staff')
       Object.assign(body, { email, password, staff_name: name, role: 'recruiter' })
     act.mutate(body, { onSuccess: () => setReason('') })
@@ -101,6 +103,7 @@ function ActionForm({
       'grant',
       'override',
       'set_seats',
+      'set_student_cap',
     ].includes(action),
     name: ['override', 'clear_override', 'add_staff'].includes(action),
     until: action === 'override',
@@ -113,7 +116,9 @@ function ActionForm({
         ? 'How many'
         : action === 'override'
           ? 'Value'
-          : 'Seats'
+          : action === 'set_student_cap'
+            ? 'Checks a month'
+            : 'Seats'
 
   return (
     <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -181,7 +186,11 @@ function ActionForm({
         </Field>
       )}
       {needs.number && (
-        <Field id="act-number" label={numberLabel} optional={action === 'change_plan'}>
+        <Field
+          id="act-number"
+          label={numberLabel}
+          optional={action === 'change_plan' || action === 'set_student_cap'}
+        >
           <Input
             id="act-number"
             type="number"
@@ -291,6 +300,11 @@ export function AdminClientPage() {
             {d.meters.map((m) => (
               <MeterBar key={m.meter} meter={m} />
             ))}
+            {d.per_student_cap && (
+              <p className="text-sm text-muted-foreground">
+                Each student: up to {d.per_student_cap} checks a month
+              </p>
+            )}
             {d.period_end && (
               <p className="text-xs text-muted-foreground">
                 {d.period_start && formatDate(d.period_start)} – {formatDate(d.period_end)}

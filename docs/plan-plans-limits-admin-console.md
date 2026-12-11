@@ -192,7 +192,7 @@ Each idea below uses data only we have: each student's met / partly / missing re
 - **Trial:** created by us from the admin console (no self-serve, since this is a sales-led buyer). The console shows day counts and usage, so we know who to call. At day 30 it **locks to read-only**: nothing is deleted, students can still read their results, and no new checks run. We can extend it once by 15 days.
 - **Paid pilot (optional, after the trial):** one programme, one season (3 months), Standard rate, no minimum. It is a normal Standard plan with seat min 0.
 - **Billing basis:** monthly, on the **highest number of joined students that month**, for the **months the cell chooses as its season** (default 6). Paying for all 12 months gives 2 months free.
-- **The pool** = joined students × checks per student, refreshed monthly. The cell admin can set a **per-student cap** (for example, at most 40 each) so a few students can't use it all.
+- **The pool** = joined students × checks per student, refreshed monthly. Our ops team can set a **per-student cap** from the console (for example, at most 40 each), when the cell asks for one, so a few students can't use it all. The cell admin sees it but can't change it (decided 11 Dec).
 - **When the pool runs out:** students see "Your institute's checks for this month are used". The cell admin gets a warning at 80% and can buy a pool top-up (proposed: 500 checks for ₹999).
 
 ---
@@ -266,7 +266,8 @@ Route `/admin`, for `role = admin` only, behind its own router dependency like `
 | | Platform admin (us) | Institute admin (cell head) | Recruiter (cell staff) | Student |
 |---|---|---|---|---|
 | `/admin` console | ✅ all clients | — | — | — |
-| Institute settings: seats, usage, staff, per-student cap, invite students | ✅ (any institute) | ✅ own | view usage | — |
+| Institute settings: seats, usage, staff, invite students | ✅ (any institute) | ✅ own | view usage | — |
+| Per-student cap | ✅ set (console) | view | view | — |
 | Jobs, prep, analytics | ✅ any institute (read-only "view as", logged) | ✅ own | ✅ own | — |
 | Openings catalogue and syncs, company list | ✅ manage | view, publish | view, publish | published jobs only |
 | Own plan and usage | — | institute's | institute's | ✅ own |
@@ -348,7 +349,7 @@ Each phase ends working end to end, with tests, a browser check at 1280 / 390 px
 
 ### Phase 4: Admin console, managing clients
 - `/admin`: Clients, Client → Overview / Usage / History, Plans (versions), Controls; `admin_actions` on every change.
-- Institute-admin settings page (seats, usage, staff, per-student cap, invite).
+- Institute-admin settings page (seats, usage, staff, invite; the per-student cap shown, set by us in the console).
 - **Tests:**
   - Every console action changes the right row and writes a History row.
   - Non-admins get 403 on every `/admin` route (the same automatic route walk as Phase 1).
@@ -404,7 +405,7 @@ Each phase ends working end to end, with tests, a browser check at 1280 / 390 px
 | U9 | Student | Has an institute's code | Signs up with it | Joins the institute and uses a seat; sees only that institute's jobs |
 | U10 | Institute B's recruiter | — | Opens institute A's job, candidate or analytics URL | 404 |
 | U11 | Institute admin | Pool at 80% | — | Banner on Analytics; we see them on the "hit a limit" list |
-| U12 | Institute admin | Sets per-student cap to 40 | A student reaches 40 | That student is stopped; others continue |
+| U12 | Platform admin (ops) | Sets the institute's per-student cap to 40 in the console | A student reaches 40 | That student is stopped; others continue. The institute admin sees the cap and can't change it |
 | U13 | Platform admin | Institute trial at day 30 | Upkeep runs | Institute is read-only; reads work, writes answer 402; nothing deleted |
 | U14 | Platform admin | Trial client asks for time | Extend trial +15 days with a reason | New end date; History row shows who, when and why |
 | U15 | Platform admin | Client needs more | Override match checks to 50 per student until 31 Jan | Their limit is 50 until then, then back to the plan's |

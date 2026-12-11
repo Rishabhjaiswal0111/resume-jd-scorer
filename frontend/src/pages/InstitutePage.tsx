@@ -10,7 +10,7 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stat } from '@/components/ui/stat'
 import { useMe } from '@/features/auth/api'
-import { useAddStaff, useInstitute, useNewCode, useStudentCap } from '@/features/institute/api'
+import { useAddStaff, useInstitute, useNewCode } from '@/features/institute/api'
 import { MeterBar, PlanError } from '@/features/plans/parts'
 import { formatDate } from '@/lib/format'
 
@@ -78,13 +78,12 @@ function AddStaff() {
   )
 }
 
-/** The institute's settings: plan and usage, students, team, invite code, cap. */
+/** The institute's settings: plan and usage (with the per-student cap our team sets),
+ * students, team, invite code. */
 export function InstitutePage() {
   const me = useMe()
   const institute = useInstitute()
   const newCode = useNewCode()
-  const cap = useStudentCap()
-  const [capText, setCapText] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const admin = me.data?.role === 'org_admin' || me.data?.role === 'admin'
 
@@ -96,7 +95,6 @@ export function InstitutePage() {
       </p>
     )
   const o = institute.data
-  const capValue = capText ?? (o.per_student_cap ? String(o.per_student_cap) : '')
   return (
     <div className="space-y-6">
       <PageHeader title={o.name} />
@@ -134,6 +132,11 @@ export function InstitutePage() {
           {o.plan.meters.map((m) => (
             <MeterBar key={m.meter} meter={m} />
           ))}
+          {o.per_student_cap && (
+            <p className="text-sm text-muted-foreground">
+              Each student: up to {o.per_student_cap} checks a month
+            </p>
+          )}
         </CardContent>
       </Card>
       {admin && (
@@ -154,30 +157,7 @@ export function InstitutePage() {
                 New code
               </Button>
             </div>
-            <form
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                cap.mutate(capValue ? Number(capValue) : null, {
-                  onSuccess: () => setCapText(null),
-                })
-              }}
-            >
-              <Field id="cap" label="Checks per student a month" optional>
-                <Input
-                  id="cap"
-                  type="number"
-                  min={1}
-                  className="w-32"
-                  value={capValue}
-                  onChange={(e) => setCapText(e.target.value)}
-                />
-              </Field>
-              <Button type="submit" size="sm" variant="outline" pending={cap.isPending}>
-                Save
-              </Button>
-            </form>
-            <PlanError error={cap.error ?? newCode.error} upgrade={false} />
+            <PlanError error={newCode.error} upgrade={false} />
           </CardContent>
         </Card>
       )}

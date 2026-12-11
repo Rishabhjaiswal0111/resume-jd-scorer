@@ -30,6 +30,7 @@ Leave **Days** empty on Start for the plan's normal length (7 days for students,
 - **"I never got the code":** look them up, then **Details → Emails sent**. *failed* means the email didn't go out (SMTP); *logged* means the console backend (dev): nothing was sent, and the code is shown on the person's own screen as "Dev code".
 - **"I hit my limit":** open their client page (click their name on the card, or the institute's name for a team account), then **Grant extra** for that meter, with a reason. Grants end with the current month.
 - **A new college wants to try us:** **Clients → New institute** (starts a 30-day trial). Add the cell head's email as its admin, then send them the invite code from the client page.
+- **"Limit each student to N checks":** only we can set this, not the institute. Open the institute's client page → **Set checks per student**, the number and why. Leave the number empty to remove the cap. The institute sees it on its page.
 - **They paid offline:** client page → **Change plan** to Standard or Intensive. Payments aren't built yet, so this is how a paid plan starts.
 - **Abuse or a chargeback:** client page → **Suspend**. Reading still works and nothing is deleted. **Resume** undoes it.
 

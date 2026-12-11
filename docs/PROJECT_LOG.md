@@ -23,7 +23,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 532 backend + 84 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Tests:** 532 backend + 85 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -41,6 +41,17 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-11 · Checks per student: set by our ops team, not the institute (`pending`)
+- **What:**
+  - The institute admin can no longer set "Checks per student a month". `PUT /institute/student-cap` and its form are gone. The Institute page shows "Each student: up to N checks a month" when a cap is set.
+  - Our ops team sets it from the console: the institute's client page → **Set checks per student** (number and why; empty removes the cap). It's written to History, and the client page shows it next to the usage.
+  - Demo: Hill College has a cap of 30, set through that action (`make demo-plans`).
+  - Docs: plan §7, §10.2 and U12; ADR-0018; the runbook ("Limit each student to N checks"); demo accounts.
+- **Why:** you decided the cap is a commercial lever for the ops team, not a setting for the placement cell.
+- **Checked:**
+  - Tests: 532 backend and 85 frontend. The institute test now shows the old route answers 404 and the console action sets the cap (0 is refused). A student is still stopped at the cap, and the institute page shows the cap with no field.
+  - Browser: the institute page at 1280 and 390 px, and the console action with "Checks a month".
 
 ### 2026-12-11 · The Windows demo app has everything up to the ops tab (`b9d5fcc`)
 - **What:**

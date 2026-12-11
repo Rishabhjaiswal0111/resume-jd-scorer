@@ -421,6 +421,40 @@ describe('the platform admin', () => {
     )
   })
 
+  it("shows the institute's per-student cap, which only our team can change", async () => {
+    stubApi({
+      '/auth/me': me({ role: 'org_admin', organization: 'Hill College' }),
+      '/health': HEALTH,
+      '/institute': {
+        body: {
+          name: 'Hill College',
+          invite_code: 'JTUYDT7M',
+          plan: {
+            ...PLAN,
+            plan: 'Trial',
+            code: 'institute_trial',
+            status: 'trial',
+            trial_ends_at: '2026-12-19T00:00:00Z',
+            institute: 'Hill College',
+            meters: [{ meter: 'match_check', used: 4, limit: 600, left: 596, resets_at: null }],
+          },
+          seats_used: 3,
+          seats: 50,
+          staff_used: 1,
+          staff_limit: 3,
+          per_student_cap: 30,
+          staff: [],
+          students: [],
+          warning: null,
+        },
+      },
+    })
+    renderAt('/institute')
+    expect(await screen.findByText('Each student: up to 30 checks a month')).toBeInTheDocument()
+    expect(screen.getByText('JTUYDT7M')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Checks per student/)).toBeNull()
+  })
+
   it('a recruiter has no Admin in the nav', async () => {
     stubApi({
       '/auth/me': me({ role: 'recruiter', organization: 'Hill College' }),

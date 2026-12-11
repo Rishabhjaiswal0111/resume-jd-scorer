@@ -112,6 +112,7 @@ class ActionInput(BaseModel):
         "clear_override",
         "reset_usage",
         "set_seats",
+        "set_student_cap",
         "add_staff",
         "new_code",
     ]
@@ -125,6 +126,7 @@ class ActionInput(BaseModel):
     value: int | bool | None = None
     until: datetime | None = None
     seats: int | None = Field(default=None, ge=1, le=100000)
+    cap: int | None = Field(default=None, ge=1, le=100000)  # set_student_cap; none clears it
     email: str | None = None
     staff_name: str | None = None
     password: str | None = Field(default=None, min_length=8)
