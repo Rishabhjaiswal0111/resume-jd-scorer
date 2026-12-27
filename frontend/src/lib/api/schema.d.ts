@@ -1079,6 +1079,7 @@ export interface paths {
         /**
          * Feed
          * @description Openings for you. Free: followed companies + Open Search, 24 h after we find them.
+         *     `sort=fit`: most of your resume's words first.
          */
         get: operations["feed_api_v1_me_feed_get"];
         put?: never;
@@ -3248,12 +3249,20 @@ export interface components {
         Feed: {
             /** All Companies */
             all_companies: boolean;
+            /** Cities */
+            cities: components["schemas"]["FacetOption"][];
             /** Delayed Hours */
             delayed_hours: number;
+            /** Families */
+            families: components["schemas"]["FacetOption"][];
             /** Followed */
             followed: number;
             /** Openings */
             openings: components["schemas"]["FeedOpening"][];
+            /** Seniorities */
+            seniorities: components["schemas"]["FacetOption"][];
+            /** Total */
+            total: number;
         };
         /** FeedOpening */
         FeedOpening: {
@@ -3280,6 +3289,8 @@ export interface components {
             location: string;
             /** Mentions Mba */
             mentions_mba: boolean | null;
+            /** Missing Skills */
+            missing_skills: string[];
             /**
              * Posted At
              * Format: date-time
@@ -7553,6 +7564,10 @@ export interface operations {
             query?: {
                 track?: string | null;
                 q?: string | null;
+                family?: string | null;
+                city?: string | null;
+                seniority?: string | null;
+                sort?: "new" | "fit";
             };
             header?: never;
             path?: never;

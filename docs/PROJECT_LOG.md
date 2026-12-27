@@ -23,7 +23,8 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 - **Timing:** every stage stores its duration; `make timings` reports p50/p95/max, including openings syncs and sources.
 - **Outside calls:** every request to YouTube, Google News, Wikimedia, careers sites and the LLM is recorded with who and why; `make api-calls` reports it ([ADR-0011](adr/0011-api-call-tracing-and-youtube-retention.md)).
 - **UI:** one design system ([design-system.md](design-system.md)). Busy buttons, progress bars and forms use shared components (`Button pending`, `ProgressBar` / `WorkInProgress`, `Field`).
-- **Tests:** 544 backend + 89 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
+- **Students on their own plan (2026-12-27):** Find jobs filters by role, level and city, sorts by **Best fit** (named skills, with what's missing) and adds many jobs at once; My jobs sorts by match and downloads a CSV with apply links.
+- **Tests:** 549 backend + 89 frontend, plus browser walk-throughs (desktop, and 390 / 360 px phones).
 
 ## Standing rules (how we work)
 
@@ -41,6 +42,40 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 ---
 
 ## Timeline (newest first)
+
+### 2026-12-27 · Students find and add many jobs: filters, Best fit by skills, Add selected, CSV (commit below)
+- **Why:** the user asked to apply to 100 jobs with their own resume "using our product", and said anything done for them must be something a candidate can do too. Doing it through a student account showed what was missing for an experienced candidate:
+  - The feed showed only the 100 newest of ~10,000 openings, with no level, role or city filter.
+  - The fit hint couldn't be sorted on.
+  - Jobs could only be added one at a time, and the hourly safety limit (20) stopped a paid plan short of its own 100 jobs.
+  - There was no list to apply from.
+- **What:**
+  - **Find jobs (student feed):**
+    - Role, Level and City filters, with counts. These reuse the Openings page's `Filters` / `_conditions` / `_facets`.
+    - **Newest / Best fit** sort, and "x of N jobs".
+    - Ticks with **Select N** (up to the jobs left) and **Add N**. The page calls the existing add endpoint once per job and stops at the first refusal.
+  - **Best fit by named skills** (`app/openings/skills.py`, 62 skills):
+    - Each opening's skills are worked out by `derive` and stored in `openings.skills` (migration 0027). Weights: mentions in the text, capped at 3, plus 5 when the title names the skill. Ranking is then set arithmetic: 0.37 s for 541 openings.
+    - Fit = matched weight / (total weight + 8), so a job naming one skill can't look perfect.
+    - Labels from real data: "Many" from 0.40 (top 10% of software jobs), "Some" from 0.20 (top quarter).
+    - Cards show the top 3 **missing** skills.
+    - This replaces the word-share hint. On real data that hint ranked Java full-stack roles first for a Python/Ruby resume.
+  - **Hourly safety limit:** now max(setting, the plan's monthly jobs), so a plan can use its month in one sitting.
+  - **My jobs:** Newest / **Best match** sort, an **Apply** link on each job, and **CSV** download (title, company, match, verdict, status, apply-by, link, added).
+  - **Demo:** `demo-ready` works out skills for openings that lack them (a new "Openings' skills" step, also added to the Windows app). `make demo-app` reinstalled.
+- **Checked with real data (the user's own search, a local student account on Intensive):**
+  - Synced all 76 companies (182 new). Filled skills for 10,856 openings (110 s, ~10 ms each; nothing else changed).
+  - In the browser: Find jobs → Software & IT → Senior / Manager / Mid / Leadership → Best fit → ticked 45 / 30 / 14 / 10 → Add. 99 jobs were added in about 22 s; all 100 were read and scored in about 20 minutes, with none failed. The CSV was downloaded from My jobs.
+  - Results: median 56; 2 Strong fit, 65 Possible fit, 33 Weak fit; 24 scored 60 or more.
+  - **Best fit vs the AI score, within these 100 (all "Many"):** Spearman 0.21; the old word share was 0.27. Both are weak at the top. Keyword fit narrows thousands of jobs to the right area, but only the AI score orders the best ones. A between-groups check (pick at random vs Best fit) was not done.
+  - Tests: 549 backend (+2 feed / limit integration tests, +3 skills unit tests; the limit test fails without the fix) and 89 frontend. Migration 0027 down and up by explicit ids.
+- **Found, not fixed:**
+  - **Students' Open Search is off:** `STUDENT_SEARCH_MONTHLY_CREDITS` defaults to 0, so every search is refused "over budget", although paid plans list searches. This spends money, so it needs the owner's decision.
+  - **Searches are India-only:** Open Search always sends `country=in`, so roles abroad can't be found.
+  - **Platform feed queries are fresher-only;** experienced roles come from careers sites only.
+  - **The software role family includes hardware and design roles** (e.g. "Senior DFT Engineer").
+  - **"What to work on" doesn't merge gaps worded differently:** "Infrastructure as Code", "Terraform infrastructure as code" and "Infrastructure-as-Code and Policy-as-Code" are counted apart.
+  - **Saving backend files during a sync stops it:** the dev API's `--reload` killed an in-process sync, which then blocked new ones for 30 minutes. It was marked failed by hand. Run syncs with `make openings` while editing.
 
 ### 2026-12-11 · Demo logins open in a private window; resumes: PDF only, preview, remove (`7a7c7d2`)
 - **What:**

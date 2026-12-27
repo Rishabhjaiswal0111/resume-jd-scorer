@@ -8,9 +8,8 @@ ledger (billing.hold) and every Open Search through student_searches + jsearch_c
 """
 
 import hashlib
-import re
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -19,6 +18,7 @@ import httpx
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import defer
 
 from app.billing import controls
 from app.billing import service as billing
@@ -51,7 +51,7 @@ from app.db.models import (
     UsageEvent,
     User,
 )
-from app.openings import sources
+from app.openings import skills, sources
 from app.openings.text import slug
 from app.pipeline.extract import normalize_text
 from app.schemas.engagement import ItemFlag, PortalReport, PortalView
@@ -124,104 +124,19 @@ async def _safety(session: AsyncSession, user: User, meters: tuple[str, ...], ca
         )
 
 
-_WORD = re.compile(r"[a-z][a-z0-9+#.]{2,}")
-_STOP = set(
-    [
-        "and",
-        "the",
-        "for",
-        "with",
-        "you",
-        "your",
-        "our",
-        "are",
-        "will",
-        "this",
-        "that",
-        "from",
-        "have",
-        "has",
-        "can",
-        "who",
-        "what",
-        "all",
-        "job",
-        "role",
-        "team",
-        "work",
-        "working",
-        "years",
-        "year",
-        "experience",
-        "strong",
-        "good",
-        "skills",
-        "ability",
-        "using",
-        "use",
-        "etc",
-        "including",
-        "other",
-        "within",
-        "across",
-        "into",
-        "about",
-        "such",
-        "well",
-        "more",
-        "must",
-        "should",
-        "would",
-        "their",
-        "they",
-        "them",
-        "his",
-        "her",
-        "per",
-        "new",
-        "not",
-        "any",
-        "may",
-        "also",
-        "based",
-        "required",
-        "preferred",
-        "plus",
-    ]
-)
+def _share(mine: set[str], opening: Opening) -> float:
+    fit = skills.fit(mine, opening.skills)
+    return fit.share if fit else 0.0
 
 
-def _words(text: str) -> list[str]:
-    return [w.strip(".") for w in _WORD.findall(text.lower()) if w.strip(".") not in _STOP]
-
-
-# Calibrated on the dev catalogue (11 Dec 2026: a backend-engineer resume against 398 open
-# openings): median share 0.067, top 10% from 0.133, best 0.23 (backend software jobs).
-# A job description's top words include the company's own boilerplate, so shares are low.
-FIT_MANY = 0.15  # about the top 10%
-FIT_SOME = 0.08  # above the median
-
-
-def fit_hint(resume_words: set[str], opening: Opening) -> Literal["many", "some", "few"] | None:
-    """A keyword hint: how many of the opening's most frequent words the resume has.
-    Not a score (no model reads it); labelled "Many / Some / Few of your skills"."""
-    if not resume_words:
-        return None
-    counts = Counter(_words(f"{opening.title} {opening.title} {opening.description or ''}"))
-    top = [w for w, _ in counts.most_common(30)]
-    if len(top) < 5:
-        return None
-    share = sum(1 for w in top if w in resume_words) / len(top)
-    return "many" if share >= FIT_MANY else "some" if share >= FIT_SOME else "few"
-
-
-async def _resume_words(session: AsyncSession, storage: Storage, user: User) -> set[str]:
+async def _resume_skills(session: AsyncSession, storage: Storage, user: User) -> set[str]:
+    """The named skills (app/openings/skills.py) in the default resume."""
     if user.resume_document_id is None:
         return set()
     document = await session.get(Document, user.resume_document_id)
     if document is None:
         return set()
-    return set(_words(await load_text(storage, document)))
+    return skills.named(await load_text(storage, document))
 
 
 # ---------------------------------------------------------------------- follows
@@ -342,6 +257,10 @@ async def set_follows(session: AsyncSession, user: User, keys: list[str]) -> Fol
 # ---------------------------------------------------------------------- feed
 
 
+# "Best fit" ranks at most this many matching openings (newest first) by skills.fit.
+FEED_FIT_POOL = 4000
+
+
 async def feed(
     session: AsyncSession,
     storage: Storage,
@@ -350,53 +269,79 @@ async def feed(
     *,
     track: str | None = None,
     q: str | None = None,
+    family: str | None = None,
+    city: str | None = None,
+    seniority: str | None = None,
+    sort: Literal["new", "fit"] = "new",
     limit: int = 100,
 ) -> Feed:
     """Openings for this student. Free: followed companies + the platform's Open Search
     feed, each shown 24 h after we found it (at once when it closes within 2 days).
-    Paid: every company, as soon as found."""
+    Paid: every company, as soon as found. Filters as on the Openings page; `sort=fit`
+    puts the openings with most of the resume's words first."""
+    started = time.perf_counter()
     ents = await _ents(session, user)
     _own_jobs_only(ents)
     now = datetime.now(UTC)
     all_companies = ents.has("feed_all_companies")
     delay = 0 if all_companies else (ents.limit("feed_delay_hours") or 0)
     followed = await _followed(session, user)
-    stmt = select(Opening).where(
+    base: list[Any] = [
         Opening.closed_at.is_(None),
         or_(Opening.closes_at.is_(None), Opening.closes_at > now),
-    )
+    ]
     if not all_companies:
-        stmt = stmt.where(
-            or_(Opening.company_key.in_(followed or {""}), Opening.feed_key.is_not(None))
-        )
+        base.append(or_(Opening.company_key.in_(followed or {""}), Opening.feed_key.is_not(None)))
     if delay:
-        stmt = stmt.where(
+        base.append(
             or_(
                 Opening.first_seen_at <= now - timedelta(hours=delay),
                 Opening.closes_at <= now + CLOSING_SOON,
             )
         )
-    if track:
-        stmt = stmt.where(Opening.tracks.contains([track]))
-    if q and q.strip():
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Opening.title.ilike(like), Opening.company.ilike(like)))
-    rows = list(
-        (await session.execute(stmt.order_by(Opening.posted_at.desc()).limit(limit))).scalars()
+    f = openings_service.Filters(
+        q=(q or "").strip(), track=track, family=family, city=city, seniority=seniority
     )
+    where = [*base, *openings_service._conditions(f)]
+    total = (await session.execute(select(func.count()).where(*where))).scalar_one()
+    mine = await _resume_skills(session, storage, user)
+    newest = (
+        select(Opening)
+        .options(defer(Opening.raw), defer(Opening.raw_detail))
+        .where(*where)
+        .order_by(Opening.posted_at.desc(), Opening.title)
+    )
+    ranked = sort == "fit" and bool(mine)
+    rows = list((await session.execute(newest.limit(FEED_FIT_POOL if ranked else limit))).scalars())
+    if ranked:
+        rows = sorted(rows, key=lambda o: -_share(mine, o))[:limit]
+    facets = await openings_service._facets(
+        session, base, f, openings_service.load_config(settings), {}
+    )
+    log.info("student_feed", ms=elapsed_ms(started), total=total, sort=sort, shown=len(rows))
     return Feed(
-        openings=await _feed_items(session, storage, settings, user, rows),
+        openings=await _feed_items(session, storage, settings, user, rows, mine),
         delayed_hours=delay,
         all_companies=all_companies,
         followed=len(followed),
+        total=total,
+        families=facets.families,
+        cities=facets.cities[:40],
+        seniorities=facets.seniorities,
     )
 
 
 async def _feed_items(
-    session: AsyncSession, storage: Storage, settings: Settings, user: User, rows: list[Opening]
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    user: User,
+    rows: list[Opening],
+    mine: set[str] | None = None,
 ) -> list[FeedOpening]:
     roles = openings_service.load_config(settings).roles
-    words = await _resume_words(session, storage, user)
+    if mine is None:
+        mine = await _resume_skills(session, storage, user)
     added = dict(
         (
             await session.execute(
@@ -406,10 +351,12 @@ async def _feed_items(
             )
         ).all()
     )
+    fits = {o.id: skills.fit(mine, o.skills) if mine else None for o in rows}
     return [
         FeedOpening(
             **openings_service._board_item(o, roles),
-            fit=fit_hint(words, o),
+            fit=fit.label if (fit := fits[o.id]) else None,
+            missing_skills=fit.missing[:3] if fit else [],
             added_job_id=added.get(o.id),
             from_open_search=o.feed_key is not None,
         )
@@ -429,7 +376,9 @@ async def add_job(
     _own_jobs_only(ents)
     billing.require_verified(user, settings.email_verification_required)
     await controls.require_off(session, "pause_scoring")
-    await _safety(session, user, ("job_added", "recheck"), settings.safety_jobs_per_hour)
+    # A plan's own monthly jobs may all be used in one sitting (e.g. "Add selected").
+    cap = max(settings.safety_jobs_per_hour, ents.limit("job_added") or 0)
+    await _safety(session, user, ("job_added", "recheck"), cap)
     document = await _chosen_resume(session, user, body.resume_id)
     header = "\n".join(x for x in (body.title, body.company) if x and x.strip())
     pasted = f"{header}\n\n{body.description}" if header else (body.description or "")

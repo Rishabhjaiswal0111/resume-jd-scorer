@@ -138,6 +138,18 @@ uv --directory backend run alembic upgrade head >"$LOGS/migrate.log" 2>&1 \
   || fail migrate "Database migration failed" "Copy the report and paste it to Claude." "$LOGS/migrate.log"
 ok migrate "Database is up to date ($(uv --directory backend run alembic current 2>/dev/null | awk 'NF{print $1; exit}'))"
 
+# Openings stored before a derived field existed (e.g. skills, for "Best fit") get it now.
+step derive "Checking openings' skills"
+UNDERIVED=$(docker compose --env-file .env exec -T postgres psql -U "${POSTGRES_USER:-jdscorer}" \
+  -d "${POSTGRES_DB:-jdscorer}" -tAc "select count(*) from openings where skills is null" 2>/dev/null || echo 0)
+if [ "${UNDERIVED:-0}" -gt 0 ]; then
+  make openings-rederive >"$LOGS/rederive.log" 2>&1 \
+    || fail derive "Working out openings' skills failed" "Copy the report and paste it to Claude." "$LOGS/rederive.log"
+  ok derive "Skills worked out for $UNDERIVED openings"
+else
+  ok derive "Every opening has its skills"
+fi
+
 step api "Starting the API"
 if api_ready; then
   ok api "API already running at $API"

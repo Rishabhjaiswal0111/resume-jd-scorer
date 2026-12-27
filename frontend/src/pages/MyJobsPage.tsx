@@ -50,7 +50,7 @@ function OwnJobs() {
             <TrackedList />
           </>
         ) : (
-          <FindJobs onError={setProblem} />
+          <FindJobs onError={setProblem} jobsLeft={meterOf(plan.data, 'job_added')?.left ?? null} />
         )}
       </div>
     </div>

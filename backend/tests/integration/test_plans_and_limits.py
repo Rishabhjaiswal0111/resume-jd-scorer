@@ -33,6 +33,7 @@ from app.db.models import (
     UsageEvent,
     User,
 )
+from app.openings import skills
 from app.schemas.engagement import PortalPack, PortalView
 from app.schemas.practice import PracticeQuestion, PracticeUpdate, PracticeView
 from app.services import plan_view_service, student_service
@@ -1074,3 +1075,79 @@ async def test_adding_an_opening_whose_jd_was_already_read(env: Env, sites: Fake
         assert ok(await two.get(f"/api/v1/me/tracked/{added['job_id']}"))["match"]["status"] == (
             "scored"
         )
+
+
+async def test_feed_filters_and_best_fit_for_an_experienced_student(env: Env) -> None:
+    """An experienced candidate narrows ~thousands of openings to their level and city,
+    and sorts by how many of the skills each names their resume has (skills.fit)."""
+    now = datetime.now(UTC)
+    backend = "Python, FastAPI, PostgreSQL and AWS; Django REST APIs; some Terraform. " * 2
+    nursing = "Patient care ward rounds clinical nursing shifts hospital bedside. " * 3
+
+    def opening(title: str, description: str, *, seniority: str, city: str, h: int) -> Opening:
+        return Opening(
+            company_key="co0",
+            company="Company 0",
+            sector="IT",
+            source="greenhouse",
+            external_id=uuid.uuid4().hex,
+            title=title,
+            description=description,
+            location=city,
+            cities=[city],
+            url="https://x.example.com",
+            posted_at=now - timedelta(hours=h),
+            first_seen_at=now - timedelta(hours=h),
+            last_seen_at=now,
+            role_family="software_engineering",
+            tracks=["engineering"],
+            seniority=seniority,
+            skills=skills.weights(title, description),
+        )
+
+    async with env.db.sessionmaker() as session:
+        session.add(OpeningCompany(key="co0", name="Company 0", sector="IT", source="greenhouse"))
+        session.add_all(
+            [
+                opening("Senior Backend Engineer", backend, seniority="senior", city="Pune", h=5),
+                opening("Senior Ward Nurse", nursing, seniority="senior", city="Pune", h=1),
+                opening("Graduate Engineer", backend, seniority="entry", city="Pune", h=2),
+                opening("Senior Data Engineer", backend, seniority="senior", city="Mumbai", h=3),
+            ]
+        )
+        await session.commit()
+    async with student(env, "Kiran") as kiran:  # the trial: every company
+        await upload(kiran, "resume_single.pdf")
+        newest = ok(await kiran.get("/api/v1/me/feed?seniority=senior&city=Pune"))
+        assert newest["total"] == 2
+        assert [o["title"] for o in newest["openings"]] == [
+            "Senior Ward Nurse",
+            "Senior Backend Engineer",
+        ]
+        # Each filter's counts ignore that filter, so the other choices show what they'd give.
+        assert {f["key"]: f["count"] for f in newest["seniorities"]} == {"senior": 2, "entry": 1}
+        assert {f["key"]: f["count"] for f in newest["cities"]} == {"Pune": 2, "Mumbai": 1}
+        best = ok(await kiran.get("/api/v1/me/feed?seniority=senior&city=Pune&sort=fit"))
+        assert [o["title"] for o in best["openings"]] == [
+            "Senior Backend Engineer",
+            "Senior Ward Nurse",
+        ]
+        top = best["openings"][0]
+        assert top["fit"] == "many" and top["missing_skills"] == ["Terraform"]
+        assert best["openings"][1]["fit"] is None  # names no skills: nothing to say
+
+
+async def test_a_paid_plan_may_add_its_month_of_jobs_in_one_sitting(env: Env) -> None:
+    """The hourly safety limit never stops a plan short of its own monthly jobs."""
+    async with student(env, "Noor") as noor:
+        await set_sub(
+            env,
+            email="noor@mail.example.com",
+            plan_id=(await _plan_id(env, "student_standard")),
+        )
+        await upload(noor, "resume_single.pdf")
+        env.db.settings.safety_jobs_per_hour = 2
+        for n in range(4):  # over the hourly limit, within Standard's 30 a month
+            env.fake.add(claude_message(RUBRIC), claude_message(EVALUATION))
+            ok(await noor.post("/api/v1/me/tracked", json={"description": jd(100 + n)}), 202)
+        await env.worker.run_until_idle()

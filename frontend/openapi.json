@@ -3291,9 +3291,23 @@
             "title": "All Companies",
             "type": "boolean"
           },
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
           "delayed_hours": {
             "title": "Delayed Hours",
             "type": "integer"
+          },
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Families",
+            "type": "array"
           },
           "followed": {
             "title": "Followed",
@@ -3305,13 +3319,28 @@
             },
             "title": "Openings",
             "type": "array"
+          },
+          "seniorities": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "title": "Seniorities",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "openings",
           "delayed_hours",
           "all_companies",
-          "followed"
+          "followed",
+          "total",
+          "families",
+          "cities",
+          "seniorities"
         ],
         "title": "Feed",
         "type": "object"
@@ -3401,6 +3430,13 @@
             ],
             "title": "Mentions Mba"
           },
+          "missing_skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Skills",
+            "type": "array"
+          },
           "posted_at": {
             "format": "date-time",
             "title": "Posted At",
@@ -3442,6 +3478,7 @@
           "closed",
           "closed_reason",
           "fit",
+          "missing_skills",
           "added_job_id",
           "from_open_search"
         ],
@@ -13419,7 +13456,7 @@
     },
     "/api/v1/me/feed": {
       "get": {
-        "description": "Openings for you. Free: followed companies + Open Search, 24 h after we find them.",
+        "description": "Openings for you. Free: followed companies + Open Search, 24 h after we find them.\n`sort=fit`: most of your resume's words first.",
         "operationId": "feed_api_v1_me_feed_get",
         "parameters": [
           {
@@ -13453,6 +13490,68 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "family",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "new",
+              "enum": [
+                "new",
+                "fit"
+              ],
+              "title": "Sort",
+              "type": "string"
             }
           }
         ],

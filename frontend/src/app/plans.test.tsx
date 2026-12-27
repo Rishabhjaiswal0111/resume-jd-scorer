@@ -150,6 +150,10 @@ describe('a student on their own plan', () => {
           delayed_hours: 24,
           all_companies: false,
           followed: 2,
+          total: 1,
+          families: [],
+          cities: [],
+          seniorities: [],
           openings: [
             {
               id: 'o1',
@@ -166,6 +170,7 @@ describe('a student on their own plan', () => {
               closed: false,
               closed_reason: null,
               fit: 'some',
+              missing_skills: [],
               added_job_id: null,
               from_open_search: false,
             },
@@ -186,7 +191,8 @@ describe('a student on their own plan', () => {
     renderAt('/my/jobs?tab=find')
     expect(await screen.findByText('Some of your skills')).toBeInTheDocument()
     expect(screen.getByText(/2 companies · new jobs shown after 24 h/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Add/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Select Management Trainee/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add 1/ }))
     expect(await screen.findByText(/You've added this month's jobs/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/my/plan')
   })

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.schemas.openings import BoardOpening
+from app.schemas.openings import BoardOpening, FacetOption
 
 MatchStatus = Literal["queued", "scoring", "scored", "failed"]
 
@@ -142,7 +142,9 @@ class FollowInput(BaseModel):
 
 
 class FeedOpening(BoardOpening):
-    fit: Literal["many", "some", "few"] | None  # a keyword hint, never a score
+    # Named skills (app/openings/skills.py): a keyword hint, never a score.
+    fit: Literal["many", "some", "few"] | None
+    missing_skills: list[str]  # the ones the job wants most that the resume doesn't name
     added_job_id: UUID | None  # already in My jobs
     from_open_search: bool
 
@@ -152,6 +154,11 @@ class Feed(BaseModel):
     delayed_hours: int  # 0: as soon as found
     all_companies: bool
     followed: int
+    total: int  # openings under these filters (more than are shown)
+    # Filter choices with counts under the other filters (as on the Openings page).
+    families: list[FacetOption]
+    cities: list[FacetOption]
+    seniorities: list[FacetOption]
 
 
 class AddJobInput(BaseModel):

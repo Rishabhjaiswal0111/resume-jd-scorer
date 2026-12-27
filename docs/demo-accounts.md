@@ -24,7 +24,7 @@ One login per kind of user, each with its own email and password, so a demo neve
 | Ops (our team) | `ops@jdscorer.app` | `ops-demo-2026` | The admin console (Today, clients, plans, switches), the company list and syncs |
 | Demo team (a placement cell) | `demo@jdscorer.app` | `demo1234` | Demo Institute's admin: Jobs, Openings, Search, Analytics, Programmes, prep, the Institute page |
 | College student | `college@demo.jdscorer.app` | `college-demo-2026` | Riya Menon, Demo Institute, MBA 2027 · Marketing: Assistant Brand Manager (36) and Business Operations Analyst (22), prep, practice |
-| Individual student | `student@demo.jdscorer.app` | `student-demo-2026` | Dev Malhotra, own Standard plan: 2 jobs (46, 45), tracker, Fixes (12) on Assistant Manager - Unit Supply Chain |
+| Individual student | `student@demo.jdscorer.app` | `student-demo-2026` | Dev Malhotra, own Standard plan: 2 jobs (46, 45), tracker, Fixes (12) on Assistant Manager - Unit Supply Chain. **Find jobs:** Role / Level / City filters, **Best fit** (with missing skills), tick and **Add**; **My jobs:** Best match sort, Apply links, **CSV** |
 
 The four come from `backend/app/services/demo_logins.py`; `make demo-plans` makes them and resets their passwords to these.
 

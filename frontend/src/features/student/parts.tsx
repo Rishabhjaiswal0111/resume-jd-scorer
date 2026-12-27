@@ -1,14 +1,16 @@
-import { Plus, Search } from 'lucide-react'
+import { Download, Plus, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CheckRow } from '@/components/ui/check-row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate } from '@/lib/format'
 import { useFromHere } from '@/lib/navigation'
@@ -18,6 +20,7 @@ import {
   READINESS_LABEL,
   TRACKER_LABEL,
   useAddJob,
+  useAddJobs,
   useFeed,
   useFollows,
   useGaps,
@@ -25,6 +28,7 @@ import {
   useSetFollows,
   useTracked,
   type FeedOpening,
+  type FeedSort,
   type TrackedJob,
   type TrackerStatus,
 } from './api'
@@ -69,6 +73,7 @@ export function TrackerSelect({
 export function TrackedList() {
   const tracked = useTracked()
   const linkState = useFromHere('Jobs')
+  const [sort, setSort] = useState<'new' | 'score'>('new')
   if (tracked.isPending) return <Skeleton className="h-48" />
   if (tracked.isError)
     return (
@@ -78,10 +83,74 @@ export function TrackedList() {
     )
   if (!tracked.data.jobs.length)
     return <EmptyState title="No jobs yet" description="Add one from Find jobs." />
+  const jobs =
+    sort === 'score'
+      ? [...tracked.data.jobs].sort((a, b) => scoreOf(b) - scoreOf(a))
+      : tracked.data.jobs
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <SegmentedControl
+          label="Sort"
+          value={sort}
+          options={[
+            { value: 'new', label: 'Newest' },
+            { value: 'score', label: 'Best match' },
+          ]}
+          onChange={setSort}
+        />
+        <span className="flex-1" />
+        <Button size="sm" variant="outline" onClick={() => downloadCsv(jobs)}>
+          <Download aria-hidden />
+          CSV
+        </Button>
+      </div>
+      <TrackedRows jobs={jobs} linkState={linkState} />
+    </div>
+  )
+}
+
+function scoreOf(j: TrackedJob): number {
+  return j.match?.status === 'scored' && j.match.score ? Number(j.match.score) : -1
+}
+
+/** My jobs as a spreadsheet: one row per job, with its apply link and status. */
+function downloadCsv(jobs: TrackedJob[]) {
+  const cell = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const rows = [
+    ['Title', 'Company', 'Match', 'Verdict', 'Status', 'Apply by', 'Link', 'Added'],
+    ...jobs.map((j) => [
+      j.title,
+      j.company,
+      scoreOf(j) >= 0 ? scoreOf(j) : '',
+      j.match?.verdict,
+      j.tracker_status ? TRACKER_LABEL[j.tracker_status] : '',
+      j.closes_at ? formatDate(j.closes_at) : '',
+      j.url,
+      formatDate(j.added_at),
+    ]),
+  ]
+  const blob = new Blob([rows.map((r) => r.map(cell).join(',')).join('\n')], {
+    type: 'text/csv',
+  })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'my-jobs.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+function TrackedRows({
+  jobs,
+  linkState,
+}: {
+  jobs: TrackedJob[]
+  linkState: ReturnType<typeof useFromHere>
+}) {
   return (
     <Card>
       <ul className="divide-y">
-        {tracked.data.jobs.map((j) => {
+        {jobs.map((j) => {
           const scored = j.match?.status === 'scored'
           return (
             <li
@@ -109,6 +178,16 @@ export function TrackedList() {
                 <ReadinessBadge job={j} />
                 {j.tracker_status && (
                   <Badge tone="outline">{TRACKER_LABEL[j.tracker_status]}</Badge>
+                )}
+                {j.url && (
+                  <a
+                    href={j.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    Apply
+                  </a>
                 )}
               </div>
             </li>
@@ -174,37 +253,76 @@ function AddButton({ opening, onError }: { opening: FeedOpening; onError: (e: un
   )
 }
 
+function OpeningInfo({ o }: { o: FeedOpening }) {
+  return (
+    <div className="min-w-0 flex-1 space-y-1">
+      <a
+        href={o.url}
+        target="_blank"
+        rel="noreferrer"
+        className="block font-medium hover:text-primary"
+      >
+        {o.title}
+      </a>
+      <p className="text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">{o.company}</span>
+        {o.location && ` · ${o.location}`}
+        {o.closes_at && ` · apply by ${formatDate(o.closes_at)}`}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {o.fit && <Badge tone={FIT_TONE[o.fit]}>{FIT_LABEL[o.fit]}</Badge>}
+        {o.seniority_label && <Badge tone="outline">{o.seniority_label}</Badge>}
+        {o.from_open_search && <Badge tone="outline">Open Search</Badge>}
+      </div>
+      {o.missing_skills.length > 0 && (
+        <p className="text-xs text-muted-foreground">Missing: {o.missing_skills.join(', ')}</p>
+      )}
+    </div>
+  )
+}
+
+/** Openings with an Add button each, or (with `selected`) ticks for "Add selected". */
 export function OpeningRows({
   openings,
   onError,
+  selected,
+  onToggle,
 }: {
   openings: FeedOpening[]
   onError: (e: unknown) => void
+  selected?: Set<string>
+  onToggle?: (id: string) => void
 }) {
+  if (selected && onToggle)
+    return (
+      <Card>
+        <ul className="divide-y">
+          {openings.map((o) => (
+            <CheckRow
+              key={o.id}
+              checked={selected.has(o.id)}
+              onToggle={() => onToggle(o.id)}
+              label={`Select ${o.title} at ${o.company}`}
+              locked={
+                o.added_job_id ? (
+                  <Link to={`/my/tracked/${o.added_job_id}`} className="text-primary">
+                    In My jobs
+                  </Link>
+                ) : undefined
+              }
+            >
+              <OpeningInfo o={o} />
+            </CheckRow>
+          ))}
+        </ul>
+      </Card>
+    )
   return (
     <Card>
       <ul className="divide-y">
         {openings.map((o) => (
           <li key={o.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1 space-y-1">
-              <a
-                href={o.url}
-                target="_blank"
-                rel="noreferrer"
-                className="block font-medium hover:text-primary"
-              >
-                {o.title}
-              </a>
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{o.company}</span>
-                {o.location && ` · ${o.location}`}
-                {o.closes_at && ` · apply by ${formatDate(o.closes_at)}`}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {o.fit && <Badge tone={FIT_TONE[o.fit]}>{FIT_LABEL[o.fit]}</Badge>}
-                {o.from_open_search && <Badge tone="outline">Open Search</Badge>}
-              </div>
-            </div>
+            <OpeningInfo o={o} />
             <div className="shrink-0">
               <AddButton opening={o} onError={onError} />
             </div>
@@ -212,6 +330,172 @@ export function OpeningRows({
         ))}
       </ul>
     </Card>
+  )
+}
+
+const SORT_OPTIONS: { value: FeedSort; label: string }[] = [
+  { value: 'new', label: 'Newest' },
+  { value: 'fit', label: 'Best fit' },
+]
+
+function FacetSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: { key: string; label: string; count: number }[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <Select
+      aria-label={label}
+      className="w-full sm:w-44"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">{label}: all</option>
+      {options.map((o) => (
+        <option key={o.key} value={o.key}>
+          {o.label} ({o.count})
+        </option>
+      ))}
+    </Select>
+  )
+}
+
+/** The feed with filters, a sort, and ticks to add many jobs at once. */
+function FeedList({ onError, left }: { onError: (e: unknown) => void; left: number | null }) {
+  const [q, setQ] = useState('')
+  const [family, setFamily] = useState('')
+  const [seniority, setSeniority] = useState('')
+  const [city, setCity] = useState('')
+  const [sort, setSort] = useState<FeedSort>('new')
+  const [picking, setPicking] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const feed = useFeed({ q: q.trim() || undefined, family, seniority, city, sort })
+  const addMany = useAddJobs()
+
+  const addable = (feed.data?.openings ?? []).filter((o) => !o.added_job_id)
+  const toggle = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelected(next)
+  }
+  const ids = [...selected]
+
+  if (picking) return <FollowPicker onDone={() => setPicking(false)} />
+  return (
+    <div className="space-y-3">
+      {feed.data && !feed.data.all_companies && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>
+            {feed.data.followed} companies
+            {feed.data.delayed_hours > 0 && ` · new jobs shown after ${feed.data.delayed_hours} h`}
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => setPicking(true)}>
+            Change
+          </Button>
+        </div>
+      )}
+      <Input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search title, company or city…"
+        aria-label="Search the feed"
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <FacetSelect
+          label="Role"
+          value={family}
+          options={feed.data?.families ?? []}
+          onChange={setFamily}
+        />
+        <FacetSelect
+          label="Level"
+          value={seniority}
+          options={feed.data?.seniorities ?? []}
+          onChange={setSeniority}
+        />
+        <FacetSelect
+          label="City"
+          value={city}
+          options={feed.data?.cities ?? []}
+          onChange={setCity}
+        />
+        <SegmentedControl label="Sort" value={sort} options={SORT_OPTIONS} onChange={setSort} />
+      </div>
+      {feed.data && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">
+            {feed.data.openings.length < feed.data.total
+              ? `${feed.data.openings.length} of ${feed.data.total} jobs`
+              : `${feed.data.total} jobs`}
+          </span>
+          <span className="flex-1" />
+          {addable.length > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                setSelected(
+                  selected.size
+                    ? new Set()
+                    : new Set(addable.slice(0, left ?? 25).map((o) => o.id)),
+                )
+              }
+            >
+              {selected.size ? 'Clear' : `Select ${Math.min(addable.length, left ?? 25)}`}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            disabled={!selected.size}
+            pending={addMany.isPending}
+            pendingText={`Adding ${addMany.done + 1} of ${ids.length}…`}
+            onClick={() =>
+              addMany.mutate(ids, {
+                onError,
+                onSettled: () => setSelected(new Set()),
+              })
+            }
+          >
+            <Plus aria-hidden />
+            Add {selected.size || ''}
+          </Button>
+        </div>
+      )}
+      {feed.isPending && <Skeleton className="h-48" />}
+      {feed.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {feed.error.message}
+        </p>
+      )}
+      {feed.data &&
+        (feed.data.openings.length ? (
+          <OpeningRows
+            openings={feed.data.openings}
+            onError={onError}
+            selected={selected}
+            onToggle={toggle}
+          />
+        ) : (
+          <EmptyState
+            title="Nothing here"
+            action={
+              !feed.data.all_companies ? (
+                <Button size="sm" onClick={() => setPicking(true)}>
+                  Pick companies
+                </Button>
+              ) : undefined
+            }
+          />
+        ))}
+    </div>
   )
 }
 
@@ -351,11 +635,15 @@ function PasteJob({ onError }: { onError: (e: unknown) => void }) {
 }
 
 /** Find jobs: the feed, Open Search and a pasted JD. */
-export function FindJobs({ onError }: { onError: (e: unknown) => void }) {
-  const [q, setQ] = useState('')
-  const [picking, setPicking] = useState(false)
+export function FindJobs({
+  onError,
+  jobsLeft,
+}: {
+  onError: (e: unknown) => void
+  /** Jobs this month still left to add (null: no limit). */
+  jobsLeft?: number | null
+}) {
   const [mode, setMode] = useState<'feed' | 'search' | 'paste'>('feed')
-  const feed = useFeed({ q: q.trim() || undefined }, mode === 'feed')
   const search = useOpenSearch()
   const [query, setQuery] = useState('')
 
@@ -373,56 +661,7 @@ export function FindJobs({ onError }: { onError: (e: unknown) => void }) {
           </Button>
         ))}
       </div>
-      {mode === 'feed' && (
-        <>
-          {picking ? (
-            <FollowPicker onDone={() => setPicking(false)} />
-          ) : (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {feed.data && !feed.data.all_companies && (
-                <span>
-                  {feed.data.followed} companies
-                  {feed.data.delayed_hours > 0 &&
-                    ` · new jobs shown after ${feed.data.delayed_hours} h`}
-                </span>
-              )}
-              {feed.data && !feed.data.all_companies && (
-                <Button size="sm" variant="ghost" onClick={() => setPicking(true)}>
-                  Change
-                </Button>
-              )}
-            </div>
-          )}
-          <Input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search title or company…"
-            aria-label="Search the feed"
-          />
-          {feed.isPending && <Skeleton className="h-48" />}
-          {feed.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {feed.error.message}
-            </p>
-          )}
-          {feed.data &&
-            (feed.data.openings.length ? (
-              <OpeningRows openings={feed.data.openings} onError={onError} />
-            ) : (
-              <EmptyState
-                title="Nothing new yet"
-                action={
-                  !feed.data.all_companies ? (
-                    <Button size="sm" onClick={() => setPicking(true)}>
-                      Pick companies
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ))}
-        </>
-      )}
+      {mode === 'feed' && <FeedList onError={onError} left={jobsLeft ?? null} />}
       {mode === 'search' && (
         <>
           <form

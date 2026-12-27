@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { apiFetch } from '@/lib/api/client'
 import { queryKeys } from '@/lib/api/query-keys'
@@ -50,10 +51,22 @@ export function useSetFollows() {
   })
 }
 
-export function useFeed(params: { track?: string; q?: string }, enabled = true) {
+export type FeedSort = 'new' | 'fit'
+export type FeedParams = {
+  track?: string
+  q?: string
+  family?: string
+  city?: string
+  seniority?: string
+  sort?: FeedSort
+}
+
+export function useFeed(params: FeedParams, enabled = true) {
   const search = new URLSearchParams()
-  if (params.track) search.set('track', params.track)
-  if (params.q) search.set('q', params.q)
+  for (const key of ['track', 'q', 'family', 'city', 'seniority', 'sort'] as const) {
+    const value = params[key]
+    if (value) search.set(key, value)
+  }
   const qs = search.toString()
   return useQuery({
     queryKey: queryKeys.myFeed(qs),
@@ -104,6 +117,33 @@ function useTrackedChange<V>(fn: (v: V) => Promise<TrackedJobDetail>) {
       void queryClient.invalidateQueries({ queryKey: ['me', 'feed'] })
     },
   })
+}
+
+/** Add several openings, one after another (each counts one job). Stops at the first
+ * refusal (e.g. this month's jobs are used) and reports it with how many were added. */
+export function useAddJobs() {
+  const queryClient = useQueryClient()
+  const [done, setDone] = useState(0)
+  const mutation = useMutation({
+    mutationFn: async (openingIds: string[]) => {
+      setDone(0)
+      for (const [i, id] of openingIds.entries()) {
+        await apiFetch<TrackedJobDetail>('/me/tracked', {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ opening_id: id }),
+        })
+        setDone(i + 1)
+      }
+      return openingIds.length
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myTracked })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myPlan })
+      void queryClient.invalidateQueries({ queryKey: ['me', 'feed'] })
+    },
+  })
+  return { ...mutation, done }
 }
 
 /** Add an opening (feed or Open Search) or a pasted JD to My jobs. */

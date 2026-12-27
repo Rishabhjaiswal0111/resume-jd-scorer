@@ -890,6 +890,9 @@ class Opening(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     tracks: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
     seniority: Mapped[str] = mapped_column(String(32))
     mentions_mba: Mapped[bool | None] = mapped_column(Boolean)
+    # Named skills it asks for, with weights (app/openings/skills.py): derived like the
+    # role family. NULL until derived.
+    skills: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Closed for good (a passed closes_at closes it too, without a write): when and why.

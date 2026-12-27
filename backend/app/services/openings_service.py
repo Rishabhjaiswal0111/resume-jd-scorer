@@ -64,7 +64,7 @@ from app.db.models import (
 )
 from app.db.session import get_sessionmaker
 from app.openings import config as openings_config
-from app.openings import jsearch, normalize, sources
+from app.openings import jsearch, normalize, skills, sources
 from app.openings.classify import classify
 from app.openings.config import Company, OpeningsConfig, Region, RolesFile
 from app.openings.text import http_url, parse_closing, slug
@@ -444,6 +444,7 @@ def derive(opening: Opening, roles: RolesFile, region: Region) -> None:
     opening.tracks = list(c.tracks)
     opening.seniority = c.seniority
     opening.mentions_mba = c.mentions_mba
+    opening.skills = skills.weights(opening.title, opening.description)
 
 
 async def _feed_jobs(session: AsyncSession, feed_key: str) -> dict[tuple[str, str], str]:
@@ -1415,7 +1416,15 @@ async def board_opening(
 # ====================================================================== maintenance
 
 
-DERIVED = ("location", "cities", "employment_type", "role_family", "tracks", "seniority")
+DERIVED = (
+    "location",
+    "cities",
+    "employment_type",
+    "role_family",
+    "tracks",
+    "seniority",
+    "skills",
+)
 
 
 async def rederive(session: AsyncSession, settings: Settings) -> dict[str, int]:

@@ -1,6 +1,7 @@
 """A candidate's own account: their resume, the jobs the team published, their match and
 the job's interview prep (docs/adr/0015). Candidates only: the team gets 403."""
 
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
@@ -275,12 +276,28 @@ async def set_follows(
 async def feed(
     track: str | None = None,
     q: str | None = Query(default=None, max_length=120),
+    family: str | None = None,
+    city: str | None = None,
+    seniority: str | None = None,
+    sort: Literal["new", "fit"] = "new",
     user: User = Depends(candidate_user),
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> Feed:
-    """Openings for you. Free: followed companies + Open Search, 24 h after we find them."""
-    return await student_service.feed(session, get_storage(), settings, user, track=track, q=q)
+    """Openings for you. Free: followed companies + Open Search, 24 h after we find them.
+    `sort=fit`: most of your resume's words first."""
+    return await student_service.feed(
+        session,
+        get_storage(),
+        settings,
+        user,
+        track=track or None,
+        q=q,
+        family=family or None,
+        city=city or None,
+        seniority=seniority or None,
+        sort=sort,
+    )
 
 
 @router.post("/open-search", response_model=OpenSearchResult)

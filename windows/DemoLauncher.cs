@@ -205,6 +205,7 @@ namespace JDScorerDemo
             new string[] { "docker", "Docker" },
             new string[] { "postgres", "Postgres" },
             new string[] { "migrate", "Database" },
+            new string[] { "derive", "Openings' skills" },
             new string[] { "api", "API" },
             new string[] { "web", "Web app" },
             new string[] { "accounts", "Demo sign-ins" },
