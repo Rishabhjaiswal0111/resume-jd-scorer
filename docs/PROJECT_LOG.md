@@ -43,7 +43,7 @@ Related docs: [PLAN.md](PLAN.md) (roadmap) · [ops-runbook.md](ops-runbook.md) (
 
 ## Timeline (newest first)
 
-### 2026-12-27 · Students find and add many jobs: filters, Best fit by skills, Add selected, CSV (commit below)
+### 2026-12-27 · Students find and add many jobs: filters, Best fit by skills, Add selected, CSV (`a6837f4`)
 - **Why:** the user asked to apply to 100 jobs with their own resume "using our product", and said anything done for them must be something a candidate can do too. Doing it through a student account showed what was missing for an experienced candidate:
   - The feed showed only the 100 newest of ~10,000 openings, with no level, role or city filter.
   - The fit hint couldn't be sorted on.
